@@ -131,6 +131,24 @@
     "isbn": "9780385548366"
   },
   {
+    "id": "stormlight-chronicles-wind-and-truth-2024",
+    "title": "Stormlight Chronicles: Wind and Truth",
+    "author": "Brandon Sanderson",
+    "format": "book",
+    "subjects": [
+      "fiction"
+    ],
+    "year": 2024,
+    "status": "in-progress",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL37577930W",
+    "notes": null,
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781250319180-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9781250319180"
+  },
+  {
     "id": "the-body-a-guide-by-inhabitants-2019",
     "title": "The Body: A Guide by Inhabitants",
     "author": "Bill Bryson",
@@ -204,6 +222,25 @@
     "isbn": "9780004216652"
   },
   {
+    "id": "what-is-intelligence-2025",
+    "title": "What Is Intelligence?",
+    "author": "Blaise Ag\u00fcera y Arcas",
+    "format": "book",
+    "subjects": [
+      "ai",
+      "non-fiction"
+    ],
+    "year": 2025,
+    "status": "in-progress",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL42446797W",
+    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
+    "cover_image": "https://m.media-amazon.com/images/P/0262049953.01._SCLZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780262049955"
+  },
+  {
     "id": "when-einstein-walked-with-godel-2024",
     "title": "When Einstein Walked with Godel",
     "author": "Jim Holt",
@@ -220,6 +257,26 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780374146702-M.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780374146702"
+  },
+  {
+    "id": "the-secret-lives-of-colour-2015",
+    "title": "The Secret Lives of Colour",
+    "author": "Kassia St. Clair",
+    "format": "book",
+    "subjects": [
+      "art",
+      "color",
+      "design",
+      "history"
+    ],
+    "year": 2015,
+    "status": "completed",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL20738162W",
+    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/9431201-M.jpg?default=false",
+    "cover_source": "manual"
   },
   {
     "id": "red-rising-2014",
@@ -1988,24 +2045,6 @@
     "isbn": "9789083404172"
   },
   {
-    "id": "stormlight-chronicles-wind-and-truth-2024",
-    "title": "Stormlight Chronicles: Wind and Truth",
-    "author": "Brandon Sanderson",
-    "format": "book",
-    "subjects": [
-      "fiction"
-    ],
-    "year": 2024,
-    "status": "to-read",
-    "finished": null,
-    "rating": null,
-    "url": "https://openlibrary.org/works/OL37577930W",
-    "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781250319180-M.jpg?default=false",
-    "cover_source": "manual",
-    "isbn": "9781250319180"
-  },
-  {
     "id": "sula-1973",
     "title": "Sula",
     "author": "Toni Morrison",
@@ -2165,26 +2204,6 @@
     "isbn": "0812994825"
   },
   {
-    "id": "the-secret-lives-of-colour-2015",
-    "title": "The Secret Lives of Colour",
-    "author": "Kassia St. Clair",
-    "format": "book",
-    "subjects": [
-      "art",
-      "color",
-      "design",
-      "history"
-    ],
-    "year": 2015,
-    "status": "to-read",
-    "finished": null,
-    "rating": null,
-    "url": "https://openlibrary.org/works/OL20738162W",
-    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/9431201-M.jpg?default=false",
-    "cover_source": "manual"
-  },
-  {
     "id": "the-secret-of-apollo-2002",
     "title": "The Secret of Apollo",
     "author": "Stephen B. Johnson",
@@ -2255,24 +2274,5 @@
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
     "cover_image": "https://covers.openlibrary.org/b/id/95272-M.jpg?default=false",
     "cover_source": "manual"
-  },
-  {
-    "id": "what-is-intelligence-2025",
-    "title": "What Is Intelligence?",
-    "author": "Blaise Ag\u00fcera y Arcas",
-    "format": "book",
-    "subjects": [
-      "ai",
-      "non-fiction"
-    ],
-    "year": 2025,
-    "status": "to-read",
-    "finished": null,
-    "rating": null,
-    "url": "https://openlibrary.org/works/OL42446797W",
-    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://m.media-amazon.com/images/P/0262049953.01._SCLZZZZZZZ_.jpg",
-    "cover_source": "manual",
-    "isbn": "9780262049955"
   }
 ]
