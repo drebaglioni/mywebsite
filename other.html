@@ -558,25 +558,17 @@
             return value == null || !Number.isFinite(Number(value)) ? Infinity : Number(value);
         }
 
-        // Inside an author group: books read so far in reading order (finished date,
-        // then year read), then unread books by release year. Title breaks ties.
+        // Inside an author group of read books: year read first. Within the same
+        // year (or with no year), use finished dates when both books have one,
+        // otherwise release year, so a missing date never breaks series order.
         function compareWithinAuthor(a, b) {
-            const readA = Boolean(a.finished) || a.year != null;
-            const readB = Boolean(b.finished) || b.year != null;
-            if (readA !== readB) {
-                return readA ? -1 : 1;
+            const ya = numberOrInfinity(a.year);
+            const yb = numberOrInfinity(b.year);
+            if (ya !== yb) {
+                return ya - yb;
             }
-            if (readA) {
-                const fa = a.finished || '9999';
-                const fb = b.finished || '9999';
-                if (fa !== fb) {
-                    return fa.localeCompare(fb);
-                }
-                const ya = numberOrInfinity(a.year);
-                const yb = numberOrInfinity(b.year);
-                if (ya !== yb) {
-                    return ya - yb;
-                }
+            if (a.finished && b.finished && a.finished !== b.finished) {
+                return a.finished.localeCompare(b.finished);
             }
             const pa = numberOrInfinity(a.published);
             const pb = numberOrInfinity(b.published);

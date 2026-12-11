@@ -78,26 +78,6 @@
     "isbn": "9780062407801"
   },
   {
-    "id": "nothing-a-philosophical-history-2023",
-    "title": "Nothing: A Philosophical History",
-    "author": "Roy Sorensen",
-    "format": "book",
-    "subjects": [
-      "history",
-      "philosophy"
-    ],
-    "year": 2023,
-    "published": null,
-    "status": "in-progress",
-    "finished": "2023-01-12",
-    "rating": 3,
-    "url": "https://openlibrary.org/works/OL24772996W",
-    "notes": null,
-    "cover_image": "https://m.media-amazon.com/images/I/41zZTkNuTWL._AC_UF1000,1000_QL80_.jpg",
-    "cover_source": "manual",
-    "isbn": "9780199742837"
-  },
-  {
     "id": "quantum-supremacy",
     "title": "Quantum Supremacy",
     "author": "Michio Kaku",
@@ -215,26 +195,7 @@
     "isbn": "9780262049955"
   },
   {
-    "id": "when-einstein-walked-with-godel-2024",
-    "title": "When Einstein Walked with Godel",
-    "author": "Jim Holt",
-    "format": "book",
-    "subjects": [
-      "science"
-    ],
-    "year": 2024,
-    "published": 2018,
-    "status": "in-progress",
-    "finished": "2024-07-28",
-    "rating": 4,
-    "url": "https://openlibrary.org/works/OL17932129W",
-    "notes": "A couple different essays on math, physics and philosophy",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780374146702-L.jpg?default=false",
-    "cover_source": "manual",
-    "isbn": "9780374146702"
-  },
-  {
-    "id": "the-secret-lives-of-colour",
+    "id": "the-secret-lives-of-colour-2026",
     "title": "The Secret Lives of Colour",
     "author": "Kassia St. Clair",
     "format": "book",
@@ -244,7 +205,7 @@
       "design",
       "history"
     ],
-    "year": null,
+    "year": 2026,
     "published": 2015,
     "status": "completed",
     "finished": null,
@@ -255,7 +216,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "the-luzhin-defense",
+    "id": "the-luzhin-defense-2026",
     "title": "The Luzhin Defense",
     "author": "Vladimir Nabokov",
     "format": "book",
@@ -264,7 +225,7 @@
       "fiction",
       "psychology"
     ],
-    "year": null,
+    "year": 2026,
     "published": 1930,
     "status": "completed",
     "finished": null,
@@ -275,14 +236,14 @@
     "cover_source": "manual"
   },
   {
-    "id": "red-rising",
+    "id": "red-rising-2025",
     "title": "Red Rising",
     "author": "Pierce Brown",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": null,
+    "year": 2025,
     "published": 2014,
     "status": "completed",
     "finished": null,
@@ -294,7 +255,7 @@
     "isbn": "9780345539786"
   },
   {
-    "id": "notes-on-the-synthesis-of-form",
+    "id": "notes-on-the-synthesis-of-form-2018",
     "title": "Notes on the Synthesis of Form",
     "author": "Christopher Alexander",
     "format": "book",
@@ -303,7 +264,7 @@
       "architecture",
       "systems"
     ],
-    "year": null,
+    "year": 2018,
     "published": 1964,
     "status": "completed",
     "finished": null,
@@ -314,14 +275,14 @@
     "cover_source": "manual"
   },
   {
-    "id": "morning-star",
+    "id": "morning-star-2025",
     "title": "Morning Star",
     "author": "Pierce Brown",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": null,
+    "year": 2025,
     "published": 2016,
     "status": "completed",
     "finished": null,
@@ -333,14 +294,14 @@
     "isbn": "9780345539861"
   },
   {
-    "id": "golden-son",
+    "id": "golden-son-2025",
     "title": "Golden Son",
     "author": "Pierce Brown",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": null,
+    "year": 2025,
     "published": 2015,
     "status": "completed",
     "finished": null,
@@ -352,14 +313,14 @@
     "isbn": "9780345539830"
   },
   {
-    "id": "foundation-and-earth",
+    "id": "foundation-and-earth-2026",
     "title": "Foundation and Earth",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": null,
+    "year": 2026,
     "published": 1986,
     "status": "completed",
     "finished": null,
@@ -371,14 +332,14 @@
     "isbn": "9780593159996"
   },
   {
-    "id": "broken-earth-series-the-obelisk-gate",
+    "id": "broken-earth-series-the-obelisk-gate-2020",
     "title": "Broken Earth Series: The Obelisk Gate",
     "author": "N. K. Jemisin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": null,
+    "year": 2020,
     "published": 2016,
     "status": "completed",
     "finished": null,
@@ -924,6 +885,25 @@
     "isbn": "9781432886578"
   },
   {
+    "id": "when-einstein-walked-with-godel-2024",
+    "title": "When Einstein Walked with Godel",
+    "author": "Jim Holt",
+    "format": "book",
+    "subjects": [
+      "science"
+    ],
+    "year": 2024,
+    "published": 2018,
+    "status": "completed",
+    "finished": "2024-07-28",
+    "rating": 4,
+    "url": "https://openlibrary.org/works/OL17932129W",
+    "notes": "A couple different essays on math, physics and philosophy",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780374146702-L.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780374146702"
+  },
+  {
     "id": "exhalation-2024",
     "title": "Exhalation",
     "author": "Ted Chiang",
@@ -1080,6 +1060,26 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9781101904220-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781101904220"
+  },
+  {
+    "id": "nothing-a-philosophical-history-2023",
+    "title": "Nothing: A Philosophical History",
+    "author": "Roy Sorensen",
+    "format": "book",
+    "subjects": [
+      "history",
+      "philosophy"
+    ],
+    "year": 2023,
+    "published": null,
+    "status": "completed",
+    "finished": "2023-01-12",
+    "rating": 3,
+    "url": "https://openlibrary.org/works/OL24772996W",
+    "notes": null,
+    "cover_image": "https://m.media-amazon.com/images/I/41zZTkNuTWL._AC_UF1000,1000_QL80_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780199742837"
   },
   {
     "id": "all-the-wrong-moves-2023",
