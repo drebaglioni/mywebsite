@@ -93,24 +93,6 @@
     "isbn": "9780199742837"
   },
   {
-    "id": "peak-2023",
-    "title": "Peak",
-    "author": "Anders Ericsson",
-    "format": "book",
-    "subjects": [
-      "non-fiction"
-    ],
-    "year": 2023,
-    "status": "in-progress",
-    "finished": "2023-02-16",
-    "rating": 2,
-    "url": "https://www.nateliason.com/notes/peak-anders-ericsson-robert-pool",
-    "notes": null,
-    "cover_image": "https://www.harpercollins.com/cdn/shop/files/9780544456259_1200x1200.jpg?v=1773457159",
-    "cover_source": "manual",
-    "isbn": "9780544456259"
-  },
-  {
     "id": "quantum-supremacy-2023",
     "title": "Quantum Supremacy",
     "author": "Michio Kaku",
@@ -165,25 +147,6 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780385539302-M.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385539302"
-  },
-  {
-    "id": "the-luzhin-defense-1930",
-    "title": "The Luzhin Defense",
-    "author": "Vladimir Nabokov",
-    "format": "book",
-    "subjects": [
-      "chess",
-      "fiction",
-      "psychology"
-    ],
-    "year": 1930,
-    "status": "in-progress",
-    "finished": null,
-    "rating": null,
-    "url": "https://en.wikipedia.org/wiki/The_Defense_(novel)",
-    "notes": "Chess novel about obsession and collapse",
-    "cover_image": "https://m.media-amazon.com/images/I/A1huGOuQWhL._AC_UF1000,1000_QL80_.jpg",
-    "cover_source": "manual"
   },
   {
     "id": "the-world-a-family-history-of-humanity-2023",
@@ -276,6 +239,25 @@
     "url": "https://openlibrary.org/works/OL20738162W",
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
     "cover_image": "https://covers.openlibrary.org/b/id/9431201-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
+    "id": "the-luzhin-defense-1930",
+    "title": "The Luzhin Defense",
+    "author": "Vladimir Nabokov",
+    "format": "book",
+    "subjects": [
+      "chess",
+      "fiction",
+      "psychology"
+    ],
+    "year": 1930,
+    "status": "completed",
+    "finished": null,
+    "rating": 3,
+    "url": "https://en.wikipedia.org/wiki/The_Defense_(novel)",
+    "notes": "Chess novel about obsession and collapse",
+    "cover_image": "https://m.media-amazon.com/images/I/A1huGOuQWhL._AC_UF1000,1000_QL80_.jpg",
     "cover_source": "manual"
   },
   {
@@ -1006,6 +988,24 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9781982172008-M.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781982172008"
+  },
+  {
+    "id": "peak-2023",
+    "title": "Peak",
+    "author": "Anders Ericsson",
+    "format": "book",
+    "subjects": [
+      "non-fiction"
+    ],
+    "year": 2023,
+    "status": "completed",
+    "finished": "2023-02-16",
+    "rating": 2,
+    "url": "https://www.nateliason.com/notes/peak-anders-ericsson-robert-pool",
+    "notes": null,
+    "cover_image": "https://www.harpercollins.com/cdn/shop/files/9780544456259_1200x1200.jpg?v=1773457159",
+    "cover_source": "manual",
+    "isbn": "9780544456259"
   },
   {
     "id": "dark-matter-2023",
