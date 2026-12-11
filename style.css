@@ -1601,3 +1601,14 @@ body.foil-canvas-ready .library-layout::after {
         padding: 0.54rem 0.46rem;
     }
 }
+
+/* Library page: electric hot pink display headings */
+body.library-page .library-header h1,
+body.library-page .library-main-header h2,
+body.library-page .library-detail h3 {
+    color: #ff1f8e;
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.35),
+        0 2px 6px rgba(70, 0, 35, 0.28),
+        0 14px 30px rgba(255, 31, 142, 0.22);
+}
