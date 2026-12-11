@@ -14,7 +14,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17802920W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781501139154-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781501139154-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781501139154"
   },
@@ -50,7 +50,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20175350W",
     "notes": "rec by david",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780804846394-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780804846394-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780804846394"
   },
@@ -69,7 +69,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL18819818W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780062407801-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780062407801-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780062407801"
   },
@@ -126,7 +126,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL37577930W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781250319180-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781250319180-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781250319180"
   },
@@ -144,7 +144,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Body:_A_Guide_for_Occupants",
     "notes": "rec by dad",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385539302-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385539302-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385539302"
   },
@@ -180,9 +180,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL267171W",
     "notes": null,
-    "cover_image": "https://m.media-amazon.com/images/I/712v3OY7t9L._AC_UY218_.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/1400079985.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
-    "isbn": "9780004216652"
+    "isbn": "9781400079988"
   },
   {
     "id": "what-is-intelligence-2025",
@@ -217,7 +217,7 @@
     "rating": 4,
     "url": "https://openlibrary.org/works/OL17932129W",
     "notes": "A couple different essays on math, physics and philosophy",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780374146702-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780374146702-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780374146702"
   },
@@ -238,7 +238,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20738162W",
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/9431201-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/9431201-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -274,7 +274,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17076473W",
     "notes": "Red Rising Saga, book 1",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780345539786-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780345539786-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780345539786"
   },
@@ -311,7 +311,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL19650409W",
     "notes": "Red Rising Saga, book 3",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780345539861-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780345539861-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780345539861"
   },
@@ -329,7 +329,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL19340986W",
     "notes": "Red Rising Saga, book 2",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780345539830-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780345539830-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780345539830"
   },
@@ -347,7 +347,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL46347W",
     "notes": "Foundation series, book 5",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780593159996-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780593159996-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780593159996"
   },
@@ -365,7 +365,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Obelisk_Gate",
     "notes": "Broken Earth series, book 2",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229265-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229265-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780316229265"
   },
@@ -384,7 +384,7 @@
     "rating": 4,
     "url": "https://openlibrary.org/works/OL59863W",
     "notes": "Finished 2026-11-26. Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/15285437-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/15285437-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780063445796"
   },
@@ -424,7 +424,7 @@
     "rating": 3,
     "url": "https://openlibrary.org/works/OL35708581W",
     "notes": "Beautifully written but light on narrative; mostly a reflection on life from astronauts/cosmonauts outside the world on the International Space Station. Quick read; recommended for readers who like reflective books. Physical used copy from East Bay Booksellers.",
-    "cover_image": "https://covers.openlibrary.org/b/id/14541972-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/14541972-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780802161543"
   },
@@ -442,7 +442,7 @@
     "rating": 4,
     "url": "https://openlibrary.org/works/OL46302W",
     "notes": "Foundation series, book 4",
-    "cover_image": "https://covers.openlibrary.org/b/id/6700720-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/6700720-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -551,7 +551,7 @@
     "rating": 2,
     "url": "https://m.media-amazon.com/images/I/814l8nHbCUL._SL1500_.jpg",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780063514096-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0063514095.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780063514096"
   },
@@ -571,7 +571,7 @@
     "rating": 3,
     "url": "https://m.media-amazon.com/images/I/81ymI1i0vLL._SL1500_.jpg",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780063433168-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780063433168-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780063433168"
   },
@@ -591,7 +591,7 @@
     "rating": 4,
     "url": "https://m.media-amazon.com/images/I/81I56FbOHbL._SL1500_.jpg",
     "notes": null,
-    "cover_image": "https://m.media-amazon.com/images/I/81I56FbOHbL._SY385_.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/0063433087.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780063433083"
   },
@@ -668,7 +668,7 @@
     "rating": 2,
     "url": "https://openlibrary.org/works/OL46309W",
     "notes": "Original Foundation series, book 3",
-    "cover_image": "https://covers.openlibrary.org/b/id/9261324-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/9261324-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -743,7 +743,7 @@
     "rating": 4,
     "url": "https://www.brianchristian.org/the-alignment-problem",
     "notes": "Imitation vs IRL framing",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393635829-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393635829-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780393635829"
   },
@@ -761,7 +761,7 @@
     "rating": 4,
     "url": "https://openlibrary.org/works/OL46224W",
     "notes": "Original Foundation series, book 2",
-    "cover_image": "https://covers.openlibrary.org/b/id/9300695-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/9300695-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -778,7 +778,7 @@
     "finished": "2025-12-03",
     "rating": 3,
     "url": "https://openlibrary.org/works/OL36433603W",
-    "notes": "Based in Barcelona, fantasy book about authors and books and adventure; rec by David",
+    "notes": "Based in Barcelona, fantasy book about authors and books and adventure. Gifted by David McIntyre.",
     "cover_image": "https://m.media-amazon.com/images/I/913DdP7RflL._AC_UF1000,1000_QL80_.jpg",
     "cover_source": "manual",
     "isbn": "9781439569740"
@@ -797,7 +797,7 @@
     "rating": 5,
     "url": "https://openlibrary.org/works/OL46125W",
     "notes": "Original Foundation series, book 1",
-    "cover_image": "https://covers.openlibrary.org/b/id/14612610-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/14612610-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -830,7 +830,7 @@
     "year": 2025,
     "status": "completed",
     "finished": "2025-07-28",
-    "rating": 4,
+    "rating": 5,
     "url": "https://openlibrary.org/works/OL115336W",
     "notes": "Very technical sci fi \u2014 what does it mean to be human when consciousness can be copied over and over again. Hard to follow but i think worth it.",
     "cover_image": "https://m.media-amazon.com/images/I/71NKAer2BML._AC_UF1000,1000_QL80_.jpg",
@@ -852,7 +852,7 @@
     "rating": 2,
     "url": "https://littleredreviewer.wordpress.com/2021/04/03/the-library-at-mount-char-by-scott-hawkins/",
     "notes": "Recommended by Aranya",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780553418620-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780553418620-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780553418620"
   },
@@ -871,7 +871,7 @@
     "rating": 3,
     "url": "https://en.wikipedia.org/wiki/Piranesi_%28novel%29",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781432886578-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781432886578-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781432886578"
   },
@@ -908,7 +908,7 @@
     "rating": 5,
     "url": "https://openlibrary.org/works/OL17373843W",
     "notes": "Recommended by Austin. Great SciFi book about humans and spiders in a post Earth world",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316452496-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316452496-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780316452496"
   },
@@ -927,7 +927,7 @@
     "rating": 4,
     "url": "https://openlibrary.org/works/OL16419990W",
     "notes": "Fictional book about the world seen by North Koreans. Wild perspective.",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780552778251-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780552778251-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780552778251"
   },
@@ -965,7 +965,7 @@
     "rating": 5,
     "url": "https://openlibrary.org/works/OL20152236W",
     "notes": "Very good book on the history of calculus.",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780358299288-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780358299288-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780358299288"
   },
@@ -985,7 +985,7 @@
     "rating": 4,
     "url": "https://www.simonandschuster.com/books/Chip-War/Chris-Miller/9781982172008",
     "notes": "Semiconductor geopolitics and the fight for advanced fabs.",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781982172008-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/1982172002.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9781982172008"
   },
@@ -1021,7 +1021,7 @@
     "rating": 2,
     "url": "https://openlibrary.org/works/OL17358795W",
     "notes": "rec by Matt Wyndowe",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781101904220-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781101904220-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781101904220"
   },
@@ -1040,7 +1040,7 @@
     "rating": 2,
     "url": "https://www.goodreads.com/en/book/show/43062156",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385545174-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385545174-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385545174"
   },
@@ -1058,7 +1058,7 @@
     "rating": 4,
     "url": "https://en.wikipedia.org/wiki/1Q84",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780307593313-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780307593313-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780307593313"
   },
@@ -1096,9 +1096,9 @@
     "rating": 3,
     "url": "https://openlibrary.org/works/OL18012166W",
     "notes": "Greek mythology. Fun but not a page turner until the end. Story of the maga Circe and how she gets exiled to her island Enea, her love for mortal people, her story with odisseo, then Penelope and her son. She chooses to live as a mortal at the end and seems happier for it.",
-    "cover_image": "https://m.media-amazon.com/images/I/81zBuPWY0wL._AC_UY218_.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/0316556343.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
-    "isbn": "9780316421140"
+    "isbn": "9780316556347"
   },
   {
     "id": "snow-crash-2022",
@@ -1114,7 +1114,7 @@
     "rating": 4,
     "url": "https://en.wikipedia.org/wiki/Snow_Crash",
     "notes": "The foundation of a lot of Metaverse stuff. Long winded story, though, and very complicated to follow",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780553380958-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780553380958-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780553380958"
   },
@@ -1132,7 +1132,7 @@
     "rating": 3,
     "url": "https://en.wikipedia.org/wiki/Rhythm_of_War",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765326386-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765326386-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780765326386"
   },
@@ -1150,7 +1150,7 @@
     "rating": 3,
     "url": "https://en.wikipedia.org/wiki/The_Stone_Sky",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229241-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229241-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780316229241"
   },
@@ -1168,7 +1168,7 @@
     "rating": 4,
     "url": "https://en.wikipedia.org/wiki/A_Wild_Sheep_Chase",
     "notes": "Cool cover - came with 3d glasses",
-    "cover_image": "https://readershightea.com/wp-content/uploads/2019/12/wild-sheep-chase-murakami-book-covers-around-the-world-readers-high-tea-3-1.png",
+    "cover_image": "https://m.media-amazon.com/images/P/037571894X.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780375718943"
   },
@@ -1186,7 +1186,7 @@
     "rating": 2,
     "url": "https://openlibrary.org/works/OL19370088W",
     "notes": "Read to better understand Cathy's work!",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780199662661-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780199662661-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780199662661"
   },
@@ -1222,7 +1222,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20743965W",
     "notes": "See Roam",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780525657606-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780525657606-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780525657606"
   },
@@ -1240,7 +1240,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Fifth_Season_(novel)",
     "notes": "Science fiction, trilogy, present by Seth",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229296-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229296-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780316229296"
   },
@@ -1258,7 +1258,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/Oathbringer",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765326379-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765326379-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780765326379"
   },
@@ -1276,7 +1276,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL482454W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780307483041-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780307483041-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780307483041"
   },
@@ -1312,7 +1312,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/Words_of_Radiance",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765326362-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0765326361.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780765326362"
   },
@@ -1330,7 +1330,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL19669797W",
     "notes": "taylor bought it for me",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780525521426-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780525521426-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780525521426"
   },
@@ -1384,7 +1384,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Name_of_the_Rose",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780156001311-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780156001311-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780156001311"
   },
@@ -1402,7 +1402,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/Death%27s_End",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377104-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377104-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780765377104"
   },
@@ -1420,7 +1420,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Dark_Forest",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377081-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377081-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780765377081"
   },
@@ -1438,7 +1438,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17797130W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780091944247-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780091944247-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780091944247"
   },
@@ -1474,7 +1474,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Three-Body_Problem_(novel)",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377067-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377067-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780765377067"
   },
@@ -1492,7 +1492,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17202418W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385353304-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385353304-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385353304"
   },
@@ -1510,7 +1510,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Way_of_Kings",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765326355-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0765326353.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780765326355"
   },
@@ -1528,7 +1528,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL5730814W",
     "notes": "rec by shane",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780312330521-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780312330521-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780312330521"
   },
@@ -1568,7 +1568,7 @@
     "rating": null,
     "url": "https://draw-down.com/products/a-toolkit-for-gathering-1",
     "notes": "Workshop / gathering design book from the same reel",
-    "cover_image": "https://draw-down.com/cdn/shop/files/AToolkitforGathering_DD_720x.jpg?v=1747243121",
+    "cover_image": "assets/images/library/covers/a-toolkit-for-gathering.jpg",
     "cover_source": "manual",
     "isbn": "9781733474450"
   },
@@ -1584,7 +1584,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL50548W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780099273936-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0099273934.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780099273936"
   },
@@ -1602,7 +1602,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL2982315W",
     "notes": "rec by aranya",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385265201-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385265201-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385265201"
   },
@@ -1621,7 +1621,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL28018696W",
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/14633285-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/14633285-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -1639,7 +1639,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL2652869W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780140275018-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780140275018-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780140275018"
   },
@@ -1655,9 +1655,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL27736864W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385352116-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0385352107.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
-    "isbn": "9780385352116"
+    "isbn": "9780385352109"
   },
   {
     "id": "emissary-2018",
@@ -1671,7 +1671,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL19734800W",
     "notes": null,
-    "cover_image": "https://m.media-amazon.com/images/I/51fry57wVTL._AC_UY218_.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/0811227626.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780811227629"
   },
@@ -1691,7 +1691,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17125568W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780375713965-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780375713965-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780375713965"
   },
@@ -1707,7 +1707,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17635446W",
     "notes": null,
-    "cover_image": "https://m.media-amazon.com/images/I/51FgT3Pl65L._AC_UY218_.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/0143442546.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780143442547"
   },
@@ -1723,7 +1723,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17830264W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780099592532-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780099592532-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780099592532"
   },
@@ -1741,7 +1741,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL46299W",
     "notes": "Foundation series prequel, book 7",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780593160008-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780593160008-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780593160008"
   },
@@ -1777,7 +1777,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/Into_Thin_Air",
     "notes": "Rec by Katie M",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385494786-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780385494786-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385494786"
   },
@@ -1826,7 +1826,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/Less_(novel)",
     "notes": "Rec by Katie M",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316316125-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780316316125-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780316316125"
   },
@@ -1842,7 +1842,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20128048W",
     "notes": "rec by Keith R",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781501191978-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/1501191977.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9781501191978"
   },
@@ -1858,9 +1858,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL134601W",
     "notes": "rec by Brie",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780330294058-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0684857529.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
-    "isbn": "9780330294058"
+    "isbn": "9780684857527"
   },
   {
     "id": "loonshots-2019",
@@ -1874,7 +1874,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL19549950W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781250185969-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781250185969-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781250185969"
   },
@@ -1890,9 +1890,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL35000005W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781449843168-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0812981960.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
-    "isbn": "9781449843168"
+    "isbn": "9780812981964"
   },
   {
     "id": "maintenance-of-everything-part-one-2026",
@@ -1910,7 +1910,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL38659333W",
     "notes": "Stripe Press Part One",
-    "cover_image": "https://www.stripe.press/images/maintenance/maintenance_social_card.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/1953953492.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9781953953490"
   },
@@ -1964,7 +1964,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20032555W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393353709-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393353709-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780393353709"
   },
@@ -1982,7 +1982,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL46172W",
     "notes": "Foundation series prequel, book 6",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780593159972-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780593159972-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780593159972"
   },
@@ -2020,9 +2020,27 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL16026786W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780142001615-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780142001615-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780142001615"
+  },
+  {
+    "id": "space-exploration-logo-archive-2025",
+    "title": "Space Exploration Logo Archive",
+    "author": "Davide Mascioli",
+    "format": "book",
+    "subjects": [
+      "design"
+    ],
+    "year": 2025,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://oreri.ooo/en/publishing/catalogue/space-exploration-logo-archive",
+    "notes": "Risograph archive of space exploration logos from 1942 to 2023, published by Oreri",
+    "cover_image": "assets/images/library/covers/space-exploration-logo-archive.jpg",
+    "cover_source": "manual",
+    "isbn": "9791280674234"
   },
   {
     "id": "steve-a-framework-for-ai-and-identity-design-2024",
@@ -2040,7 +2058,7 @@
     "rating": null,
     "url": "https://draw-down.com/products/steve-a-framework-for-ai-and-identity-design",
     "notes": "Interview-based design title surfaced in the same reel",
-    "cover_image": "https://draw-down.com/cdn/shop/files/Steve_1296x.jpg?v=1737755597",
+    "cover_image": "https://m.media-amazon.com/images/P/908340417X.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9789083404172"
   },
@@ -2056,7 +2074,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL50567W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780099760016-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780099760016-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780099760016"
   },
@@ -2075,7 +2093,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL224128W",
     "notes": "rec by Coinbase",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781840649222-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781840649222-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781840649222"
   },
@@ -2094,7 +2112,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL42303000W",
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/14831770-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/14831770-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -2132,8 +2150,9 @@
     "rating": null,
     "url": "https://www.penguinrandomhouse.com/books/77574/the-glass-bead-game-by-hermann-hesse/",
     "notes": "a.k.a. Magister Ludi; intend to read next.",
-    "cover_image": "https://cdn.penguin.co.uk/dam-assets/books/9781529918243/9781529918243-jacket-medium.jpg",
-    "cover_source": "manual"
+    "cover_image": "https://m.media-amazon.com/images/P/0312278497.01._SCLZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780312278496"
   },
   {
     "id": "the-making-of-a-manager-2019",
@@ -2147,7 +2166,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20159758W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780735219564-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780735219564-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780735219564"
   },
@@ -2167,7 +2186,7 @@
     "rating": null,
     "url": "https://press.stripe.com/origins-of-efficiency",
     "notes": "Stripe Press hardcover",
-    "cover_image": "https://images.stripeassets.com/fzn2n1nzq965/6gFoTYPDpQE8jHgcVDlGFG/552ec46590a27e50b03c685068d54223/Stripe_Press-OoE_social.png",
+    "cover_image": "https://m.media-amazon.com/images/P/1953953522.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9781953953520"
   },
@@ -2183,7 +2202,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Overstory",
     "notes": "Rec by Katie M",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393356687-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393356687-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780393356687"
   },
@@ -2217,7 +2236,7 @@
     "rating": null,
     "url": "https://press.jhu.edu/books/title/2845/secret-apollo",
     "notes": "Rec by Collison",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780801868986-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780801868986-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780801868986"
   },
@@ -2233,7 +2252,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL23165513W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781858945675-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781858945675-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781858945675"
   },
@@ -2253,7 +2272,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL25797849W",
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/13206669-M.jpg?default=false",
+    "cover_image": "https://covers.openlibrary.org/b/id/13206669-L.jpg?default=false",
     "cover_source": "manual"
   },
   {
@@ -2272,7 +2291,26 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL1980231W",
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
-    "cover_image": "https://covers.openlibrary.org/b/id/95272-M.jpg?default=false",
-    "cover_source": "manual"
+    "cover_image": "https://m.media-amazon.com/images/P/014103579X.01._SCLZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780141035796"
+  },
+  {
+    "id": "zugzwang-chess-logo-archive-2026",
+    "title": "ZUGZWANG: Chess Logo Archive",
+    "author": "Davide Mascioli",
+    "format": "book",
+    "subjects": [
+      "design"
+    ],
+    "year": 2026,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://www.ideabooks.nl/9791280674357-davide-mascioli-zugzwang",
+    "notes": "Over 400 chess logos and illustrations, risograph book published by Oreri",
+    "cover_image": "assets/images/library/covers/zugzwang-chess-logo-archive.jpg",
+    "cover_source": "manual",
+    "isbn": "9791280674357"
   }
 ]
