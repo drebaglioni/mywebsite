@@ -544,6 +544,60 @@
             });
         }
 
+        function normalizeAuthorKey(author) {
+            return String(author || '')
+                .normalize('NFKD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim()
+                .toLowerCase();
+        }
+
+        function compareWithinAuthor(a, b) {
+            const ya = Number.isFinite(Number(a.year)) ? Number(a.year) : Infinity;
+            const yb = Number.isFinite(Number(b.year)) ? Number(b.year) : Infinity;
+            if (ya !== yb) {
+                return ya - yb;
+            }
+            const sa = a.series_order == null ? Infinity : Number(a.series_order);
+            const sb = b.series_order == null ? Infinity : Number(b.series_order);
+            if (sa !== sb) {
+                return sa - sb;
+            }
+            return a.title.localeCompare(b.title);
+        }
+
+        // Rating sort: each author's books stay together in release order,
+        // and the group is placed at that author's highest rating.
+        function sortByRatingGroupedByAuthor(items) {
+            const groups = new Map();
+            items.forEach((item) => {
+                const authorKey = normalizeAuthorKey(item.author);
+                const key = authorKey || `__title__${item.title}`;
+                if (!groups.has(key)) {
+                    groups.set(key, []);
+                }
+                groups.get(key).push(item);
+            });
+
+            const ranked = Array.from(groups.values()).map((books) => {
+                books.sort(compareWithinAuthor);
+                const topRating = books.reduce((max, book) => {
+                    const rating = book.rating == null ? -1 : book.rating;
+                    return Math.max(max, rating);
+                }, -1);
+                return { books, topRating };
+            });
+
+            ranked.sort((a, b) => {
+                if (b.topRating !== a.topRating) {
+                    return b.topRating - a.topRating;
+                }
+                return a.books[0].title.localeCompare(b.books[0].title);
+            });
+
+            return ranked.flatMap((group) => group.books);
+        }
+
         function applyFilters(items) {
             const query = state.filters.search.toLowerCase();
 
@@ -566,14 +620,7 @@
             });
 
             if (state.filters.sort === 'rating') {
-                filtered.sort((a, b) => {
-                    const ra = a.rating == null ? -1 : a.rating;
-                    const rb = b.rating == null ? -1 : b.rating;
-                    if (rb !== ra) {
-                        return rb - ra;
-                    }
-                    return a.title.localeCompare(b.title);
-                });
+                return sortByRatingGroupedByAuthor(filtered);
             } else if (state.filters.sort === 'title') {
                 filtered.sort((a, b) => a.title.localeCompare(b.title));
             } else {

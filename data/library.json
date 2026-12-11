@@ -389,7 +389,7 @@
     "isbn": "9780063445796"
   },
   {
-    "id": "murder-at-the-black-cat-caf-2025",
+    "id": "murder-at-the-black-cat-caf-1947",
     "title": "Murder at the Black Cat Caf\u00e9",
     "author": "Seishi Yokomizo",
     "format": "book",
@@ -398,7 +398,7 @@
       "horror",
       "mystery"
     ],
-    "year": 2025,
+    "year": 1947,
     "status": "completed",
     "finished": "2026-09-11",
     "rating": 2,
@@ -536,7 +536,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "strange-buildings-2026",
+    "id": "strange-buildings-2023",
     "title": "Strange Buildings",
     "author": "Uketsu",
     "format": "book",
@@ -545,7 +545,7 @@
       "horror",
       "mystery"
     ],
-    "year": 2026,
+    "year": 2023,
     "status": "completed",
     "finished": "2026-07-01",
     "rating": 2,
@@ -556,7 +556,7 @@
     "isbn": "9780063514096"
   },
   {
-    "id": "strange-houses-2025",
+    "id": "strange-houses-2021",
     "title": "Strange Houses",
     "author": "Uketsu",
     "format": "book",
@@ -565,7 +565,7 @@
       "horror",
       "mystery"
     ],
-    "year": 2025,
+    "year": 2021,
     "status": "completed",
     "finished": "2026-06-10",
     "rating": 3,
@@ -576,7 +576,7 @@
     "isbn": "9780063433168"
   },
   {
-    "id": "strange-pictures-2025",
+    "id": "strange-pictures-2022",
     "title": "Strange Pictures",
     "author": "Uketsu",
     "format": "book",
@@ -585,7 +585,7 @@
       "horror",
       "mystery"
     ],
-    "year": 2025,
+    "year": 2022,
     "status": "completed",
     "finished": "2026-05-08",
     "rating": 4,
@@ -616,7 +616,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "a-small-number-of-samples-can-poison-llms-of-any-size-2026",
+    "id": "a-small-number-of-samples-can-poison-llms-of-any-size-2025",
     "title": "A small number of samples can poison LLMs of any size",
     "author": "Anthropic",
     "format": "article",
@@ -626,7 +626,7 @@
       "data-poisoning",
       "research"
     ],
-    "year": 2026,
+    "year": 2025,
     "status": "completed",
     "finished": "2026-05-01",
     "rating": 2,
@@ -895,14 +895,14 @@
     "isbn": "9781035039210"
   },
   {
-    "id": "children-of-time-2024",
+    "id": "children-of-time-2015",
     "title": "Children of Time",
     "author": "Adrian Tchaikovsky",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2024,
+    "year": 2015,
     "status": "completed",
     "finished": "2024-07-28",
     "rating": 5,
@@ -932,14 +932,14 @@
     "isbn": "9780552778251"
   },
   {
-    "id": "the-strange-library-2024",
+    "id": "the-strange-library-1983",
     "title": "The Strange Library",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2024,
+    "year": 1983,
     "status": "completed",
     "finished": "2024-02-28",
     "rating": 3,
@@ -1045,14 +1045,14 @@
     "isbn": "9780385545174"
   },
   {
-    "id": "1q84-2022",
+    "id": "1q84-2009",
     "title": "1Q84",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2022,
+    "year": 2009,
     "status": "completed",
     "finished": "2022-07-13",
     "rating": 4,
@@ -1119,14 +1119,14 @@
     "isbn": "9780553380958"
   },
   {
-    "id": "stormlight-chronicles-rhythm-of-war-2021",
+    "id": "stormlight-chronicles-rhythm-of-war-2020",
     "title": "Stormlight Chronicles: Rhythm of War",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2021,
+    "year": 2020,
     "status": "completed",
     "finished": "2021-11-20",
     "rating": 3,
@@ -1137,14 +1137,14 @@
     "isbn": "9780765326386"
   },
   {
-    "id": "broken-earth-series-the-stone-sky-2021",
+    "id": "broken-earth-series-the-stone-sky-2017",
     "title": "Broken Earth Series: The Stone Sky",
     "author": "N. K. Jemisin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2021,
+    "year": 2017,
     "status": "completed",
     "finished": "2021-10-01",
     "rating": 3,
@@ -1155,14 +1155,14 @@
     "isbn": "9780316229241"
   },
   {
-    "id": "a-wild-sheep-chase-2021",
+    "id": "a-wild-sheep-chase-1982",
     "title": "A Wild Sheep Chase",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2021,
+    "year": 1982,
     "status": "completed",
     "finished": "2021-04-15",
     "rating": 4,
@@ -1227,14 +1227,14 @@
     "isbn": "9780525657606"
   },
   {
-    "id": "broken-earth-series-the-fifth-season-2020",
+    "id": "broken-earth-series-the-fifth-season-2015",
     "title": "Broken Earth Series: The Fifth Season",
     "author": "N. K. Jemisin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2020,
+    "year": 2015,
     "status": "completed",
     "finished": "2020-12-25",
     "rating": null,
@@ -1245,14 +1245,14 @@
     "isbn": "9780316229296"
   },
   {
-    "id": "stormlight-chronicles-oathbringer-2020",
+    "id": "stormlight-chronicles-oathbringer-2017",
     "title": "Stormlight Chronicles: Oathbringer",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2020,
+    "year": 2017,
     "status": "completed",
     "finished": "2020-10-15",
     "rating": null,
@@ -1281,14 +1281,14 @@
     "isbn": "9780307483041"
   },
   {
-    "id": "sputnik-sweetheart-2020",
+    "id": "sputnik-sweetheart-1999",
     "title": "Sputnik Sweetheart",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2020,
+    "year": 1999,
     "status": "completed",
     "finished": "2020-07-10",
     "rating": null,
@@ -1299,14 +1299,14 @@
     "isbn": "9780375726054"
   },
   {
-    "id": "stormlight-chronicles-words-of-radiance-2020",
+    "id": "stormlight-chronicles-words-of-radiance-2014",
     "title": "Stormlight Chronicles: Words of Radiance",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2020,
+    "year": 2014,
     "status": "completed",
     "finished": "2020-05-01",
     "rating": null,
@@ -1389,14 +1389,14 @@
     "isbn": "9780156001311"
   },
   {
-    "id": "three-body-problem-death-s-end-2020",
+    "id": "three-body-problem-death-s-end-2010",
     "title": "Three Body Problem: Death's End",
     "author": "Liu Cixin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2020,
+    "year": 2010,
     "status": "completed",
     "finished": "2020-01-01",
     "rating": null,
@@ -1407,14 +1407,14 @@
     "isbn": "9780765377104"
   },
   {
-    "id": "three-body-problem-the-dark-forest-2019",
+    "id": "three-body-problem-the-dark-forest-2008",
     "title": "Three Body Problem: The Dark Forest",
     "author": "Liu Cixin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2019,
+    "year": 2008,
     "status": "completed",
     "finished": "2019-09-01",
     "rating": null,
@@ -1461,20 +1461,20 @@
     "isbn": "9781913547875"
   },
   {
-    "id": "the-three-body-problem-2019",
+    "id": "the-three-body-problem-2006",
     "title": "The Three Body Problem",
     "author": "Liu Cixin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2019,
+    "year": 2006,
     "status": "completed",
     "finished": "2019-06-01",
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/The_Three-Body_Problem_(novel)",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780765377067-L.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/0765377063.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780765377067"
   },
@@ -1497,14 +1497,14 @@
     "isbn": "9780385353304"
   },
   {
-    "id": "stormlight-chronicles-the-way-of-kings-2018",
+    "id": "stormlight-chronicles-the-way-of-kings-2010",
     "title": "Stormlight Chronicles: The Way of Kings",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2018,
+    "year": 2010,
     "status": "completed",
     "finished": "2018-12-01",
     "rating": null,
@@ -2098,7 +2098,7 @@
     "isbn": "9781840649222"
   },
   {
-    "id": "the-city-and-its-uncertain-walls-2024",
+    "id": "the-city-and-its-uncertain-walls-2023",
     "title": "The City and Its Uncertain Walls",
     "author": "Haruki Murakami",
     "format": "book",
@@ -2106,7 +2106,7 @@
       "fiction",
       "literature"
     ],
-    "year": 2024,
+    "year": 2023,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2257,7 +2257,7 @@
     "isbn": "9781858945675"
   },
   {
-    "id": "village-of-eight-graves-2021",
+    "id": "village-of-eight-graves-1949",
     "title": "Village of Eight Graves",
     "author": "Seishi Yokomizo",
     "format": "book",
@@ -2266,7 +2266,7 @@
       "horror",
       "mystery"
     ],
-    "year": 2021,
+    "year": 1949,
     "status": "to-read",
     "finished": null,
     "rating": null,
