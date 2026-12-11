@@ -19,23 +19,6 @@
     "isbn": "9781501139154"
   },
   {
-    "id": "foundation-s-edge-1982",
-    "title": "Foundation's Edge",
-    "author": "Isaac Asimov",
-    "format": "book",
-    "subjects": [
-      "sci-fi"
-    ],
-    "year": 1982,
-    "status": "in-progress",
-    "finished": null,
-    "rating": null,
-    "url": "https://openlibrary.org/works/OL46302W",
-    "notes": "Currently reading Foundation series, book 4",
-    "cover_image": "https://covers.openlibrary.org/b/id/6700720-M.jpg?default=false",
-    "cover_source": "manual"
-  },
-  {
     "id": "how-to-reassess-your-chess-2010",
     "title": "How to Reassess Your Chess",
     "author": "Jeremy Silman",
@@ -274,6 +257,79 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780316229265-M.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780316229265"
+  },
+  {
+    "id": "the-dispossessed-1974",
+    "title": "The Dispossessed",
+    "author": "Ursula K. Le Guin",
+    "format": "book",
+    "subjects": [
+      "fiction",
+      "sci-fi"
+    ],
+    "year": 1974,
+    "status": "completed",
+    "finished": "2026-11-26",
+    "rating": 4,
+    "url": "https://openlibrary.org/works/OL59863W",
+    "notes": "Finished 2026-11-26. Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/15285437-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780063445796"
+  },
+  {
+    "id": "murder-at-the-black-cat-caf-2025",
+    "title": "Murder at the Black Cat Caf\u00e9",
+    "author": "Seishi Yokomizo",
+    "format": "book",
+    "subjects": [
+      "fiction",
+      "horror",
+      "mystery"
+    ],
+    "year": 2025,
+    "status": "completed",
+    "finished": "2026-09-11",
+    "rating": 2,
+    "url": "https://openlibrary.org/works/OL42434268W",
+    "notes": "Finished 2026-09-11. Just ok. Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff)."
+  },
+  {
+    "id": "orbital-2023",
+    "title": "Orbital",
+    "author": "Samantha Harvey",
+    "format": "book",
+    "subjects": [
+      "fiction",
+      "literature",
+      "space"
+    ],
+    "year": 2023,
+    "status": "completed",
+    "finished": "2026-09-01",
+    "rating": 3,
+    "url": "https://openlibrary.org/works/OL35708581W",
+    "notes": "Beautifully written but light on narrative; mostly a reflection on life from astronauts/cosmonauts outside the world on the International Space Station. Quick read; recommended for readers who like reflective books. Physical used copy from East Bay Booksellers.",
+    "cover_image": "https://covers.openlibrary.org/b/id/14541972-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780802161543"
+  },
+  {
+    "id": "foundation-s-edge-1982",
+    "title": "Foundation's Edge",
+    "author": "Isaac Asimov",
+    "format": "book",
+    "subjects": [
+      "sci-fi"
+    ],
+    "year": 1982,
+    "status": "completed",
+    "finished": "2026-08-05",
+    "rating": 4,
+    "url": "https://openlibrary.org/works/OL46302W",
+    "notes": "Foundation series, book 4",
+    "cover_image": "https://covers.openlibrary.org/b/id/6700720-M.jpg?default=false",
+    "cover_source": "manual"
   },
   {
     "id": "nobody-is-coming-to-make-your-life-interesting-2026",
@@ -1419,6 +1475,42 @@
     "isbn": "9780385265201"
   },
   {
+    "id": "children-of-memory-2022",
+    "title": "Children of Memory",
+    "author": "Adrian Tchaikovsky",
+    "format": "book",
+    "subjects": [
+      "fiction",
+      "sci-fi"
+    ],
+    "year": 2022,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL28018696W",
+    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/14633285-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
+    "id": "cod-a-biography-of-the-fish-that-changed-the-world-1997",
+    "title": "Cod: A Biography of the Fish that Changed the World",
+    "author": "Mark Kurlansky",
+    "format": "book",
+    "subjects": [
+      "history",
+      "non-fiction"
+    ],
+    "year": 1997,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL2652869W",
+    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
+    "cover_image": "https://covers.openlibrary.org/b/olid/OL2652869W-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
     "id": "colorless-tsukuru-tazaki-2013",
     "title": "Colorless Tsukuru Tazaki",
     "author": "Haruki Murakami",
@@ -1449,6 +1541,25 @@
     "cover_image": "https://m.media-amazon.com/images/I/51fry57wVTL._AC_UY218_.jpg",
     "cover_source": "manual",
     "isbn": "9780811227629"
+  },
+  {
+    "id": "empire-of-cotton-a-global-history-2014",
+    "title": "Empire of Cotton: A Global History",
+    "author": "Sven Beckert",
+    "format": "book",
+    "subjects": [
+      "history",
+      "economics",
+      "non-fiction"
+    ],
+    "year": 2014,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL17125568W",
+    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
+    "cover_image": "https://covers.openlibrary.org/b/olid/OL17125568W-M.jpg?default=false",
+    "cover_source": "manual"
   },
   {
     "id": "exit-west-2017",
@@ -1670,6 +1781,24 @@
     "cover_source": "manual"
   },
   {
+    "id": "paper-paging-through-history-2016",
+    "title": "Paper: Paging Through History",
+    "author": "Mark Kurlansky",
+    "format": "book",
+    "subjects": [
+      "history",
+      "non-fiction"
+    ],
+    "year": 2016,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL20032555W",
+    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
+    "cover_image": "https://covers.openlibrary.org/b/olid/OL20032555W-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
     "id": "research-for-people-who-think-they-would-rather-create-2021",
     "title": "Research for People Who Think They Would Rather Create",
     "author": "Dirk Vis, Florian Cramer",
@@ -1687,6 +1816,24 @@
     "cover_image": "https://www.onomatopee.net/wp-content/uploads/2023/10/researchonomatopeedirkvis112front.jpg",
     "cover_source": "manual",
     "isbn": "9789493148437"
+  },
+  {
+    "id": "salt-a-world-history-2002",
+    "title": "Salt: A World History",
+    "author": "Mark Kurlansky",
+    "format": "book",
+    "subjects": [
+      "history",
+      "non-fiction"
+    ],
+    "year": 2002,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL16026786W",
+    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
+    "cover_image": "https://covers.openlibrary.org/b/olid/OL16026786W-M.jpg?default=false",
+    "cover_source": "manual"
   },
   {
     "id": "steve-a-framework-for-ai-and-identity-design-2024",
@@ -1760,6 +1907,24 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9781840649222-M.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9781840649222"
+  },
+  {
+    "id": "the-city-and-its-uncertain-walls-2024",
+    "title": "The City and Its Uncertain Walls",
+    "author": "Haruki Murakami",
+    "format": "book",
+    "subjects": [
+      "fiction",
+      "literature"
+    ],
+    "year": 2024,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL42303000W",
+    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/14831770-M.jpg?default=false",
+    "cover_source": "manual"
   },
   {
     "id": "the-creative-act-a-way-of-being-2023",
@@ -1868,6 +2033,26 @@
     "isbn": "0812994825"
   },
   {
+    "id": "the-secret-lives-of-colour-2015",
+    "title": "The Secret Lives of Colour",
+    "author": "Kassia St. Clair",
+    "format": "book",
+    "subjects": [
+      "art",
+      "color",
+      "design",
+      "history"
+    ],
+    "year": 2015,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL20738162W",
+    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/9431201-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
     "id": "the-secret-of-apollo-2002",
     "title": "The Secret of Apollo",
     "author": "Stephen B. Johnson",
@@ -1902,19 +2087,59 @@
     "isbn": "9781858945675"
   },
   {
-    "id": "why-we-age-and-why-we-don-t-have-to-2019",
-    "title": "Why We Age and Why We Don\u2019t Have To",
-    "author": "David Sinclair, Matthew D. LaPlante",
+    "id": "village-of-eight-graves-2021",
+    "title": "Village of Eight Graves",
+    "author": "Seishi Yokomizo",
     "format": "book",
-    "subjects": [],
-    "year": 2019,
+    "subjects": [
+      "fiction",
+      "horror",
+      "mystery"
+    ],
+    "year": 2021,
     "status": "queued",
     "finished": null,
     "rating": null,
-    "url": "https://en.wikipedia.org/wiki/Lifespan:_Why_We_Age%E2%80%94and_Why_We_Don%27t_Have_To",
-    "notes": "Rec by Keith R",
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781501191978-M.jpg?default=false",
-    "cover_source": "manual",
-    "isbn": "9781501191978"
+    "url": "https://openlibrary.org/works/OL25797849W",
+    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/13206669-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
+    "id": "ways-of-seeing-1972",
+    "title": "Ways of Seeing",
+    "author": "John Berger",
+    "format": "book",
+    "subjects": [
+      "art",
+      "design",
+      "visual-culture"
+    ],
+    "year": 1972,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL1980231W",
+    "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://covers.openlibrary.org/b/id/95272-M.jpg?default=false",
+    "cover_source": "manual"
+  },
+  {
+    "id": "what-is-intelligence-2025",
+    "title": "What Is Intelligence?",
+    "author": "Blaise Ag\u00fcera y Arcas",
+    "format": "book",
+    "subjects": [
+      "ai",
+      "non-fiction"
+    ],
+    "year": 2025,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL42446797W",
+    "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
+    "cover_image": "https://covers.openlibrary.org/b/olid/OL42446797W-M.jpg?default=false",
+    "cover_source": "manual"
   }
 ]
