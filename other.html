@@ -179,6 +179,10 @@
                 .join(' ');
         }
 
+        function statusLabel(value) {
+            return value === 'to-read' ? 'To read' : capitalize(value);
+        }
+
         function isAudioFormat(item) {
             return item.format === 'podcast' || item.format === 'audiobook';
         }
@@ -736,7 +740,7 @@
             html += '<h4>' + selected.title + '</h4>';
             html += '<p><strong>Author:</strong> ' + selected._author + '</p>';
             html += '<p><strong>Format:</strong> ' + capitalize(selected.format) + '</p>';
-            html += '<p><strong>Status:</strong> ' + capitalize(selected.status) + '</p>';
+            html += '<p><strong>Status:</strong> ' + statusLabel(selected.status) + '</p>';
             html += '<p><strong>Year:</strong> ' + String(selected.year) + '</p>';
             html += '<p><strong>Finished:</strong> ' + finished + '</p>';
             html += '<p><strong>Rating:</strong> ' + rating + '</p>';
@@ -813,7 +817,7 @@
                 buildFilterButtons(refs.subjectFilters, state.filterOptions.subjects, 'subjects', capitalize);
                 buildFilterButtons(refs.yearFilters, state.filterOptions.years, 'years');
                 buildFilterButtons(refs.formatFilters, state.filterOptions.formats, 'formats', capitalize);
-                buildFilterButtons(refs.statusFilters, state.filterOptions.statuses, 'statuses', capitalize);
+                buildFilterButtons(refs.statusFilters, state.filterOptions.statuses, 'statuses', statusLabel);
 
                 scheduleRender();
             } catch (error) {

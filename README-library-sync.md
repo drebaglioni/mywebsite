@@ -23,7 +23,7 @@ Create or update one note (for example: `Library Export.md`) with this structure
 - `format`: required, must be `book`, `ebook`, `article`, `paper`, `podcast`, or `audiobook`.
 - `subjects`: optional, semicolon-separated values (`design;systems`).
 - `year`: required, 4-digit year (`2026`).
-- `status`: required, one of `completed`, `in-progress`, `queued`.
+- `status`: required, one of `completed`, `in-progress`, `to-read`. Write `To read` in Obsidian; it is stored as `to-read` and shown as "To read" on the site. The old name `queued` is still accepted.
 - `finished`: optional, `YYYY-MM-DD`.
 - `rating`: optional integer `1-5`.
 - `url`: optional `http://` or `https://` link.

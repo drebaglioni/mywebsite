@@ -25,8 +25,10 @@ REQUIRED_COLUMNS = [
 OPTIONAL_COLUMNS = ["cover", "isbn"]
 
 VALID_FORMATS = {"book", "ebook", "article", "paper", "podcast", "audiobook"}
-VALID_STATUSES = {"completed", "in-progress", "queued"}
-STATUS_SORT_ORDER = {"in-progress": 0, "completed": 1, "queued": 2}
+VALID_STATUSES = {"completed", "in-progress", "to-read"}
+STATUS_SORT_ORDER = {"in-progress": 0, "completed": 1, "to-read": 2}
+# Obsidian shows "To read"; the site data uses "to-read". "queued" is the old name and still accepted.
+STATUS_ALIASES = {"queued": "to-read"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -257,7 +259,8 @@ def parse_table(source_path: Path) -> list[dict]:
         if item_format == "paper":
             item_format = "article"
 
-        status = row["status"].strip().lower()
+        status = "-".join(row["status"].strip().lower().split())
+        status = STATUS_ALIASES.get(status, status)
         if status not in VALID_STATUSES:
             raise ValueError(f"Row {row_line_no}: status must be one of {sorted(VALID_STATUSES)}")
 
@@ -304,13 +307,13 @@ def parse_table(source_path: Path) -> list[dict]:
 
     completed = [item for item in items if item["status"] == "completed"]
     in_progress = [item for item in items if item["status"] == "in-progress"]
-    queued = [item for item in items if item["status"] == "queued"]
+    to_read = [item for item in items if item["status"] == "to-read"]
 
     completed.sort(key=lambda item: (item["finished"] is None, item["finished"] or "", item["title"].lower()), reverse=True)
     in_progress.sort(key=lambda item: item["title"].lower())
-    queued.sort(key=lambda item: item["title"].lower())
+    to_read.sort(key=lambda item: item["title"].lower())
 
-    return in_progress + completed + queued
+    return in_progress + completed + to_read
 
 
 def write_output(items: list[dict], output_path: Path) -> None:
