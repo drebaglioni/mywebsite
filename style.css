@@ -1025,14 +1025,15 @@ body.foil-canvas-ready .library-layout::after {
 
 .shelf-section-heading {
     grid-column: 1 / -1;
-    margin: 0.7rem 0 0.15rem;
-    padding-bottom: 0.22rem;
-    border-bottom: 1px solid rgba(20, 28, 34, 0.12);
+    margin: 0.7rem 0 0.2rem;
+    padding: 0.32rem 0.55rem;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(20, 28, 34, 0.12);
     font-size: 0.7rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     font-weight: 700;
-    color: var(--text-muted);
+    color: #1f2a30;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
