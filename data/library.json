@@ -181,9 +181,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL34341039W",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9780525659549-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/178022561X.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
-    "isbn": "9780525659549"
+    "isbn": "9781780225616"
   },
   {
     "id": "war-and-peace-1869",
@@ -292,7 +292,10 @@
     "finished": "2026-09-11",
     "rating": 2,
     "url": "https://openlibrary.org/works/OL42434268W",
-    "notes": "Finished 2026-09-11. Just ok. Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff)."
+    "notes": "Finished 2026-09-11. Just ok. Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
+    "cover_image": "https://m.media-amazon.com/images/P/1805335510.01._SCLZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9781805335511"
   },
   {
     "id": "orbital-2023",
@@ -1507,8 +1510,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL2652869W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/olid/OL2652869W-M.jpg?default=false",
-    "cover_source": "manual"
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780140275018-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780140275018"
   },
   {
     "id": "colorless-tsukuru-tazaki-2013",
@@ -1558,8 +1562,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL17125568W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/olid/OL17125568W-M.jpg?default=false",
-    "cover_source": "manual"
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780375713965-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780375713965"
   },
   {
     "id": "exit-west-2017",
@@ -1607,8 +1612,9 @@
     "rating": null,
     "url": "https://ia803105.us.archive.org/29/items/GridSystemsInGraphicDesignJosefMullerBrockmann/Grid%20systems%20in%20graphic%20design%20-%20Josef%20Muller-Brockmann.pdf",
     "notes": "design",
-    "cover_image": "https://img.btimages.net/2dp/LCB60301.jpg",
-    "cover_source": "manual"
+    "cover_image": "https://m.media-amazon.com/images/P/3721201450.01._SCLZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9783721201451"
   },
   {
     "id": "into-thin-air-a-personal-account-of-the-mt-everest-disaster-1997",
@@ -1657,7 +1663,7 @@
     "rating": null,
     "url": "https://en.wikipedia.org/wiki/Kafka_on_the_Shore",
     "notes": null,
-    "cover_image": "https://covers.openlibrary.org/b/isbn/9781400079278-M.jpg?default=false",
+    "cover_image": "https://m.media-amazon.com/images/P/1400079276.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9781400079278"
   },
@@ -1811,8 +1817,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL20032555W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/olid/OL20032555W-M.jpg?default=false",
-    "cover_source": "manual"
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780393353709-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780393353709"
   },
   {
     "id": "research-for-people-who-think-they-would-rather-create-2021",
@@ -1848,8 +1855,9 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL16026786W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/olid/OL16026786W-M.jpg?default=false",
-    "cover_source": "manual"
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9780142001615-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780142001615"
   },
   {
     "id": "steve-a-framework-for-ai-and-identity-design-2024",
@@ -2044,7 +2052,7 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL19635270W",
     "notes": null,
-    "cover_image": "https://m.media-amazon.com/images/I/816R-xxdpGL._AC_UY218_.jpg",
+    "cover_image": "https://m.media-amazon.com/images/P/0812994825.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "0812994825"
   },
@@ -2155,7 +2163,8 @@
     "rating": null,
     "url": "https://openlibrary.org/works/OL42446797W",
     "notes": "Purchased 2026-12-05 on Amazon (arriving Wednesday).",
-    "cover_image": "https://covers.openlibrary.org/b/olid/OL42446797W-M.jpg?default=false",
-    "cover_source": "manual"
+    "cover_image": "https://m.media-amazon.com/images/P/0262049953.01._SCLZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780262049955"
   }
 ]
