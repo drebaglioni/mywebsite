@@ -1678,6 +1678,22 @@
     "isbn": "9780316316125"
   },
   {
+    "id": "lifespan-why-we-age-and-why-we-don-t-have-to-2019",
+    "title": "Lifespan: Why We Age and Why We Don't Have To",
+    "author": "David Sinclair",
+    "format": "book",
+    "subjects": [],
+    "year": 2019,
+    "status": "queued",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL20128048W",
+    "notes": "rec by Keith R",
+    "cover_image": "https://covers.openlibrary.org/b/isbn/9781501191978-M.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9781501191978"
+  },
+  {
     "id": "lonesome-dove-1985",
     "title": "Lonesome Dove",
     "author": "Larry McMurtry",
