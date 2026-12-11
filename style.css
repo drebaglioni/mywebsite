@@ -1023,6 +1023,23 @@ body.foil-canvas-ready .library-layout::after {
     contain: layout paint;
 }
 
+.shelf-section-heading {
+    grid-column: 1 / -1;
+    margin: 0.7rem 0 0.15rem;
+    padding-bottom: 0.22rem;
+    border-bottom: 1px solid rgba(20, 28, 34, 0.12);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.shelf-section-heading:first-child {
+    margin-top: 0;
+}
+
 .cover-item {
     -webkit-appearance: none;
     appearance: none;

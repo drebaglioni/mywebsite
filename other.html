@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library Index</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=library-detail-rail-20260729-3">
+    <link rel="stylesheet" href="style.css?v=library-sections-20261210-1">
 </head>
 <body class="library-page">
     <main class="library-layout">
@@ -449,7 +449,7 @@
         }
 
         function makeShelfSignature(items) {
-            return items
+            return state.filters.sort + '#' + items
                 .map((item) => item.id + '@' + normalizeText(item._ui.coverUrl))
                 .join('|');
         }
@@ -586,9 +586,16 @@
             return a.title.localeCompare(b.title);
         }
 
-        // Rating sort: each author's books stay together in release order,
-        // and the group is placed at that author's highest rating.
-        function sortByRatingGroupedByAuthor(items) {
+        function compareByPublished(a, b) {
+            const pa = numberOrInfinity(a.published);
+            const pb = numberOrInfinity(b.published);
+            if (pa !== pb) {
+                return pa - pb;
+            }
+            return a.title.localeCompare(b.title);
+        }
+
+        function groupByAuthor(items, compareBooks) {
             const groups = new Map();
             items.forEach((item) => {
                 const authorKey = normalizeAuthorKey(item.author);
@@ -599,23 +606,48 @@
                 groups.get(key).push(item);
             });
 
-            const ranked = Array.from(groups.values()).map((books) => {
-                books.sort(compareWithinAuthor);
+            return Array.from(groups.values()).map((books) => {
+                books.sort(compareBooks);
                 const topRating = books.reduce((max, book) => {
                     const rating = book.rating == null ? -1 : book.rating;
                     return Math.max(max, rating);
                 }, -1);
                 return { books, topRating };
             });
+        }
 
-            ranked.sort((a, b) => {
-                if (b.topRating !== a.topRating) {
-                    return b.topRating - a.topRating;
-                }
-                return a.books[0].title.localeCompare(b.books[0].title);
+        const RATING_SORT_SECTIONS = [
+            { status: 'completed', label: 'Read' },
+            { status: 'in-progress', label: 'In progress' },
+            { status: 'to-read', label: 'To read' }
+        ];
+
+        // Rating sort: completed books first, then in progress, then to read.
+        // Completed: each author's books stay together in reading order, and the
+        // group sits at that author's highest rating. In progress and to read:
+        // each author's books stay together by release year.
+        function sortByRatingGroupedByAuthor(items) {
+            const output = [];
+            const knownStatuses = new Set(RATING_SORT_SECTIONS.map((section) => section.status));
+            RATING_SORT_SECTIONS.forEach((section) => {
+                const sectionItems = items.filter((item) => item.status === section.status ||
+                    (section.status === 'to-read' && !knownStatuses.has(item.status)));
+                const isRead = section.status === 'completed';
+                const ranked = groupByAuthor(sectionItems, isRead ? compareWithinAuthor : compareByPublished);
+                ranked.sort((a, b) => {
+                    if (isRead && b.topRating !== a.topRating) {
+                        return b.topRating - a.topRating;
+                    }
+                    return a.books[0].title.localeCompare(b.books[0].title);
+                });
+                ranked.forEach((group) => output.push(...group.books));
             });
+            return output;
+        }
 
-            return ranked.flatMap((group) => group.books);
+        function ratingSectionLabel(status) {
+            const section = RATING_SORT_SECTIONS.find((entry) => entry.status === status);
+            return section ? section.label : 'To read';
         }
 
         function applyFilters(items) {
@@ -692,7 +724,23 @@
             refs.shelf.innerHTML = '';
             const fragment = document.createDocumentFragment();
 
+            const showSections = state.filters.sort === 'rating';
+            let lastSection = null;
+
             items.forEach((item, index) => {
+                if (showSections) {
+                    const sectionLabel = ratingSectionLabel(item.status);
+                    if (sectionLabel !== lastSection) {
+                        const heading = document.createElement('div');
+                        heading.className = 'shelf-section-heading';
+                        heading.setAttribute('role', 'heading');
+                        heading.setAttribute('aria-level', '3');
+                        heading.textContent = sectionLabel;
+                        fragment.appendChild(heading);
+                        lastSection = sectionLabel;
+                    }
+                }
+
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'cover-item';
