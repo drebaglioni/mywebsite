@@ -1023,24 +1023,6 @@ body.foil-canvas-ready .library-layout::after {
     contain: layout paint;
 }
 
-.shelf-section-heading {
-    grid-column: 1 / -1;
-    margin: 0.7rem 0 0.2rem;
-    padding: 0.32rem 0.55rem;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(20, 28, 34, 0.12);
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-weight: 700;
-    color: #1f2a30;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-.shelf-section-heading:first-child {
-    margin-top: 0;
-}
-
 .cover-item {
     -webkit-appearance: none;
     appearance: none;
@@ -1188,6 +1170,27 @@ body.foil-canvas-ready .library-layout::after {
     border: 1px solid var(--rule);
     background: color-mix(in oklab, var(--card-base) 82%, #d5c7b2 18%);
     color: var(--card-ink-muted);
+}
+
+.cover-status-tag {
+    margin-left: auto;
+    font-size: 0.47rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0.16rem 0.3rem;
+    border: 1px solid var(--rule);
+    background: color-mix(in oklab, var(--card-base) 82%, #d5c7b2 18%);
+    color: var(--card-ink-muted);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.cover-status-tag.status-in-progress {
+    border-color: var(--accent-orange);
+    color: var(--card-ink);
 }
 
 .cover-rating {

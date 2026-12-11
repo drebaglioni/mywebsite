@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library Index</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=library-sections-20261210-2">
+    <link rel="stylesheet" href="style.css?v=library-status-tags-20261210-1">
 </head>
 <body class="library-page">
     <main class="library-layout">
@@ -558,24 +558,20 @@
             return value == null || !Number.isFinite(Number(value)) ? Infinity : Number(value);
         }
 
-        // Inside an author group of read books: year read first. Within the same
-        // year (or with no year), use finished dates when both books have one,
-        // otherwise release year, so a missing date never breaks series order.
-        function compareWithinAuthor(a, b) {
+        // Read order inside an author group: year read, then finished date,
+        // then release year, then title.
+        function compareReadOrder(a, b) {
             const ya = numberOrInfinity(a.year);
             const yb = numberOrInfinity(b.year);
             if (ya !== yb) {
                 return ya - yb;
             }
-            if (a.finished && b.finished && a.finished !== b.finished) {
-                return a.finished.localeCompare(b.finished);
+            const fa = a.finished || '9999';
+            const fb = b.finished || '9999';
+            if (fa !== fb) {
+                return fa.localeCompare(fb);
             }
-            const pa = numberOrInfinity(a.published);
-            const pb = numberOrInfinity(b.published);
-            if (pa !== pb) {
-                return pa - pb;
-            }
-            return a.title.localeCompare(b.title);
+            return compareByPublished(a, b);
         }
 
         function compareByPublished(a, b) {
@@ -587,59 +583,72 @@
             return a.title.localeCompare(b.title);
         }
 
-        function groupByAuthor(items, compareBooks) {
+        // Earliest read point of a book as a sortable number (year, then month and day).
+        function readKey(item) {
+            const finishedYear = item.finished ? Number(item.finished.slice(0, 4)) : null;
+            const year = item.year != null ? Number(item.year) : finishedYear;
+            if (year == null || !Number.isFinite(year)) {
+                return Infinity;
+            }
+            const monthDay = item.finished ? Number(item.finished.slice(5, 7) + item.finished.slice(8, 10)) : 0;
+            return (year * 10000) + monthDay;
+        }
+
+        // Same-author books stay together; groups ordered by earliest read, then author.
+        function sortGroupedByAuthor(items, compareBooks) {
             const groups = new Map();
             items.forEach((item) => {
                 const authorKey = normalizeAuthorKey(item.author);
-                const key = authorKey || `__title__${item.title}`;
+                const key = authorKey || `__title__${normalizeAuthorKey(item.title)}`;
                 if (!groups.has(key)) {
-                    groups.set(key, []);
+                    groups.set(key, { key, books: [] });
                 }
-                groups.get(key).push(item);
+                groups.get(key).books.push(item);
             });
 
-            return Array.from(groups.values()).map((books) => {
-                books.sort(compareBooks);
-                const topRating = books.reduce((max, book) => {
-                    const rating = book.rating == null ? -1 : book.rating;
-                    return Math.max(max, rating);
-                }, -1);
-                return { books, topRating };
+            const ranked = Array.from(groups.values()).map((group) => {
+                group.books.sort(compareBooks);
+                group.firstRead = group.books.reduce((min, book) => Math.min(min, readKey(book)), Infinity);
+                return group;
             });
+
+            ranked.sort((a, b) => {
+                if (a.firstRead !== b.firstRead) {
+                    return a.firstRead < b.firstRead ? -1 : 1;
+                }
+                return a.key.localeCompare(b.key);
+            });
+
+            return ranked.flatMap((group) => group.books);
         }
 
-        const RATING_SORT_SECTIONS = [
-            { status: 'completed', label: 'Read' },
-            { status: 'in-progress', label: 'In progress' },
-            { status: 'to-read', label: 'To read' }
-        ];
-
-        // Rating sort: completed books first, then in progress, then to read.
-        // Completed: each author's books stay together in reading order, and the
-        // group sits at that author's highest rating. In progress and to read:
-        // each author's books stay together by release year.
+        // Rating sort: rating high to low. Within a rating, same-author books stay
+        // together in read order. Unrated books last: completed, in progress, to read.
         function sortByRatingGroupedByAuthor(items) {
             const output = [];
-            const knownStatuses = new Set(RATING_SORT_SECTIONS.map((section) => section.status));
-            RATING_SORT_SECTIONS.forEach((section) => {
-                const sectionItems = items.filter((item) => item.status === section.status ||
-                    (section.status === 'to-read' && !knownStatuses.has(item.status)));
-                const isRead = section.status === 'completed';
-                const ranked = groupByAuthor(sectionItems, isRead ? compareWithinAuthor : compareByPublished);
-                ranked.sort((a, b) => {
-                    if (isRead && b.topRating !== a.topRating) {
-                        return b.topRating - a.topRating;
-                    }
-                    return a.books[0].title.localeCompare(b.books[0].title);
-                });
-                ranked.forEach((group) => output.push(...group.books));
+            const rated = items.filter((item) => item.rating != null);
+            const ratings = Array.from(new Set(rated.map((item) => Number(item.rating)))).sort((a, b) => b - a);
+            ratings.forEach((rating) => {
+                const bucket = rated.filter((item) => Number(item.rating) === rating);
+                output.push(...sortGroupedByAuthor(bucket, compareReadOrder));
             });
+
+            const unrated = items.filter((item) => item.rating == null);
+            const knownStatuses = ['completed', 'in-progress'];
+            output.push(...sortGroupedByAuthor(unrated.filter((item) => item.status === 'completed'), compareReadOrder));
+            output.push(...sortGroupedByAuthor(unrated.filter((item) => item.status === 'in-progress'), compareReadOrder));
+            output.push(...sortGroupedByAuthor(unrated.filter((item) => !knownStatuses.includes(item.status)), compareByPublished));
             return output;
         }
 
-        function ratingSectionLabel(status) {
-            const section = RATING_SORT_SECTIONS.find((entry) => entry.status === status);
-            return section ? section.label : 'To read';
+        function statusTagLabel(status) {
+            if (status === 'in-progress') {
+                return 'In progress';
+            }
+            if (status === 'to-read') {
+                return 'To read';
+            }
+            return '';
         }
 
         function applyFilters(items) {
@@ -716,23 +725,7 @@
             refs.shelf.innerHTML = '';
             const fragment = document.createDocumentFragment();
 
-            const showSections = state.filters.sort === 'rating';
-            let lastSection = null;
-
             items.forEach((item, index) => {
-                if (showSections) {
-                    const sectionLabel = ratingSectionLabel(item.status);
-                    if (sectionLabel !== lastSection) {
-                        const heading = document.createElement('div');
-                        heading.className = 'shelf-section-heading';
-                        heading.setAttribute('role', 'heading');
-                        heading.setAttribute('aria-level', '3');
-                        heading.textContent = sectionLabel;
-                        fragment.appendChild(heading);
-                        lastSection = sectionLabel;
-                    }
-                }
-
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'cover-item';
@@ -768,6 +761,10 @@
                 const loadingStrategy = shouldDefer ? 'lazy' : 'eager';
                 const fetchPriority = index < 2 ? 'high' : 'auto';
                 const ratingMarkup = buildRatingMarkup(item);
+                const statusTag = statusTagLabel(item.status);
+                const statusTagMarkup = statusTag
+                    ? '<span class="cover-status-tag status-' + escapeAttr(item.status) + '">' + escapeHtml(statusTag) + '</span>'
+                    : '';
 
                 let surfaceContent = '';
                 if (useArticlePoster) {
@@ -813,7 +810,7 @@
                             surfaceContent +
                             (isAudioFormat(item) ? '<span class="cover-audio-chip">AUDIO</span>' : '') +
                         '</span>' +
-                        '<span class="cover-meta">' + ratingMarkup + '</span>',
+                        '<span class="cover-meta">' + ratingMarkup + statusTagMarkup + '</span>',
                     '</span>'
                 ].join('');
 
