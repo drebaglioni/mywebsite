@@ -22,7 +22,7 @@ REQUIRED_COLUMNS = [
     "url",
     "notes",
 ]
-OPTIONAL_COLUMNS = ["cover", "isbn"]
+OPTIONAL_COLUMNS = ["cover", "isbn", "published"]
 
 VALID_FORMATS = {"book", "ebook", "article", "paper", "podcast", "audiobook"}
 VALID_STATUSES = {"completed", "in-progress", "to-read"}
@@ -73,9 +73,12 @@ def is_separator_row(cells: list[str]) -> bool:
     return True
 
 
-def parse_year(value: str, row_no: int) -> int:
+def parse_year(value: str, row_no: int, column: str = "year") -> int | None:
+    # "year" is the year read; "published" is the original release year. Both may be blank.
+    if value == "":
+        return None
     if not re.fullmatch(r"\d{4}", value):
-        raise ValueError(f"Row {row_no}: year must be a 4-digit number")
+        raise ValueError(f"Row {row_no}: {column} must be a 4-digit number or blank")
     return int(value)
 
 
@@ -265,6 +268,7 @@ def parse_table(source_path: Path) -> list[dict]:
             raise ValueError(f"Row {row_line_no}: status must be one of {sorted(VALID_STATUSES)}")
 
         year = parse_year(row["year"].strip(), row_line_no)
+        published = parse_year(row.get("published", "").strip(), row_line_no, "published")
         finished = parse_finished(row["finished"].strip(), row_line_no)
         rating = parse_rating(row["rating"].strip(), row_line_no)
         url = parse_url(row["url"].strip(), row_line_no)
@@ -275,7 +279,7 @@ def parse_table(source_path: Path) -> list[dict]:
         cover = parse_cover(row.get("cover", "").strip(), row_line_no)
         isbn = parse_isbn(row.get("isbn", "").strip(), row_line_no)
 
-        base_id = slugify(f"{title}-{year}")
+        base_id = slugify(f"{title}-{year}" if year is not None else title)
         item_id = base_id
         counter = 2
         while item_id in seen_ids:
@@ -291,6 +295,7 @@ def parse_table(source_path: Path) -> list[dict]:
             "format": item_format,
             "subjects": subjects,
             "year": year,
+            "published": published,
             "status": status,
             "finished": finished,
             "rating": rating,

@@ -52,10 +52,10 @@
                 </details>
             </section>
 
-            <section class="filter-group filter-group-disclosure" aria-label="Year filter">
+            <section class="filter-group filter-group-disclosure" aria-label="Year read filter">
                 <details class="filter-disclosure">
                     <summary class="filter-title">
-                        <span>Year</span>
+                        <span>Year read</span>
                     </summary>
                     <div class="filter-list" id="year-filters"></div>
                 </details>
@@ -506,7 +506,9 @@
 
             items.forEach((item) => {
                 item.subjects.forEach((subject) => subjects.add(subject));
-                years.add(String(item.year));
+                if (item.year != null) {
+                    years.add(String(item.year));
+                }
                 formats.add(item.format);
                 statuses.add(item.status);
             });
@@ -552,16 +554,34 @@
                 .toLowerCase();
         }
 
+        function numberOrInfinity(value) {
+            return value == null || !Number.isFinite(Number(value)) ? Infinity : Number(value);
+        }
+
+        // Inside an author group: books read so far in reading order (finished date,
+        // then year read), then unread books by release year. Title breaks ties.
         function compareWithinAuthor(a, b) {
-            const ya = Number.isFinite(Number(a.year)) ? Number(a.year) : Infinity;
-            const yb = Number.isFinite(Number(b.year)) ? Number(b.year) : Infinity;
-            if (ya !== yb) {
-                return ya - yb;
+            const readA = Boolean(a.finished) || a.year != null;
+            const readB = Boolean(b.finished) || b.year != null;
+            if (readA !== readB) {
+                return readA ? -1 : 1;
             }
-            const sa = a.series_order == null ? Infinity : Number(a.series_order);
-            const sb = b.series_order == null ? Infinity : Number(b.series_order);
-            if (sa !== sb) {
-                return sa - sb;
+            if (readA) {
+                const fa = a.finished || '9999';
+                const fb = b.finished || '9999';
+                if (fa !== fb) {
+                    return fa.localeCompare(fb);
+                }
+                const ya = numberOrInfinity(a.year);
+                const yb = numberOrInfinity(b.year);
+                if (ya !== yb) {
+                    return ya - yb;
+                }
+            }
+            const pa = numberOrInfinity(a.published);
+            const pb = numberOrInfinity(b.published);
+            if (pa !== pb) {
+                return pa - pb;
             }
             return a.title.localeCompare(b.title);
         }
@@ -788,7 +808,12 @@
             html += '<p><strong>Author:</strong> ' + selected._author + '</p>';
             html += '<p><strong>Format:</strong> ' + capitalize(selected.format) + '</p>';
             html += '<p><strong>Status:</strong> ' + statusLabel(selected.status) + '</p>';
-            html += '<p><strong>Year:</strong> ' + String(selected.year) + '</p>';
+            if (selected.year != null) {
+                html += '<p><strong>Year read:</strong> ' + String(selected.year) + '</p>';
+            }
+            if (selected.published != null) {
+                html += '<p><strong>Published:</strong> ' + String(selected.published) + '</p>';
+            }
             html += '<p><strong>Finished:</strong> ' + finished + '</p>';
             html += '<p><strong>Rating:</strong> ' + rating + '</p>';
             html += '<p><strong>Subjects:</strong> ' + subjects + '</p>';

@@ -1,6 +1,6 @@
 [
   {
-    "id": "da-vinci-2017",
+    "id": "da-vinci",
     "title": "Da Vinci",
     "author": "Walter Isaacson",
     "format": "book",
@@ -8,7 +8,8 @@
       "biography",
       "design"
     ],
-    "year": 2017,
+    "year": null,
+    "published": 2017,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -19,14 +20,15 @@
     "isbn": "9781501139154"
   },
   {
-    "id": "how-to-reassess-your-chess-2010",
+    "id": "how-to-reassess-your-chess",
     "title": "How to Reassess Your Chess",
     "author": "Jeremy Silman",
     "format": "book",
     "subjects": [
       "chess"
     ],
-    "year": 2010,
+    "year": null,
+    "published": 2010,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -37,14 +39,15 @@
     "isbn": "9781890085131"
   },
   {
-    "id": "korea-the-impossible-country-2012",
+    "id": "korea-the-impossible-country",
     "title": "Korea the Impossible Country",
     "author": "Daniel Tudor",
     "format": "book",
     "subjects": [
       "korea"
     ],
-    "year": 2012,
+    "year": null,
+    "published": 2012,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -55,7 +58,7 @@
     "isbn": "9780804846394"
   },
   {
-    "id": "never-split-the-difference-2016",
+    "id": "never-split-the-difference",
     "title": "Never Split the Difference",
     "author": "Chris Voss, Tahl Raz",
     "format": "book",
@@ -63,7 +66,8 @@
       "business",
       "management"
     ],
-    "year": 2016,
+    "year": null,
+    "published": 2016,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -83,6 +87,7 @@
       "philosophy"
     ],
     "year": 2023,
+    "published": null,
     "status": "in-progress",
     "finished": "2023-01-12",
     "rating": 3,
@@ -93,7 +98,7 @@
     "isbn": "9780199742837"
   },
   {
-    "id": "quantum-supremacy-2023",
+    "id": "quantum-supremacy",
     "title": "Quantum Supremacy",
     "author": "Michio Kaku",
     "format": "book",
@@ -102,7 +107,8 @@
       "technology",
       "quantum-computing"
     ],
-    "year": 2023,
+    "year": null,
+    "published": 2023,
     "status": "in-progress",
     "finished": null,
     "rating": 2,
@@ -113,14 +119,15 @@
     "isbn": "9780385548366"
   },
   {
-    "id": "stormlight-chronicles-wind-and-truth-2024",
+    "id": "stormlight-chronicles-wind-and-truth",
     "title": "Stormlight Chronicles: Wind and Truth",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2024,
+    "year": null,
+    "published": 2024,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -131,14 +138,15 @@
     "isbn": "9781250319180"
   },
   {
-    "id": "the-body-a-guide-by-inhabitants-2019",
+    "id": "the-body-a-guide-by-inhabitants",
     "title": "The Body: A Guide by Inhabitants",
     "author": "Bill Bryson",
     "format": "book",
     "subjects": [
       "health"
     ],
-    "year": 2019,
+    "year": null,
+    "published": 2019,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -149,14 +157,15 @@
     "isbn": "9780385539302"
   },
   {
-    "id": "the-world-a-family-history-of-humanity-2023",
+    "id": "the-world-a-family-history-of-humanity",
     "title": "The World: A Family History of Humanity",
     "author": "Simon Sebag Montefiore",
     "format": "book",
     "subjects": [
       "history"
     ],
-    "year": 2023,
+    "year": null,
+    "published": 2022,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -167,14 +176,15 @@
     "isbn": "9781780225616"
   },
   {
-    "id": "war-and-peace-1869",
+    "id": "war-and-peace",
     "title": "War and Peace",
     "author": "Leo Tolstoy",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 1869,
+    "year": null,
+    "published": 1869,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -185,7 +195,7 @@
     "isbn": "9781400079988"
   },
   {
-    "id": "what-is-intelligence-2025",
+    "id": "what-is-intelligence",
     "title": "What Is Intelligence?",
     "author": "Blaise Ag\u00fcera y Arcas",
     "format": "book",
@@ -193,7 +203,8 @@
       "ai",
       "non-fiction"
     ],
-    "year": 2025,
+    "year": null,
+    "published": 2025,
     "status": "in-progress",
     "finished": null,
     "rating": null,
@@ -212,6 +223,7 @@
       "science"
     ],
     "year": 2024,
+    "published": 2018,
     "status": "in-progress",
     "finished": "2024-07-28",
     "rating": 4,
@@ -222,7 +234,7 @@
     "isbn": "9780374146702"
   },
   {
-    "id": "the-secret-lives-of-colour-2015",
+    "id": "the-secret-lives-of-colour",
     "title": "The Secret Lives of Colour",
     "author": "Kassia St. Clair",
     "format": "book",
@@ -232,7 +244,8 @@
       "design",
       "history"
     ],
-    "year": 2015,
+    "year": null,
+    "published": 2015,
     "status": "completed",
     "finished": null,
     "rating": null,
@@ -242,7 +255,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "the-luzhin-defense-1930",
+    "id": "the-luzhin-defense",
     "title": "The Luzhin Defense",
     "author": "Vladimir Nabokov",
     "format": "book",
@@ -251,7 +264,8 @@
       "fiction",
       "psychology"
     ],
-    "year": 1930,
+    "year": null,
+    "published": 1930,
     "status": "completed",
     "finished": null,
     "rating": 3,
@@ -261,14 +275,15 @@
     "cover_source": "manual"
   },
   {
-    "id": "red-rising-2014",
+    "id": "red-rising",
     "title": "Red Rising",
     "author": "Pierce Brown",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2014,
+    "year": null,
+    "published": 2014,
     "status": "completed",
     "finished": null,
     "rating": null,
@@ -279,7 +294,7 @@
     "isbn": "9780345539786"
   },
   {
-    "id": "notes-on-the-synthesis-of-form-1964",
+    "id": "notes-on-the-synthesis-of-form",
     "title": "Notes on the Synthesis of Form",
     "author": "Christopher Alexander",
     "format": "book",
@@ -288,7 +303,8 @@
       "architecture",
       "systems"
     ],
-    "year": 1964,
+    "year": null,
+    "published": 1964,
     "status": "completed",
     "finished": null,
     "rating": 5,
@@ -298,14 +314,15 @@
     "cover_source": "manual"
   },
   {
-    "id": "morning-star-2016",
+    "id": "morning-star",
     "title": "Morning Star",
     "author": "Pierce Brown",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2016,
+    "year": null,
+    "published": 2016,
     "status": "completed",
     "finished": null,
     "rating": null,
@@ -316,14 +333,15 @@
     "isbn": "9780345539861"
   },
   {
-    "id": "golden-son-2015",
+    "id": "golden-son",
     "title": "Golden Son",
     "author": "Pierce Brown",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2015,
+    "year": null,
+    "published": 2015,
     "status": "completed",
     "finished": null,
     "rating": null,
@@ -334,14 +352,15 @@
     "isbn": "9780345539830"
   },
   {
-    "id": "foundation-and-earth-1986",
+    "id": "foundation-and-earth",
     "title": "Foundation and Earth",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1986,
+    "year": null,
+    "published": 1986,
     "status": "completed",
     "finished": null,
     "rating": null,
@@ -352,14 +371,15 @@
     "isbn": "9780593159996"
   },
   {
-    "id": "broken-earth-series-the-obelisk-gate-2016",
+    "id": "broken-earth-series-the-obelisk-gate",
     "title": "Broken Earth Series: The Obelisk Gate",
     "author": "N. K. Jemisin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2016,
+    "year": null,
+    "published": 2016,
     "status": "completed",
     "finished": null,
     "rating": null,
@@ -370,7 +390,7 @@
     "isbn": "9780316229265"
   },
   {
-    "id": "the-dispossessed-1974",
+    "id": "the-dispossessed-2026",
     "title": "The Dispossessed",
     "author": "Ursula K. Le Guin",
     "format": "book",
@@ -378,7 +398,8 @@
       "fiction",
       "sci-fi"
     ],
-    "year": 1974,
+    "year": 2026,
+    "published": 1974,
     "status": "completed",
     "finished": "2026-11-26",
     "rating": 4,
@@ -389,7 +410,7 @@
     "isbn": "9780063445796"
   },
   {
-    "id": "murder-at-the-black-cat-caf-1947",
+    "id": "murder-at-the-black-cat-caf-2026",
     "title": "Murder at the Black Cat Caf\u00e9",
     "author": "Seishi Yokomizo",
     "format": "book",
@@ -398,7 +419,8 @@
       "horror",
       "mystery"
     ],
-    "year": 1947,
+    "year": 2026,
+    "published": 1947,
     "status": "completed",
     "finished": "2026-09-11",
     "rating": 2,
@@ -409,7 +431,7 @@
     "isbn": "9781805335511"
   },
   {
-    "id": "orbital-2023",
+    "id": "orbital-2026",
     "title": "Orbital",
     "author": "Samantha Harvey",
     "format": "book",
@@ -418,7 +440,8 @@
       "literature",
       "space"
     ],
-    "year": 2023,
+    "year": 2026,
+    "published": 2023,
     "status": "completed",
     "finished": "2026-09-01",
     "rating": 3,
@@ -429,14 +452,15 @@
     "isbn": "9780802161543"
   },
   {
-    "id": "foundation-s-edge-1982",
+    "id": "foundation-s-edge-2026",
     "title": "Foundation's Edge",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1982,
+    "year": 2026,
+    "published": 1982,
     "status": "completed",
     "finished": "2026-08-05",
     "rating": 4,
@@ -452,6 +476,7 @@
     "format": "article",
     "subjects": [],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-07-29",
     "rating": 3,
@@ -467,6 +492,7 @@
     "format": "article",
     "subjects": [],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-07-29",
     "rating": 2,
@@ -482,6 +508,7 @@
     "format": "article",
     "subjects": [],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-07-23",
     "rating": 4,
@@ -497,6 +524,7 @@
     "format": "article",
     "subjects": [],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-07-23",
     "rating": 5,
@@ -512,6 +540,7 @@
     "format": "article",
     "subjects": [],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-07-23",
     "rating": 5,
@@ -527,6 +556,7 @@
     "format": "article",
     "subjects": [],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-07-23",
     "rating": 5,
@@ -536,7 +566,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "strange-buildings-2023",
+    "id": "strange-buildings-2026",
     "title": "Strange Buildings",
     "author": "Uketsu",
     "format": "book",
@@ -545,7 +575,8 @@
       "horror",
       "mystery"
     ],
-    "year": 2023,
+    "year": 2026,
+    "published": 2023,
     "status": "completed",
     "finished": "2026-07-01",
     "rating": 2,
@@ -556,7 +587,7 @@
     "isbn": "9780063514096"
   },
   {
-    "id": "strange-houses-2021",
+    "id": "strange-houses-2026",
     "title": "Strange Houses",
     "author": "Uketsu",
     "format": "book",
@@ -565,7 +596,8 @@
       "horror",
       "mystery"
     ],
-    "year": 2021,
+    "year": 2026,
+    "published": 2021,
     "status": "completed",
     "finished": "2026-06-10",
     "rating": 3,
@@ -576,7 +608,7 @@
     "isbn": "9780063433168"
   },
   {
-    "id": "strange-pictures-2022",
+    "id": "strange-pictures-2026",
     "title": "Strange Pictures",
     "author": "Uketsu",
     "format": "book",
@@ -585,7 +617,8 @@
       "horror",
       "mystery"
     ],
-    "year": 2022,
+    "year": 2026,
+    "published": 2022,
     "status": "completed",
     "finished": "2026-05-08",
     "rating": 4,
@@ -596,7 +629,7 @@
     "isbn": "9780063433083"
   },
   {
-    "id": "core-views-on-ai-safety-2023",
+    "id": "core-views-on-ai-safety-2026",
     "title": "Core Views on AI Safety",
     "author": "Anthropic",
     "format": "article",
@@ -606,7 +639,8 @@
       "alignment",
       "anthropic"
     ],
-    "year": 2023,
+    "year": 2026,
+    "published": 2023,
     "status": "completed",
     "finished": "2026-05-01",
     "rating": 2,
@@ -616,7 +650,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "a-small-number-of-samples-can-poison-llms-of-any-size-2025",
+    "id": "a-small-number-of-samples-can-poison-llms-of-any-size-2026",
     "title": "A small number of samples can poison LLMs of any size",
     "author": "Anthropic",
     "format": "article",
@@ -626,7 +660,8 @@
       "data-poisoning",
       "research"
     ],
-    "year": 2025,
+    "year": 2026,
+    "published": 2025,
     "status": "completed",
     "finished": "2026-05-01",
     "rating": 2,
@@ -636,7 +671,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "is-human-data-enough-2025",
+    "id": "is-human-data-enough-2026",
     "title": "Is Human Data Enough?",
     "author": "Google DeepMind: The Podcast",
     "format": "podcast",
@@ -645,7 +680,8 @@
       "reinforcement-learning",
       "podcast"
     ],
-    "year": 2025,
+    "year": 2026,
+    "published": 2025,
     "status": "completed",
     "finished": "2026-04-30",
     "rating": 2,
@@ -655,14 +691,15 @@
     "cover_source": "manual"
   },
   {
-    "id": "second-foundation-1953",
+    "id": "second-foundation-2026",
     "title": "Second Foundation",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1953,
+    "year": 2026,
+    "published": 1953,
     "status": "completed",
     "finished": "2026-04-15",
     "rating": 2,
@@ -682,6 +719,7 @@
       "agents"
     ],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-03-23",
     "rating": 3,
@@ -700,6 +738,7 @@
       "ethics"
     ],
     "year": 2026,
+    "published": null,
     "status": "completed",
     "finished": "2026-03-23",
     "rating": 3,
@@ -709,7 +748,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "if-anyone-builds-it-everyone-dies-2025",
+    "id": "if-anyone-builds-it-everyone-dies-2026",
     "title": "If Anyone Builds It, Everyone Dies",
     "author": "Eliezer Yudkowsky, Nate Soares",
     "format": "book",
@@ -718,7 +757,8 @@
       "alignment",
       "risk"
     ],
-    "year": 2025,
+    "year": 2026,
+    "published": 2025,
     "status": "completed",
     "finished": "2026-03-22",
     "rating": 2,
@@ -728,7 +768,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "the-alignment-problem-2020",
+    "id": "the-alignment-problem-2026",
     "title": "The Alignment Problem",
     "author": "Brian Christian",
     "format": "book",
@@ -737,7 +777,8 @@
       "alignment",
       "ethics"
     ],
-    "year": 2020,
+    "year": 2026,
+    "published": 2020,
     "status": "completed",
     "finished": "2026-03-21",
     "rating": 4,
@@ -748,14 +789,15 @@
     "isbn": "9780393635829"
   },
   {
-    "id": "foundation-and-empire-1952",
+    "id": "foundation-and-empire-2026",
     "title": "Foundation and Empire",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1952,
+    "year": 2026,
+    "published": 1952,
     "status": "completed",
     "finished": "2026-01-15",
     "rating": 4,
@@ -765,7 +807,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "the-shadow-of-the-wind-2001",
+    "id": "the-shadow-of-the-wind-2025",
     "title": "The Shadow of the Wind",
     "author": "Carlos Ruiz Zaf\u00f3n",
     "format": "book",
@@ -773,7 +815,8 @@
       "fantasy",
       "fiction"
     ],
-    "year": 2001,
+    "year": 2025,
+    "published": 2001,
     "status": "completed",
     "finished": "2025-12-03",
     "rating": 3,
@@ -784,14 +827,15 @@
     "isbn": "9781439569740"
   },
   {
-    "id": "foundation-1951",
+    "id": "foundation-2025",
     "title": "Foundation",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1951,
+    "year": 2025,
+    "published": 1951,
     "status": "completed",
     "finished": "2025-10-15",
     "rating": 5,
@@ -809,6 +853,7 @@
       "biography"
     ],
     "year": 2025,
+    "published": 2025,
     "status": "completed",
     "finished": "2025-07-31",
     "rating": 2,
@@ -828,6 +873,7 @@
       "sci-fi"
     ],
     "year": 2025,
+    "published": 1994,
     "status": "completed",
     "finished": "2025-07-28",
     "rating": 5,
@@ -847,6 +893,7 @@
       "fiction"
     ],
     "year": 2025,
+    "published": 2015,
     "status": "completed",
     "finished": "2025-03-21",
     "rating": 3,
@@ -866,6 +913,7 @@
       "fiction"
     ],
     "year": 2025,
+    "published": 2020,
     "status": "completed",
     "finished": "2025-01-18",
     "rating": 3,
@@ -885,6 +933,7 @@
       "sci-fi"
     ],
     "year": 2024,
+    "published": 2019,
     "status": "completed",
     "finished": "2024-07-28",
     "rating": 5,
@@ -895,14 +944,15 @@
     "isbn": "9781035039210"
   },
   {
-    "id": "children-of-time-2015",
+    "id": "children-of-time-2024",
     "title": "Children of Time",
     "author": "Adrian Tchaikovsky",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2015,
+    "year": 2024,
+    "published": 2015,
     "status": "completed",
     "finished": "2024-07-28",
     "rating": 5,
@@ -922,6 +972,7 @@
       "historical-fiction"
     ],
     "year": 2024,
+    "published": 2012,
     "status": "completed",
     "finished": "2024-05-24",
     "rating": 4,
@@ -932,14 +983,15 @@
     "isbn": "9780552778251"
   },
   {
-    "id": "the-strange-library-1983",
+    "id": "the-strange-library-2024",
     "title": "The Strange Library",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 1983,
+    "year": 2024,
+    "published": 1983,
     "status": "completed",
     "finished": "2024-02-28",
     "rating": 3,
@@ -960,6 +1012,7 @@
       "science"
     ],
     "year": 2023,
+    "published": 2019,
     "status": "completed",
     "finished": "2023-10-28",
     "rating": 5,
@@ -970,7 +1023,7 @@
     "isbn": "9780358299288"
   },
   {
-    "id": "chip-war-the-fight-for-the-world-s-most-critical-technology-2022",
+    "id": "chip-war-the-fight-for-the-world-s-most-critical-technology-2023",
     "title": "Chip War: The Fight for the World's Most Critical Technology",
     "author": "Chris Miller",
     "format": "book",
@@ -979,7 +1032,8 @@
       "history",
       "technology"
     ],
-    "year": 2022,
+    "year": 2023,
+    "published": 2022,
     "status": "completed",
     "finished": "2023-10-02",
     "rating": 4,
@@ -998,6 +1052,7 @@
       "non-fiction"
     ],
     "year": 2023,
+    "published": 2016,
     "status": "completed",
     "finished": "2023-02-16",
     "rating": 2,
@@ -1016,6 +1071,7 @@
       "sci-fi"
     ],
     "year": 2023,
+    "published": 2016,
     "status": "completed",
     "finished": "2023-02-16",
     "rating": 2,
@@ -1035,6 +1091,7 @@
       "non-fiction"
     ],
     "year": 2023,
+    "published": null,
     "status": "completed",
     "finished": "2023-01-11",
     "rating": 2,
@@ -1045,14 +1102,15 @@
     "isbn": "9780385545174"
   },
   {
-    "id": "1q84-2009",
+    "id": "1q84-2022",
     "title": "1Q84",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2009,
+    "year": 2022,
+    "published": 2009,
     "status": "completed",
     "finished": "2022-07-13",
     "rating": 4,
@@ -1063,7 +1121,7 @@
     "isbn": "9780307593313"
   },
   {
-    "id": "se-una-notte-d-inverno-un-viaggiatore-1979",
+    "id": "se-una-notte-d-inverno-un-viaggiatore-2022",
     "title": "Se una notte d'inverno un viaggiatore",
     "author": "Italo Calvino",
     "format": "book",
@@ -1072,7 +1130,8 @@
       "metafiction",
       "italian"
     ],
-    "year": 1979,
+    "year": 2022,
+    "published": 1979,
     "status": "completed",
     "finished": "2022-03-27",
     "rating": 5,
@@ -1091,6 +1150,7 @@
       "greek-mythology"
     ],
     "year": 2022,
+    "published": 2018,
     "status": "completed",
     "finished": "2022-01-15",
     "rating": 3,
@@ -1109,6 +1169,7 @@
       "sci-fi"
     ],
     "year": 2022,
+    "published": 1992,
     "status": "completed",
     "finished": "2022-01-14",
     "rating": 4,
@@ -1119,14 +1180,15 @@
     "isbn": "9780553380958"
   },
   {
-    "id": "stormlight-chronicles-rhythm-of-war-2020",
+    "id": "stormlight-chronicles-rhythm-of-war-2021",
     "title": "Stormlight Chronicles: Rhythm of War",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2020,
+    "year": 2021,
+    "published": 2020,
     "status": "completed",
     "finished": "2021-11-20",
     "rating": 3,
@@ -1137,14 +1199,15 @@
     "isbn": "9780765326386"
   },
   {
-    "id": "broken-earth-series-the-stone-sky-2017",
+    "id": "broken-earth-series-the-stone-sky-2021",
     "title": "Broken Earth Series: The Stone Sky",
     "author": "N. K. Jemisin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2017,
+    "year": 2021,
+    "published": 2017,
     "status": "completed",
     "finished": "2021-10-01",
     "rating": 3,
@@ -1155,14 +1218,15 @@
     "isbn": "9780316229241"
   },
   {
-    "id": "a-wild-sheep-chase-1982",
+    "id": "a-wild-sheep-chase-2021",
     "title": "A Wild Sheep Chase",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 1982,
+    "year": 2021,
+    "published": 1982,
     "status": "completed",
     "finished": "2021-04-15",
     "rating": 4,
@@ -1181,6 +1245,7 @@
       "globalization"
     ],
     "year": 2021,
+    "published": null,
     "status": "completed",
     "finished": "2021-04-03",
     "rating": 2,
@@ -1199,6 +1264,7 @@
       "cities"
     ],
     "year": 2021,
+    "published": null,
     "status": "completed",
     "finished": "2021-03-18",
     "rating": null,
@@ -1217,6 +1283,7 @@
       "historical-fiction"
     ],
     "year": 2021,
+    "published": 2020,
     "status": "completed",
     "finished": "2021-03-11",
     "rating": null,
@@ -1227,14 +1294,15 @@
     "isbn": "9780525657606"
   },
   {
-    "id": "broken-earth-series-the-fifth-season-2015",
+    "id": "broken-earth-series-the-fifth-season-2020",
     "title": "Broken Earth Series: The Fifth Season",
     "author": "N. K. Jemisin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2015,
+    "year": 2020,
+    "published": 2015,
     "status": "completed",
     "finished": "2020-12-25",
     "rating": null,
@@ -1245,14 +1313,15 @@
     "isbn": "9780316229296"
   },
   {
-    "id": "stormlight-chronicles-oathbringer-2017",
+    "id": "stormlight-chronicles-oathbringer-2020",
     "title": "Stormlight Chronicles: Oathbringer",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2017,
+    "year": 2020,
+    "published": 2017,
     "status": "completed",
     "finished": "2020-10-15",
     "rating": null,
@@ -1271,6 +1340,7 @@
       "fiction"
     ],
     "year": 2020,
+    "published": 2004,
     "status": "completed",
     "finished": "2020-07-17",
     "rating": null,
@@ -1281,14 +1351,15 @@
     "isbn": "9780307483041"
   },
   {
-    "id": "sputnik-sweetheart-1999",
+    "id": "sputnik-sweetheart-2020",
     "title": "Sputnik Sweetheart",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 1999,
+    "year": 2020,
+    "published": 1999,
     "status": "completed",
     "finished": "2020-07-10",
     "rating": null,
@@ -1299,14 +1370,15 @@
     "isbn": "9780375726054"
   },
   {
-    "id": "stormlight-chronicles-words-of-radiance-2014",
+    "id": "stormlight-chronicles-words-of-radiance-2020",
     "title": "Stormlight Chronicles: Words of Radiance",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2014,
+    "year": 2020,
+    "published": 2014,
     "status": "completed",
     "finished": "2020-05-01",
     "rating": null,
@@ -1325,6 +1397,7 @@
       "fiction"
     ],
     "year": 2020,
+    "published": 2018,
     "status": "completed",
     "finished": "2020-04-15",
     "rating": null,
@@ -1343,6 +1416,7 @@
       "fiction"
     ],
     "year": 2020,
+    "published": 2007,
     "status": "completed",
     "finished": "2020-02-13",
     "rating": null,
@@ -1361,6 +1435,7 @@
       "health"
     ],
     "year": 2020,
+    "published": 2017,
     "status": "completed",
     "finished": "2020-02-01",
     "rating": null,
@@ -1379,6 +1454,7 @@
       "fiction"
     ],
     "year": 2020,
+    "published": 1980,
     "status": "completed",
     "finished": "2020-01-10",
     "rating": null,
@@ -1389,14 +1465,15 @@
     "isbn": "9780156001311"
   },
   {
-    "id": "three-body-problem-death-s-end-2010",
+    "id": "three-body-problem-death-s-end-2020",
     "title": "Three Body Problem: Death's End",
     "author": "Liu Cixin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2010,
+    "year": 2020,
+    "published": 2010,
     "status": "completed",
     "finished": "2020-01-01",
     "rating": null,
@@ -1407,14 +1484,15 @@
     "isbn": "9780765377104"
   },
   {
-    "id": "three-body-problem-the-dark-forest-2008",
+    "id": "three-body-problem-the-dark-forest-2019",
     "title": "Three Body Problem: The Dark Forest",
     "author": "Liu Cixin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2008,
+    "year": 2019,
+    "published": 2008,
     "status": "completed",
     "finished": "2019-09-01",
     "rating": null,
@@ -1433,6 +1511,7 @@
       "fiction"
     ],
     "year": 2019,
+    "published": 2016,
     "status": "completed",
     "finished": "2019-08-01",
     "rating": null,
@@ -1451,6 +1530,7 @@
       "fiction"
     ],
     "year": 2019,
+    "published": 2006,
     "status": "completed",
     "finished": "2019-07-01",
     "rating": 5,
@@ -1461,14 +1541,15 @@
     "isbn": "9781913547875"
   },
   {
-    "id": "the-three-body-problem-2006",
+    "id": "the-three-body-problem-2019",
     "title": "The Three Body Problem",
     "author": "Liu Cixin",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 2006,
+    "year": 2019,
+    "published": 2006,
     "status": "completed",
     "finished": "2019-06-01",
     "rating": null,
@@ -1487,6 +1568,7 @@
       "fiction"
     ],
     "year": 2019,
+    "published": 2014,
     "status": "completed",
     "finished": "2019-03-01",
     "rating": null,
@@ -1497,14 +1579,15 @@
     "isbn": "9780385353304"
   },
   {
-    "id": "stormlight-chronicles-the-way-of-kings-2010",
+    "id": "stormlight-chronicles-the-way-of-kings-2018",
     "title": "Stormlight Chronicles: The Way of Kings",
     "author": "Brandon Sanderson",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2010,
+    "year": 2018,
+    "published": 2010,
     "status": "completed",
     "finished": "2018-12-01",
     "rating": null,
@@ -1523,6 +1606,7 @@
       "fiction"
     ],
     "year": 2016,
+    "published": 2003,
     "status": "completed",
     "finished": "2016-05-18",
     "rating": null,
@@ -1533,7 +1617,7 @@
     "isbn": "9780312330521"
   },
   {
-    "id": "moonwalking-with-einstein-2011",
+    "id": "moonwalking-with-einstein-2015",
     "title": "Moonwalking with Einstein",
     "author": "Joshua Foer",
     "format": "book",
@@ -1542,7 +1626,8 @@
       "learning",
       "practice"
     ],
-    "year": 2011,
+    "year": 2015,
+    "published": 2011,
     "status": "completed",
     "finished": "2015-03-27",
     "rating": 5,
@@ -1553,7 +1638,7 @@
     "isbn": "9780141032139"
   },
   {
-    "id": "a-toolkit-for-gathering-2025",
+    "id": "a-toolkit-for-gathering",
     "title": "A Toolkit for Gathering",
     "author": "Rachel Berger, Meg Bisineer, Sara Dean, Janette Kim",
     "format": "book",
@@ -1562,7 +1647,8 @@
       "facilitation",
       "gatherings"
     ],
-    "year": 2025,
+    "year": null,
+    "published": 2025,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1573,12 +1659,13 @@
     "isbn": "9781733474450"
   },
   {
-    "id": "beloved-1987",
+    "id": "beloved",
     "title": "Beloved",
     "author": "Toni Morrison",
     "format": "book",
     "subjects": [],
-    "year": 1987,
+    "year": null,
+    "published": 1987,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1589,14 +1676,15 @@
     "isbn": "9780099273936"
   },
   {
-    "id": "cartoon-history-of-the-universe-1978",
+    "id": "cartoon-history-of-the-universe",
     "title": "Cartoon History of the Universe",
     "author": "Larry Gonick",
     "format": "book",
     "subjects": [
       "history"
     ],
-    "year": 1978,
+    "year": null,
+    "published": 1978,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1607,7 +1695,7 @@
     "isbn": "9780385265201"
   },
   {
-    "id": "children-of-memory-2022",
+    "id": "children-of-memory",
     "title": "Children of Memory",
     "author": "Adrian Tchaikovsky",
     "format": "book",
@@ -1615,7 +1703,8 @@
       "fiction",
       "sci-fi"
     ],
-    "year": 2022,
+    "year": null,
+    "published": 2022,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1625,7 +1714,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "cod-a-biography-of-the-fish-that-changed-the-world-1997",
+    "id": "cod-a-biography-of-the-fish-that-changed-the-world",
     "title": "Cod: A Biography of the Fish that Changed the World",
     "author": "Mark Kurlansky",
     "format": "book",
@@ -1633,7 +1722,8 @@
       "history",
       "non-fiction"
     ],
-    "year": 1997,
+    "year": null,
+    "published": 1997,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1644,12 +1734,13 @@
     "isbn": "9780140275018"
   },
   {
-    "id": "colorless-tsukuru-tazaki-2013",
+    "id": "colorless-tsukuru-tazaki",
     "title": "Colorless Tsukuru Tazaki",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [],
-    "year": 2013,
+    "year": null,
+    "published": 2013,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1660,12 +1751,13 @@
     "isbn": "9780385352109"
   },
   {
-    "id": "emissary-2018",
+    "id": "emissary",
     "title": "Emissary",
     "author": "Y\u014dko Tawada",
     "format": "book",
     "subjects": [],
-    "year": 2018,
+    "year": null,
+    "published": 2014,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1676,7 +1768,7 @@
     "isbn": "9780811227629"
   },
   {
-    "id": "empire-of-cotton-a-global-history-2014",
+    "id": "empire-of-cotton-a-global-history",
     "title": "Empire of Cotton: A Global History",
     "author": "Sven Beckert",
     "format": "book",
@@ -1685,7 +1777,8 @@
       "economics",
       "non-fiction"
     ],
-    "year": 2014,
+    "year": null,
+    "published": 2014,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1696,12 +1789,13 @@
     "isbn": "9780375713965"
   },
   {
-    "id": "exit-west-2017",
+    "id": "exit-west",
     "title": "Exit West",
     "author": "Mohsin Hamid",
     "format": "book",
     "subjects": [],
-    "year": 2017,
+    "year": null,
+    "published": 2017,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1712,12 +1806,13 @@
     "isbn": "9780143442547"
   },
   {
-    "id": "fates-and-furies-2015",
+    "id": "fates-and-furies",
     "title": "Fates and Furies",
     "author": "Lauren Groff",
     "format": "book",
     "subjects": [],
-    "year": 2015,
+    "year": null,
+    "published": 2015,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1728,14 +1823,15 @@
     "isbn": "9780099592532"
   },
   {
-    "id": "forward-the-foundation-1993",
+    "id": "forward-the-foundation",
     "title": "Forward the Foundation",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1993,
+    "year": null,
+    "published": 1993,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1746,14 +1842,15 @@
     "isbn": "9780593160008"
   },
   {
-    "id": "grid-systems-in-graphic-design-josef-m-ller-brockmann-1981",
+    "id": "grid-systems-in-graphic-design-josef-m-ller-brockmann",
     "title": "Grid Systems in Graphic Design: Josef M\u00fcller-Brockmann",
     "author": "Josef M\u00fcller-Brockmann",
     "format": "book",
     "subjects": [
       "design"
     ],
-    "year": 1981,
+    "year": null,
+    "published": 1981,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1764,14 +1861,15 @@
     "isbn": "9783721201451"
   },
   {
-    "id": "into-thin-air-a-personal-account-of-the-mt-everest-disaster-1997",
+    "id": "into-thin-air-a-personal-account-of-the-mt-everest-disaster",
     "title": "Into Thin Air: A Personal Account of the Mt. Everest Disaster",
     "author": "Jon Krakauer",
     "format": "book",
     "subjects": [
       "non-fiction"
     ],
-    "year": 1997,
+    "year": null,
+    "published": 1997,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1782,12 +1880,13 @@
     "isbn": "9780385494786"
   },
   {
-    "id": "jonathan-ledgard-believes-imagination-could-save-the-world-2015",
+    "id": "jonathan-ledgard-believes-imagination-could-save-the-world",
     "title": "Jonathan Ledgard Believes Imagination Could Save the World",
     "author": "Joshua Yaffa",
     "format": "article",
     "subjects": [],
-    "year": 2015,
+    "year": null,
+    "published": 2015,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1797,14 +1896,15 @@
     "cover_source": "manual"
   },
   {
-    "id": "kafka-on-the-shore-2002",
+    "id": "kafka-on-the-shore",
     "title": "Kafka on the Shore",
     "author": "Haruki Murakami",
     "format": "book",
     "subjects": [
       "fiction"
     ],
-    "year": 2002,
+    "year": null,
+    "published": 2002,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1815,12 +1915,13 @@
     "isbn": "9781400079278"
   },
   {
-    "id": "less-winner-of-the-pulitzer-prize-a-novel-2017",
+    "id": "less-winner-of-the-pulitzer-prize-a-novel",
     "title": "Less (Winner of the Pulitzer Prize): A Novel",
     "author": "Andrew Sean Greer",
     "format": "book",
     "subjects": [],
-    "year": 2017,
+    "year": null,
+    "published": 2017,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1831,12 +1932,13 @@
     "isbn": "9780316316125"
   },
   {
-    "id": "lifespan-why-we-age-and-why-we-don-t-have-to-2019",
+    "id": "lifespan-why-we-age-and-why-we-don-t-have-to",
     "title": "Lifespan: Why We Age and Why We Don't Have To",
     "author": "David Sinclair",
     "format": "book",
     "subjects": [],
-    "year": 2019,
+    "year": null,
+    "published": 2019,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1847,12 +1949,13 @@
     "isbn": "9781501191978"
   },
   {
-    "id": "lonesome-dove-1985",
+    "id": "lonesome-dove",
     "title": "Lonesome Dove",
     "author": "Larry McMurtry",
     "format": "book",
     "subjects": [],
-    "year": 1985,
+    "year": null,
+    "published": 1985,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1863,12 +1966,13 @@
     "isbn": "9780684857527"
   },
   {
-    "id": "loonshots-2019",
+    "id": "loonshots",
     "title": "Loonshots",
     "author": "Safi Bahcall",
     "format": "book",
     "subjects": [],
-    "year": 2019,
+    "year": null,
+    "published": 2019,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1879,12 +1983,13 @@
     "isbn": "9781250185969"
   },
   {
-    "id": "luka-and-the-fire-of-life-2010",
+    "id": "luka-and-the-fire-of-life",
     "title": "Luka and the Fire of Life",
     "author": "Salman Rushdie",
     "format": "book",
     "subjects": [],
-    "year": 2010,
+    "year": null,
+    "published": 2010,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1895,7 +2000,7 @@
     "isbn": "9780812981964"
   },
   {
-    "id": "maintenance-of-everything-part-one-2026",
+    "id": "maintenance-of-everything-part-one",
     "title": "Maintenance: Of Everything, Part One",
     "author": "Stewart Brand",
     "format": "book",
@@ -1904,7 +2009,8 @@
       "civilization",
       "infrastructure"
     ],
-    "year": 2026,
+    "year": null,
+    "published": 2026,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1915,12 +2021,13 @@
     "isbn": "9781953953490"
   },
   {
-    "id": "making-and-breaking-the-grid-2002",
+    "id": "making-and-breaking-the-grid",
     "title": "Making and Breaking the Grid",
     "author": "Timothy Samara",
     "format": "book",
     "subjects": [],
-    "year": 2002,
+    "year": null,
+    "published": 2002,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1931,7 +2038,7 @@
     "isbn": "9781564968937"
   },
   {
-    "id": "natural-language-agent-harnesses-2026",
+    "id": "natural-language-agent-harnesses",
     "title": "Natural-Language Agent Harnesses",
     "author": "Linyue Pan et al.",
     "format": "article",
@@ -1940,7 +2047,8 @@
       "research",
       "nlp"
     ],
-    "year": 2026,
+    "year": null,
+    "published": 2026,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1950,7 +2058,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "paper-paging-through-history-2016",
+    "id": "paper-paging-through-history",
     "title": "Paper: Paging Through History",
     "author": "Mark Kurlansky",
     "format": "book",
@@ -1958,7 +2066,8 @@
       "history",
       "non-fiction"
     ],
-    "year": 2016,
+    "year": null,
+    "published": 2016,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1969,14 +2078,15 @@
     "isbn": "9780393353709"
   },
   {
-    "id": "prelude-to-foundation-1988",
+    "id": "prelude-to-foundation",
     "title": "Prelude to Foundation",
     "author": "Isaac Asimov",
     "format": "book",
     "subjects": [
       "sci-fi"
     ],
-    "year": 1988,
+    "year": null,
+    "published": 1988,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -1987,7 +2097,7 @@
     "isbn": "9780593159972"
   },
   {
-    "id": "research-for-people-who-think-they-would-rather-create-2021",
+    "id": "research-for-people-who-think-they-would-rather-create",
     "title": "Research for People Who Think They Would Rather Create",
     "author": "Dirk Vis, Florian Cramer",
     "format": "book",
@@ -1995,7 +2105,8 @@
       "design",
       "research"
     ],
-    "year": 2021,
+    "year": null,
+    "published": 2021,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2006,7 +2117,7 @@
     "isbn": "9789493148437"
   },
   {
-    "id": "salt-a-world-history-2002",
+    "id": "salt-a-world-history",
     "title": "Salt: A World History",
     "author": "Mark Kurlansky",
     "format": "book",
@@ -2014,7 +2125,8 @@
       "history",
       "non-fiction"
     ],
-    "year": 2002,
+    "year": null,
+    "published": 2002,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2025,14 +2137,15 @@
     "isbn": "9780142001615"
   },
   {
-    "id": "space-exploration-logo-archive-2025",
+    "id": "space-exploration-logo-archive",
     "title": "Space Exploration Logo Archive",
     "author": "Davide Mascioli",
     "format": "book",
     "subjects": [
       "design"
     ],
-    "year": 2025,
+    "year": null,
+    "published": 2025,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2043,7 +2156,7 @@
     "isbn": "9791280674234"
   },
   {
-    "id": "steve-a-framework-for-ai-and-identity-design-2024",
+    "id": "steve-a-framework-for-ai-and-identity-design",
     "title": "Steve: A Framework for AI and Identity Design",
     "author": "Melani De Luca",
     "format": "book",
@@ -2052,7 +2165,8 @@
       "design",
       "identity"
     ],
-    "year": 2024,
+    "year": null,
+    "published": 2024,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2063,12 +2177,13 @@
     "isbn": "9789083404172"
   },
   {
-    "id": "sula-1973",
+    "id": "sula",
     "title": "Sula",
     "author": "Toni Morrison",
     "format": "book",
     "subjects": [],
-    "year": 1973,
+    "year": null,
+    "published": 1973,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2079,7 +2194,7 @@
     "isbn": "9780099760016"
   },
   {
-    "id": "technological-revolutions-and-financial-capital-2002",
+    "id": "technological-revolutions-and-financial-capital",
     "title": "Technological Revolutions and Financial Capital",
     "author": "Carlota Perez",
     "format": "book",
@@ -2087,7 +2202,8 @@
       "finance",
       "tech"
     ],
-    "year": 2002,
+    "year": null,
+    "published": 2002,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2098,7 +2214,7 @@
     "isbn": "9781840649222"
   },
   {
-    "id": "the-city-and-its-uncertain-walls-2023",
+    "id": "the-city-and-its-uncertain-walls",
     "title": "The City and Its Uncertain Walls",
     "author": "Haruki Murakami",
     "format": "book",
@@ -2106,7 +2222,8 @@
       "fiction",
       "literature"
     ],
-    "year": 2023,
+    "year": null,
+    "published": 2023,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2116,7 +2233,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "the-creative-act-a-way-of-being-2023",
+    "id": "the-creative-act-a-way-of-being",
     "title": "The Creative Act: A Way of Being",
     "author": "Rick Rubin",
     "format": "book",
@@ -2124,7 +2241,8 @@
       "creativity",
       "art"
     ],
-    "year": 2023,
+    "year": null,
+    "published": 2023,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2135,7 +2253,7 @@
     "isbn": "9780593652886"
   },
   {
-    "id": "the-glass-bead-game-1943",
+    "id": "the-glass-bead-game",
     "title": "The Glass Bead Game",
     "author": "Hermann Hesse",
     "format": "book",
@@ -2144,7 +2262,8 @@
       "philosophy",
       "literature"
     ],
-    "year": 1943,
+    "year": null,
+    "published": 1943,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2155,12 +2274,13 @@
     "isbn": "9780312278496"
   },
   {
-    "id": "the-making-of-a-manager-2019",
+    "id": "the-making-of-a-manager",
     "title": "The Making of a Manager",
     "author": "Julie Zhuo",
     "format": "book",
     "subjects": [],
-    "year": 2019,
+    "year": null,
+    "published": 2019,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2171,7 +2291,7 @@
     "isbn": "9780735219564"
   },
   {
-    "id": "the-origins-of-efficiency-2025",
+    "id": "the-origins-of-efficiency",
     "title": "The Origins of Efficiency",
     "author": "Brian Potter",
     "format": "book",
@@ -2180,7 +2300,8 @@
       "manufacturing",
       "progress"
     ],
-    "year": 2025,
+    "year": null,
+    "published": 2025,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2191,12 +2312,13 @@
     "isbn": "9781953953520"
   },
   {
-    "id": "the-overstory-a-novel-2018",
+    "id": "the-overstory-a-novel",
     "title": "The Overstory: A Novel",
     "author": "Richard Powers",
     "format": "book",
     "subjects": [],
-    "year": 2018,
+    "year": null,
+    "published": 2018,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2207,12 +2329,13 @@
     "isbn": "9780393356687"
   },
   {
-    "id": "the-return-fathers-sons-and-the-land-in-between-2016",
+    "id": "the-return-fathers-sons-and-the-land-in-between",
     "title": "The Return: Fathers, Sons and the Land in Between",
     "author": "Hisham Matar",
     "format": "book",
     "subjects": [],
-    "year": 2016,
+    "year": null,
+    "published": 2016,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2223,14 +2346,15 @@
     "isbn": "0812994825"
   },
   {
-    "id": "the-secret-of-apollo-2002",
+    "id": "the-secret-of-apollo",
     "title": "The Secret of Apollo",
     "author": "Stephen B. Johnson",
     "format": "book",
     "subjects": [
       "management"
     ],
-    "year": 2002,
+    "year": null,
+    "published": 2002,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2241,12 +2365,13 @@
     "isbn": "9780801868986"
   },
   {
-    "id": "type-matters-2012",
+    "id": "type-matters",
     "title": "Type Matters",
     "author": "Jim Williams",
     "format": "book",
     "subjects": [],
-    "year": 2012,
+    "year": null,
+    "published": 2012,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2257,7 +2382,7 @@
     "isbn": "9781858945675"
   },
   {
-    "id": "village-of-eight-graves-1949",
+    "id": "village-of-eight-graves",
     "title": "Village of Eight Graves",
     "author": "Seishi Yokomizo",
     "format": "book",
@@ -2266,7 +2391,8 @@
       "horror",
       "mystery"
     ],
-    "year": 1949,
+    "year": null,
+    "published": 1949,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2276,7 +2402,7 @@
     "cover_source": "manual"
   },
   {
-    "id": "ways-of-seeing-1972",
+    "id": "ways-of-seeing",
     "title": "Ways of Seeing",
     "author": "John Berger",
     "format": "book",
@@ -2285,7 +2411,8 @@
       "design",
       "visual-culture"
     ],
-    "year": 1972,
+    "year": null,
+    "published": 1972,
     "status": "to-read",
     "finished": null,
     "rating": null,
@@ -2296,14 +2423,15 @@
     "isbn": "9780141035796"
   },
   {
-    "id": "zugzwang-chess-logo-archive-2026",
+    "id": "zugzwang-chess-logo-archive",
     "title": "ZUGZWANG: Chess Logo Archive",
     "author": "Davide Mascioli",
     "format": "book",
     "subjects": [
       "design"
     ],
-    "year": 2026,
+    "year": null,
+    "published": 2026,
     "status": "to-read",
     "finished": null,
     "rating": null,
