@@ -1,5 +1,25 @@
 [
   {
+    "id": "backrooms",
+    "title": "Backrooms",
+    "creator": "Kane Parsons",
+    "year": 2026,
+    "format": "movie",
+    "status": "completed",
+    "rating": 2,
+    "created": "2026-12-14",
+    "last_reviewed": "2026-12-14",
+    "tags": [
+      "cinema",
+      "movie",
+      "horror"
+    ],
+    "summary": "Logged in the cinema archive as a two-star 2026 film watched from the Things movie list.",
+    "notes": "",
+    "poster": "assets/images/cinema/backrooms-poster.jpg",
+    "accent": "#a69334"
+  },
+  {
     "id": "the-odyssey",
     "title": "The Odyssey",
     "creator": "Christopher Nolan",

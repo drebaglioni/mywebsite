@@ -11,5 +11,9 @@
     "still": "assets/images/cinema/avatar-still.jpg",
     "trailer": "5PSNL1qE6VY",
     "accent": "#1cb8d0"
+  },
+  "backrooms": {
+    "poster": "assets/images/cinema/backrooms-poster.jpg",
+    "accent": "#a69334"
   }
 }
