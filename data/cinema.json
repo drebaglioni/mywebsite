@@ -1,5 +1,43 @@
 [
   {
+    "id": "parasite",
+    "title": "Parasite",
+    "creator": "Bong Joon Ho",
+    "year": 2019,
+    "format": "movie",
+    "status": "completed",
+    "rating": 5,
+    "created": "2026-12-14",
+    "last_reviewed": "2026-12-14",
+    "tags": [
+      "cinema",
+      "movie"
+    ],
+    "summary": "Logged in the cinema archive as a five-star 2019 film from the Things movie list.",
+    "notes": "",
+    "poster": "assets/images/cinema/parasite-poster.jpg",
+    "accent": "#3b7648"
+  },
+  {
+    "id": "oldboy",
+    "title": "Oldboy",
+    "creator": "Park Chan-wook",
+    "year": 2003,
+    "format": "movie",
+    "status": "completed",
+    "rating": 5,
+    "created": "2026-12-14",
+    "last_reviewed": "2026-12-14",
+    "tags": [
+      "cinema",
+      "movie"
+    ],
+    "summary": "Logged in the cinema archive as a five-star 2003 film from the Things movie list.",
+    "notes": "",
+    "poster": "assets/images/cinema/oldboy-poster.jpg",
+    "accent": "#ca2e3b"
+  },
+  {
     "id": "backrooms",
     "title": "Backrooms",
     "creator": "Kane Parsons",
@@ -18,6 +56,47 @@
     "notes": "",
     "poster": "assets/images/cinema/backrooms-poster.jpg",
     "accent": "#a69334"
+  },
+  {
+    "id": "chinas-van-goghs",
+    "title": "China's Van Goghs",
+    "creator": "Yu Haibo; Yu Tianqi Kiki",
+    "year": 2016,
+    "format": "documentary",
+    "status": "completed",
+    "rating": 3,
+    "created": "2026-09-10",
+    "last_reviewed": "2026-09-10",
+    "tags": [
+      "cinema",
+      "documentary",
+      "art",
+      "china"
+    ],
+    "summary": "Logged in the cinema archive as a three-star documentary watched from the Things movie list.",
+    "notes": "Good.",
+    "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
+    "accent": "#febd0b"
+  },
+  {
+    "id": "only-yesterday",
+    "title": "Only Yesterday",
+    "creator": "Isao Takahata",
+    "year": 1991,
+    "format": "movie",
+    "status": "completed",
+    "rating": 4,
+    "created": "2026-08-18",
+    "last_reviewed": "2026-12-14",
+    "tags": [
+      "cinema",
+      "movie",
+      "animation"
+    ],
+    "summary": "Logged in the cinema archive as a 1991 animated film with a four-star rating.",
+    "notes": "",
+    "poster": "assets/images/cinema/only-yesterday-poster.jpg",
+    "accent": "#e0593c"
   },
   {
     "id": "the-odyssey",

@@ -15,5 +15,21 @@
   "backrooms": {
     "poster": "assets/images/cinema/backrooms-poster.jpg",
     "accent": "#a69334"
+  },
+  "parasite": {
+    "poster": "assets/images/cinema/parasite-poster.jpg",
+    "accent": "#3b7648"
+  },
+  "oldboy": {
+    "poster": "assets/images/cinema/oldboy-poster.jpg",
+    "accent": "#ca2e3b"
+  },
+  "only-yesterday": {
+    "poster": "assets/images/cinema/only-yesterday-poster.jpg",
+    "accent": "#e0593c"
+  },
+  "chinas-van-goghs": {
+    "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
+    "accent": "#febd0b"
   }
 }
