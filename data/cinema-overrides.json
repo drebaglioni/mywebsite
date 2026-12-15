@@ -31,5 +31,9 @@
   "chinas-van-goghs": {
     "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
     "accent": "#febd0b"
+  },
+  "you-can-see-everything": {
+    "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
+    "accent": "#27576e"
   }
 }

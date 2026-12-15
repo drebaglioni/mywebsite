@@ -1,5 +1,24 @@
 [
   {
+    "id": "you-can-see-everything",
+    "title": "You Can See Everything",
+    "creator": "Nathan Fielder; Lance Oppenheim",
+    "year": 2026,
+    "format": "documentary",
+    "status": "completed",
+    "rating": 3,
+    "created": "2026-12-14",
+    "last_reviewed": "2026-12-14",
+    "tags": [
+      "cinema",
+      "documentary"
+    ],
+    "summary": "Logged in the cinema archive as a three-star 2026 documentary.",
+    "notes": "",
+    "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
+    "accent": "#27576e"
+  },
+  {
     "id": "parasite",
     "title": "Parasite",
     "creator": "Bong Joon Ho",
