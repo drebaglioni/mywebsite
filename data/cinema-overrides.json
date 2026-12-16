@@ -35,5 +35,13 @@
   "you-can-see-everything": {
     "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
     "accent": "#27576e"
+  },
+  "how-to-make-a-killing": {
+    "poster": "assets/images/cinema/how-to-make-a-killing-poster.jpg",
+    "accent": "#1f5d43"
+  },
+  "marty-supreme": {
+    "poster": "assets/images/cinema/marty-supreme-poster.jpg",
+    "accent": "#b5763f"
   }
 }

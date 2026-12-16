@@ -1,5 +1,43 @@
 [
   {
+    "id": "marty-supreme",
+    "title": "Marty Supreme",
+    "creator": "Josh Safdie",
+    "year": 2025,
+    "format": "movie",
+    "status": "completed",
+    "rating": 2,
+    "created": "2026-12-16",
+    "last_reviewed": "2026-12-16",
+    "tags": [
+      "cinema",
+      "movie"
+    ],
+    "summary": "Logged in the cinema archive as a two-star 2025 film.",
+    "notes": "",
+    "poster": "assets/images/cinema/marty-supreme-poster.jpg",
+    "accent": "#b5763f"
+  },
+  {
+    "id": "how-to-make-a-killing",
+    "title": "How to Make a Killing",
+    "creator": "John Patton Ford",
+    "year": 2026,
+    "format": "movie",
+    "status": "completed",
+    "rating": 2,
+    "created": "2026-12-16",
+    "last_reviewed": "2026-12-16",
+    "tags": [
+      "cinema",
+      "movie"
+    ],
+    "summary": "Logged in the cinema archive as a two-star 2026 film.",
+    "notes": "",
+    "poster": "assets/images/cinema/how-to-make-a-killing-poster.jpg",
+    "accent": "#1f5d43"
+  },
+  {
     "id": "you-can-see-everything",
     "title": "You Can See Everything",
     "creator": "Nathan Fielder; Lance Oppenheim",
