@@ -1,5 +1,22 @@
 [
   {
+    "id": "ghost-elephants",
+    "title": "Ghost Elephants",
+    "creator": "Werner Herzog",
+    "year": 2025,
+    "format": "documentary",
+    "status": "completed",
+    "rating": 2,
+    "created": "2026-12-18",
+    "last_reviewed": "2026-12-18",
+    "tags": [
+      "cinema",
+      "documentary"
+    ],
+    "summary": "Logged in the cinema archive as a two-star 2025 documentary.",
+    "notes": ""
+  },
+  {
     "id": "marty-supreme",
     "title": "Marty Supreme",
     "creator": "Josh Safdie",
