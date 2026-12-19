@@ -1,5 +1,39 @@
 [
   {
+    "id": "the-phoenician-scheme",
+    "title": "The Phoenician Scheme",
+    "creator": "Wes Anderson",
+    "year": 2025,
+    "format": "movie",
+    "status": "completed",
+    "rating": 3,
+    "created": "2026-12-20",
+    "last_reviewed": "2026-12-20",
+    "tags": [
+      "cinema",
+      "movie"
+    ],
+    "summary": "Logged in the cinema archive as a three-star 2025 film.",
+    "notes": ""
+  },
+  {
+    "id": "28-years-later",
+    "title": "28 Years Later",
+    "creator": "Danny Boyle",
+    "year": 2025,
+    "format": "movie",
+    "status": "completed",
+    "rating": 2,
+    "created": "2026-12-20",
+    "last_reviewed": "2026-12-20",
+    "tags": [
+      "cinema",
+      "movie"
+    ],
+    "summary": "Logged in the cinema archive as a two-star 2025 film.",
+    "notes": ""
+  },
+  {
     "id": "ghost-elephants",
     "title": "Ghost Elephants",
     "creator": "Werner Herzog",
