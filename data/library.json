@@ -390,6 +390,25 @@
     "isbn": "9780316229265"
   },
   {
+    "id": "a-confederacy-of-dunces-2015",
+    "title": "A Confederacy of Dunces",
+    "author": "John Kennedy Toole",
+    "format": "book",
+    "subjects": [
+      "fiction"
+    ],
+    "year": 2015,
+    "published": 1980,
+    "status": "completed",
+    "finished": null,
+    "rating": 5,
+    "url": "https://openlibrary.org/works/OL3501723W",
+    "notes": "Read around 2015.",
+    "cover_image": "https://covers.openlibrary.org/b/id/10397126-L.jpg?default=false",
+    "cover_source": "manual",
+    "isbn": "9780141182865"
+  },
+  {
     "id": "the-dispossessed-2026",
     "title": "The Dispossessed",
     "author": "Ursula K. Le Guin",

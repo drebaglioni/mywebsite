@@ -14,7 +14,8 @@
       "movie"
     ],
     "summary": "Logged in the cinema archive as a three-star 2025 film.",
-    "notes": ""
+    "notes": "",
+    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg"
   },
   {
     "id": "28-years-later",
@@ -31,7 +32,8 @@
       "movie"
     ],
     "summary": "Logged in the cinema archive as a two-star 2025 film.",
-    "notes": ""
+    "notes": "",
+    "poster": "assets/images/cinema/28-years-later-poster.jpg"
   },
   {
     "id": "ghost-elephants",
@@ -48,7 +50,8 @@
       "documentary"
     ],
     "summary": "Logged in the cinema archive as a two-star 2025 documentary.",
-    "notes": ""
+    "notes": "",
+    "poster": "assets/images/cinema/ghost-elephants-poster.jpg"
   },
   {
     "id": "marty-supreme",

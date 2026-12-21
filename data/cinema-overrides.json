@@ -43,5 +43,14 @@
   "marty-supreme": {
     "poster": "assets/images/cinema/marty-supreme-poster.jpg",
     "accent": "#b5763f"
+  },
+  "ghost-elephants": {
+    "poster": "assets/images/cinema/ghost-elephants-poster.jpg"
+  },
+  "the-phoenician-scheme": {
+    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg"
+  },
+  "28-years-later": {
+    "poster": "assets/images/cinema/28-years-later-poster.jpg"
   }
 }
