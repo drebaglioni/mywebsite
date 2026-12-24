@@ -1,0 +1,57 @@
+/* Page transitions. The motion itself lives in scripts/transitions.js.
+   Browsers without cross-page view transitions just load pages normally. */
+@property --vt-dot {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+}
+
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation: none; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* The page being left sits on top, so it can be taken apart to show the next one. */
+::view-transition-old(root) { z-index: 2; object-fit: cover; overflow: clip; }
+
+/* Home: the old page is only visible through a grid of shrinking dots. */
+html.vt-home::view-transition-old(root) {
+    -webkit-mask: radial-gradient(circle at center, #000 calc(var(--vt-dot) - 0.6px), transparent var(--vt-dot)) 0 0 / 18px 18px;
+    mask: radial-gradient(circle at center, #000 calc(var(--vt-dot) - 0.6px), transparent var(--vt-dot)) 0 0 / 18px 18px;
+}
+
+::view-transition-group(vt-stage) { z-index: 10; }
+::view-transition-new(vt-stage) { animation: none; mix-blend-mode: normal; }
+
+/* Pieces of the next page that wait for their cue. */
+::view-transition-group(vt-cue-1),
+::view-transition-group(vt-cue-2) { z-index: 5; }
+::view-transition-new(vt-cue-1),
+::view-transition-new(vt-cue-2) { animation: none; opacity: 0; mix-blend-mode: normal; }
+
+#vt-stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 2147483647;
+    pointer-events: none;
+    view-transition-name: vt-stage;
+}
+
+/* The dots build the name on Home, so its usual entrance would play twice. */
+html.vt-home body.homepage .display-text { animation: none; }
+
+/* Library: the book's cover shows the left of the page, where the titles are. */
+html.vt-other::view-transition-old(root) { object-position: 0 50%; }
+
+/* Cinema: frosted glass smears the TV picture mid-transition. */
+html.vt-cinema .collection { -webkit-backdrop-filter: none; backdrop-filter: none; }
