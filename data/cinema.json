@@ -15,7 +15,9 @@
     ],
     "summary": "Logged in the cinema archive as a three-star 2025 film.",
     "notes": "",
-    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg"
+    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg",
+    "trailer": "GEuMnPl2WI4",
+    "accent": "#c98b4a"
   },
   {
     "id": "28-years-later",
@@ -33,7 +35,9 @@
     ],
     "summary": "Logged in the cinema archive as a two-star 2025 film.",
     "notes": "",
-    "poster": "assets/images/cinema/28-years-later-poster.jpg"
+    "poster": "assets/images/cinema/28-years-later-poster.jpg",
+    "trailer": "dsMj9vf8W5o",
+    "accent": "#a8322a"
   },
   {
     "id": "ghost-elephants",
@@ -51,7 +55,9 @@
     ],
     "summary": "Logged in the cinema archive as a two-star 2025 documentary.",
     "notes": "",
-    "poster": "assets/images/cinema/ghost-elephants-poster.jpg"
+    "poster": "assets/images/cinema/ghost-elephants-poster.jpg",
+    "trailer": "YoOD-2Wn7ik",
+    "accent": "#7d8b7a"
   },
   {
     "id": "marty-supreme",
@@ -70,7 +76,8 @@
     "summary": "Logged in the cinema archive as a two-star 2025 film.",
     "notes": "",
     "poster": "assets/images/cinema/marty-supreme-poster.jpg",
-    "accent": "#b5763f"
+    "accent": "#b5763f",
+    "trailer": "s9gSuKaKcqM"
   },
   {
     "id": "how-to-make-a-killing",
@@ -89,7 +96,8 @@
     "summary": "Logged in the cinema archive as a two-star 2026 film.",
     "notes": "",
     "poster": "assets/images/cinema/how-to-make-a-killing-poster.jpg",
-    "accent": "#1f5d43"
+    "accent": "#1f5d43",
+    "trailer": "P9RCrxlv4vQ"
   },
   {
     "id": "you-can-see-everything",
@@ -108,7 +116,8 @@
     "summary": "Logged in the cinema archive as a three-star 2026 documentary.",
     "notes": "",
     "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
-    "accent": "#27576e"
+    "accent": "#27576e",
+    "trailer": "GGJSRFWALTI"
   },
   {
     "id": "parasite",
@@ -127,7 +136,8 @@
     "summary": "Logged in the cinema archive as a five-star 2019 film from the Things movie list.",
     "notes": "",
     "poster": "assets/images/cinema/parasite-poster.jpg",
-    "accent": "#3b7648"
+    "accent": "#3b7648",
+    "trailer": "isOGD_7hNIY"
   },
   {
     "id": "oldboy",
@@ -146,7 +156,8 @@
     "summary": "Logged in the cinema archive as a five-star 2003 film from the Things movie list.",
     "notes": "",
     "poster": "assets/images/cinema/oldboy-poster.jpg",
-    "accent": "#ca2e3b"
+    "accent": "#ca2e3b",
+    "trailer": "tAaBkFChaRg"
   },
   {
     "id": "backrooms",
@@ -166,7 +177,8 @@
     "summary": "Logged in the cinema archive as a two-star 2026 film watched from the Things movie list.",
     "notes": "",
     "poster": "assets/images/cinema/backrooms-poster.jpg",
-    "accent": "#a69334"
+    "accent": "#a69334",
+    "trailer": "kGN9Lu-EPiY"
   },
   {
     "id": "chinas-van-goghs",
@@ -187,7 +199,8 @@
     "summary": "Logged in the cinema archive as a three-star documentary watched from the Things movie list.",
     "notes": "Good.",
     "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
-    "accent": "#febd0b"
+    "accent": "#febd0b",
+    "trailer": "SROP3OjuvBQ"
   },
   {
     "id": "only-yesterday",
@@ -207,7 +220,8 @@
     "summary": "Logged in the cinema archive as a 1991 animated film with a four-star rating.",
     "notes": "",
     "poster": "assets/images/cinema/only-yesterday-poster.jpg",
-    "accent": "#e0593c"
+    "accent": "#e0593c",
+    "trailer": "5gSKk-wwLsY"
   },
   {
     "id": "the-odyssey",

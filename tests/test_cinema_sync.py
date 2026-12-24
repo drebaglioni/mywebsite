@@ -65,14 +65,13 @@ class CinemaSyncTests(unittest.TestCase):
         repository = Path(__file__).resolve().parents[1]
         items = json.loads((repository / "data/cinema.json").read_text(encoding="utf-8"))
 
-        self.assertEqual({item["id"] for item in items}, {"the-odyssey", "avatar"})
+        self.assertTrue(items)
+        self.assertEqual(len({item["id"] for item in items}), len(items))
         for item in items:
-            for field in ("poster", "still"):
-                self.assertTrue(
-                    (repository / item[field]).is_file(),
-                    f"{item['id']} is missing {field}: {item[field]}",
-                )
-            self.assertTrue(item["trailer"])
+            images = [item["poster"]] + ([item["still"]] if item.get("still") else [])
+            for image in images:
+                self.assertTrue((repository / image).is_file(), f"{item['id']}: {image}")
+            self.assertRegex(item["trailer"], r"^[A-Za-z0-9_-]{11}$", item["id"])
 
 
 if __name__ == "__main__":

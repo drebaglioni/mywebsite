@@ -14,43 +14,57 @@
   },
   "backrooms": {
     "poster": "assets/images/cinema/backrooms-poster.jpg",
-    "accent": "#a69334"
+    "accent": "#a69334",
+    "trailer": "kGN9Lu-EPiY"
   },
   "parasite": {
     "poster": "assets/images/cinema/parasite-poster.jpg",
-    "accent": "#3b7648"
+    "accent": "#3b7648",
+    "trailer": "isOGD_7hNIY"
   },
   "oldboy": {
     "poster": "assets/images/cinema/oldboy-poster.jpg",
-    "accent": "#ca2e3b"
+    "accent": "#ca2e3b",
+    "trailer": "tAaBkFChaRg"
   },
   "only-yesterday": {
     "poster": "assets/images/cinema/only-yesterday-poster.jpg",
-    "accent": "#e0593c"
+    "accent": "#e0593c",
+    "trailer": "5gSKk-wwLsY"
   },
   "chinas-van-goghs": {
     "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
-    "accent": "#febd0b"
+    "accent": "#febd0b",
+    "trailer": "SROP3OjuvBQ"
   },
   "you-can-see-everything": {
     "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
-    "accent": "#27576e"
+    "accent": "#27576e",
+    "trailer": "GGJSRFWALTI"
   },
   "how-to-make-a-killing": {
     "poster": "assets/images/cinema/how-to-make-a-killing-poster.jpg",
-    "accent": "#1f5d43"
+    "accent": "#1f5d43",
+    "trailer": "P9RCrxlv4vQ"
   },
   "marty-supreme": {
     "poster": "assets/images/cinema/marty-supreme-poster.jpg",
-    "accent": "#b5763f"
+    "accent": "#b5763f",
+    "trailer": "s9gSuKaKcqM"
   },
   "ghost-elephants": {
-    "poster": "assets/images/cinema/ghost-elephants-poster.jpg"
+    "poster": "assets/images/cinema/ghost-elephants-poster.jpg",
+    "trailer": "YoOD-2Wn7ik",
+    "accent": "#7d8b7a"
   },
   "the-phoenician-scheme": {
-    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg"
+    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg",
+    "trailer": "GEuMnPl2WI4",
+    "accent": "#c98b4a"
   },
   "28-years-later": {
-    "poster": "assets/images/cinema/28-years-later-poster.jpg"
+    "poster": "assets/images/cinema/28-years-later-poster.jpg",
+    "trailer": "dsMj9vf8W5o",
+    "accent": "#a8322a"
   }
 }
