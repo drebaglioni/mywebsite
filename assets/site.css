@@ -209,6 +209,10 @@ a { color: inherit; }
 .next-room a:focus-visible strong { font-stretch: 120%; }
 .next-room a:focus-visible { outline-offset: -8px; }
 
+@media (max-width: 760px) {
+    .next-room a { min-height: 46vh; }
+}
+
 /* ---------- Dots carry the visitor from one room to the next ---------- */
 .dot-veil {
     position: fixed;
