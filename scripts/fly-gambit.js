@@ -380,7 +380,7 @@
         const cell = size / BOARD_SIZE;
         trailContext.lineJoin = "bevel";
         trailContext.lineCap = "square";
-        trailContext.strokeStyle = "rgba(255, 53, 31, 0.72)";
+        trailContext.strokeStyle = "#ff4f00";
         trailContext.lineWidth = Math.max(2, size * 0.006);
         trailContext.beginPath();
         state.trail.forEach((point, index) => {
