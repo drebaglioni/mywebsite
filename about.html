@@ -2,91 +2,116 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>About — Andrea Baglioni</title>
-    <meta name="description" content="From Artegna to Berkeley, by way of Merthyr Tydfil and Princeton.">
-    <meta name="theme-color" content="#c0c0c0">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Andrea Baglioni">
-    <meta property="og:title" content="About — Andrea Baglioni">
-    <meta property="og:description" content="From Artegna to Berkeley, by way of Merthyr Tydfil and Princeton.">
-    <meta property="og:url" content="https://drebaglioni.com/about.html">
-    <meta property="og:image" content="https://drebaglioni.com/assets/images/share.png">
-    <meta name="twitter:card" content="summary_large_image">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Andrea Baglioni</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/Anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/site.css">
-    <link rel="stylesheet" href="assets/about.css">
+    <style>
+        html, body { height: 100%; }
+        body { margin: 0; background: #c0c0c0; color: #000; font-family: "Times New Roman", Times, serif; font-size: 16px; -webkit-font-smoothing: none; font-smooth: never; }
+        a { color: #0000ee; text-decoration: underline; }
+        a:visited { color: #551a8b; }
+
+        header { display: flex; justify-content: space-between; padding: 8px 12px; font-size: 14px; }
+        header nav a { margin-left: 10px; }
+        header nav a[aria-current] { color: #000; text-decoration: none; pointer-events: none; }
+
+        main { padding: 60px 24px; }
+        .page { width: 100%; max-width: 560px; margin: 0 auto; }
+        hr { border: 0; border-top: 1px solid #808080; border-bottom: 1px solid #fff; margin: 0 0 24px; }
+        p.t { margin: 0; line-height: 1.3; min-height: 1.3em; white-space: pre-wrap; }
+        p.t::after { content: ""; display: inline-block; width: 0.55em; height: 1em; background: #000; vertical-align: -0.15em; animation: blink 1s steps(2) infinite; }
+        p.t.done::after { display: none; }
+        @keyframes blink { 50% { opacity: 0 } }
+
+        .sig { margin-top: 36px; display: none; align-items: center; gap: 12px; }
+        .sig.on { display: flex; }
+        .sig img { width: 44px; height: 60px; object-fit: cover; object-position: 50% 20%; display: block; image-rendering: pixelated; filter: grayscale(1) contrast(1.2); border: 1px solid #000; }
+        .sig span { font-size: 14px; }
+        .sig span a + a { margin-left: 10px; }
+
+        @media (prefers-reduced-motion: reduce) { p.t::after { animation: none; } }
+    </style>
     <link rel="stylesheet" href="assets/transitions.css">
     <script src="scripts/transitions.js"></script>
 </head>
 <body>
-    <header class="site-header">
-        <a class="site-name" href="index.html">Andrea Baglioni</a>
-        <nav class="site-links" aria-label="Primary">
+    <header>
+        <a href="index.html">Andrea Baglioni</a>
+        <nav>
             <a href="about.html" aria-current="page">About</a>
             <a href="projects.html">Projects</a>
             <a href="other.html">Library</a>
             <a href="cinema.html">Cinema</a>
-            <a href="swag.html">Studio</a>
+            <a href="swag.html">Swag</a>
         </nav>
-        <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
     </header>
-    <div class="site-menu" id="site-menu" popover>
-        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close</button>
-        <nav aria-label="Menu">
-            <a href="index.html">Home</a>
-            <a href="about.html" aria-current="page">About</a>
-            <a href="projects.html">Projects</a>
-            <a href="other.html">Library</a>
-            <a href="cinema.html">Cinema</a>
-            <a href="swag.html">Studio</a>
-        </nav>
-    </div>
 
     <main>
-        <h1 class="visually-hidden">About Andrea Baglioni</h1>
-        <section class="opening">
-            <div class="opening-text">
-                <p class="bio" id="bio">I’m Andrea. I grew up in Artegna, a small town in Friuli, in the northeast of Italy. I went to school in Wales, in Merthyr Tydfil, then to Princeton, where I studied politics. I worked at Square, then Algolia, then five years at the Solana Foundation running its capital team. Now I lead AI at Footwork, a venture firm. I live in Berkeley. I’m learning Korean. I play chess. I support Inter. I’m also <a href="fly-gambit.html">teaching a simulated fruit fly to walk a chessboard</a>.</p>
-                <p class="elsewhere">
-                    <a href="https://x.com/drebaglioni" target="_blank" rel="noopener noreferrer">X</a>
-                    <a href="https://www.linkedin.com/in/andrea-baglioni-3b5a2735/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                    <a href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer">Mind</a>
-                </p>
+        <div class="page">
+            <hr>
+            <p class="t" id="t"></p>
+            <div class="sig" id="sig">
+                <img src="assets/images/about/portrait.png" alt="">
+                <span><a href="https://x.com/drebaglioni" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.linkedin.com/in/andrea-baglioni-3b5a2735/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer">Mind</a></span>
             </div>
-            <img class="portrait" src="assets/images/about/portrait.png" width="519" height="761" alt="Andrea Baglioni, looking into the camera.">
-        </section>
-
-        <section class="place place-artegna">
-            <figure><img src="assets/images/about/photos/artegna.webp" width="1800" height="1350" alt="The castle ruins and bell tower above Artegna." loading="lazy"></figure>
-            <h2 class="display">Artegna</h2>
-            <div class="place-note"><p>I grew up here, in a small town in Friuli.</p><small>Photo by <a href="https://commons.wikimedia.org/wiki/File:33011_Artegna_UD,_Italy_-_panoramio.jpg">iw3rua</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, printed in black and white.</small></div>
-        </section>
-
-        <section class="place place-merthyr">
-            <figure><img src="assets/images/about/home-merthyr.jpg" width="1120" height="800" alt="Cyfarthfa Castle and its garden in Merthyr Tydfil." loading="lazy"></figure>
-            <h2 class="display">Merthyr Tydfil</h2>
-            <div class="place-note"><p>I went to school here, in Wales.</p></div>
-        </section>
-
-        <section class="place place-princeton">
-            <figure><img src="assets/images/about/home-princeton.jpg" width="1280" height="853" alt="Nassau Hall at Princeton, seen through bare trees." loading="lazy"></figure>
-            <h2 class="display">Princeton</h2>
-            <div class="place-note"><p>I studied politics and wrote a thesis on Italy and the euro.</p></div>
-        </section>
-
-        <section class="place place-sf">
-            <figure><img src="assets/images/about/home-sanfrancisco.jpg" width="1244" height="700" alt="The Golden Gate Bridge with the San Francisco skyline across the bay." loading="lazy"></figure>
-            <h2 class="display">San Francisco</h2>
-            <div class="place-note"><p>I ran the half marathon here in July, in 1:27:49. I live across the bay, in Berkeley.</p></div>
-        </section>
+        </div>
     </main>
 
-    <footer class="next-room" style="--next: #f2f0e6; --next-ink: #0047ff">
-        <a href="projects.html"><span>Next room</span><strong>Projects</strong></a>
-    </footer>
-
-    <script src="scripts/about.js"></script>
+    <script>
+        (() => {
+            const el = document.getElementById('t'), sig = document.getElementById('sig');
+            const pick = (a) => a[Math.floor(Math.random() * a.length)];
+            // segments: string, or {t: text, x: text-to-type-then-delete}, or {p: pause ms}
+            const script = [
+                "I'm Andrea. ",
+                { p: 500 },
+                pick(["I grew up in Artegna, ", "I'm from Artegna, "]),
+                { x: "a village" }, "a small town in Friuli, in the northeast of Italy. ",
+                { p: 700 },
+                "I went to school in Wales, in Merthyr Tydfil, ",
+                { x: "and then" }, "then to Princeton, where I studied politics",
+                pick([" and wrote a thesis on Italy and the euro. ", ". "]),
+                { p: 800 },
+                "I worked at Square, then Algolia, ",
+                { x: "then spent" }, "then five years at the Solana Foundation running its capital team. ",
+                { p: 600 },
+                "Now I lead AI at Footwork, a venture firm. I live in Berkeley. ",
+                { p: 900 },
+                pick(["I'm learning Korean. ", "I'm slowly learning Korean. "]),
+                "I play chess. I support Inter. ",
+                { p: 400 },
+                "In July I ran the San Francisco half marathon in 1:27:49. ",
+                { p: 700 },
+                "I'm also ", { x: "building" }, "teaching a simulated fruit fly to walk a chessboard.",
+                { p: 300 }
+            ];
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const wait = (ms) => new Promise(r => setTimeout(r, reduced ? 0 : ms));
+            const keyDelay = (ch) => {
+                let d = 70 + Math.random() * 90;
+                if (ch === ' ') d += 30;
+                if (ch === ',' ) d += 140;
+                if (ch === '.') d += 320;
+                if (Math.random() < .04) d += 250;
+                return d;
+            };
+            async function type(str) { for (const ch of str) { el.textContent += ch; await wait(keyDelay(ch)); } }
+            async function erase(n) { await wait(380); for (let i = 0; i < n; i++) { el.textContent = el.textContent.slice(0, -1); await wait(38 + Math.random() * 30); } await wait(220); }
+            async function run() {
+                for (const seg of script) {
+                    if (typeof seg === 'string') await type(seg);
+                    else if (seg.p) await wait(seg.p);
+                    else if (seg.x) { await type(seg.x); await erase(seg.x.length); }
+                }
+                el.classList.add('done');
+                await wait(600);
+                sig.classList.add('on');
+            }
+            if (reduced) { el.textContent = script.filter(s => typeof s === 'string').join(''); el.classList.add('done'); sig.classList.add('on'); }
+            else run();
+            const fly = document.createElement('a'); fly.href = 'fly-gambit.html';
+            el.addEventListener('click', () => { if (el.classList.contains('done') && window.getSelection().toString() === '') location.href = 'fly-gambit.html'; });
+        })();
+    </script>
 </body>
 </html>

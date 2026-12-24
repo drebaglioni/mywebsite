@@ -152,7 +152,7 @@
                 ms: 1150,
                 draw(c, t) {
                     c.globalAlpha = span(t, 0.12, 0.35) * (1 - span(t, 0.74, 0.96));
-                    c.fillStyle = '#F2F0E6';
+                    c.fillStyle = '#F7F6F1';
                     c.fillRect(0, 0, s.w, s.h);
                     c.strokeStyle = 'rgba(0, 71, 255, 0.10)';
                     c.lineWidth = 1;

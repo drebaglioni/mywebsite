@@ -105,7 +105,7 @@ class FlyGambitTests(unittest.TestCase):
 
     def test_project_index_links_to_local_experiment(self):
         self.assertIn('data-project="gambit" href="fly-gambit.html"', self.projects)
-        self.assertIn('src="assets/images/projects/preview-fly-gambit.png"', self.projects)
+        self.assertIn('url("assets/images/projects/preview-fly-gambit.png")', self.projects)
         self.assertTrue(
             self.repository.joinpath(
                 "assets", "images", "projects", "preview-fly-gambit.png"
