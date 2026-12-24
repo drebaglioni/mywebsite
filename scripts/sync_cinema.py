@@ -13,6 +13,8 @@ from typing import Any
 DEFAULT_SOURCE = Path("/Users/andrea/Obsidian/Aristotle/personal/cinema")
 DEFAULT_OUTPUT = Path("data/cinema.json")
 DEFAULT_OVERRIDES = Path("data/cinema-overrides.json")
+THUMB_DIR = Path("assets/images/cinema/thumbs")
+THUMB_SIZE = (192, 192)
 
 
 def parse_scalar(raw_value: str) -> Any:
@@ -107,6 +109,28 @@ def note_to_item(path: Path, overrides: dict[str, dict[str, Any]]) -> dict[str, 
     return item
 
 
+def add_thumb(item: dict[str, Any], root: Path = Path(".")) -> None:
+    """Point the item at a small shelf image, making it from the poster if needed.
+
+    Making one needs Pillow. Without it the page falls back to the full poster.
+    """
+    poster = item.get("poster")
+    if not poster or not (root / poster).is_file():
+        return
+
+    thumb = THUMB_DIR / f"{item['id']}.webp"
+    if not (root / thumb).is_file():
+        try:
+            from PIL import Image, ImageOps
+        except ImportError:
+            print(f"No thumbnail for {item['id']}: run `pip install Pillow` and sync again")
+            return
+        (root / thumb).parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(root / poster) as image:
+            ImageOps.fit(image.convert("RGB"), THUMB_SIZE).save(root / thumb, quality=78, method=6)
+    item["thumb"] = thumb.as_posix()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
@@ -122,6 +146,8 @@ def main() -> None:
         note_to_item(path, overrides)
         for path in sorted(args.source.glob("*.md"))
     ]
+    for item in items:
+        add_thumb(item)
     items.sort(key=lambda item: (str(item.get("created") or ""), item["title"].lower()), reverse=True)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -5,651 +5,253 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Andrea Baglioni</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css">
+    <style>
+        :root {
+            --bg: #F2F0E6;
+            --blue: #0047FF;
+            --orange: #FF4F00;
+            --grid-line: rgba(0, 71, 255, 0.07);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body { height: 100%; }
+
+        body {
+            overflow: hidden;
+            color: var(--blue);
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            background:
+                linear-gradient(var(--grid-line) 1px, transparent 1px) center / 46px 46px,
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) center / 46px 46px,
+                var(--bg);
+        }
+
+        ::selection { background: var(--orange); color: #F0EEE9; }
+
+        a {
+            color: inherit;
+            font-weight: 800;
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: opacity 0.2s ease;
+        }
+
+        a:hover { opacity: 0.65; }
+
+        nav {
+            position: fixed;
+            inset: 0 0 auto;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 84px;
+            padding: 0 40px;
+        }
+
+        .logo {
+            font-size: 1.13rem;
+            font-weight: 900;
+            letter-spacing: 0.03em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            font-size: 12px;
+            letter-spacing: 0.095em;
+        }
+
+        .halo {
+            position: absolute;
+            top: -18vh;
+            right: -24vw;
+            width: min(80vw, 1180px);
+            height: min(80vw, 1180px);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 71, 255, 0.1) 0%, rgba(0, 71, 255, 0.03) 42%, rgba(0, 71, 255, 0) 74%);
+            pointer-events: none;
+        }
+
+        #cloud {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .is-grabbable #cloud { cursor: grab; }
+        .is-dragging #cloud { cursor: grabbing; }
+
+        .quote {
+            position: absolute;
+            top: 108px;
+            right: 40px;
+            z-index: 20;
+            width: min(360px, 30vw);
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.26;
+            letter-spacing: -0.01em;
+        }
+
+        .quote span {
+            display: block;
+            max-width: 24ch;
+            transform-origin: left center;
+        }
+
+        h1 {
+            position: absolute;
+            bottom: 58px;
+            left: 62px;
+            z-index: 30;
+            color: var(--orange);
+            font-size: clamp(4.2rem, 11.7vw, 9.4rem);
+            font-weight: 900;
+            line-height: 0.82;
+            letter-spacing: -0.06em;
+            text-transform: uppercase;
+            text-shadow: 0 8px 32px rgba(255, 79, 0, 0.16);
+        }
+
+        h1 span { display: block; }
+        h1 span + span { margin-left: 24px; }
+
+        .place {
+            position: absolute;
+            right: 54px;
+            bottom: 58px;
+            z-index: 30;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.54;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        @keyframes fade { from { opacity: 0; } }
+        @keyframes reveal { from { opacity: 0; transform: translateY(18px); } }
+        @keyframes shout {
+            0%, 100% { transform: scale(1.02); }
+            20% { transform: translate(-2px, -1px) scale(1.08) rotate(-0.4deg); }
+            40% { transform: translate(2px, 1px) scale(1.07) rotate(0.4deg); }
+            60% { transform: translate(-1px, 1px) scale(1.09) rotate(-0.35deg); }
+            80% { transform: translate(2px, -1px) scale(1.07) rotate(0.35deg); }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            /* Opacity only: a transform here would trap the fixed mobile menu inside the header. */
+            nav { animation: fade 820ms ease both; }
+            #cloud { animation: fade 720ms ease both; }
+
+            .quote,
+            .place,
+            h1 span { animation: reveal 820ms cubic-bezier(0.2, 0.82, 0.25, 1) both; }
+
+            .quote { animation-delay: 120ms; }
+            h1 span { animation-delay: 180ms; }
+            h1 span + span { animation-delay: 240ms; }
+            .place { animation-delay: 260ms; }
+        }
+
+        @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+            .quote span:hover { animation: shout 320ms steps(2, end) infinite; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #cloud { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            #cloud { display: none; }
+
+            nav {
+                height: 68px;
+                padding: 0 24px;
+            }
+
+            .nav-links {
+                position: fixed;
+                right: 12px;
+                bottom: calc(10px + env(safe-area-inset-bottom));
+                left: 12px;
+                gap: 5px;
+                padding: 8px;
+                border: 1px solid var(--blue);
+                border-radius: 14px;
+                background: rgba(242, 240, 230, 0.96);
+            }
+
+            .nav-links a {
+                flex: 1;
+                padding: 12px 4px;
+                border: 1px solid rgba(0, 71, 255, 0.35);
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.38);
+                font-size: 10px;
+                letter-spacing: 0.03em;
+                text-align: center;
+            }
+
+            h1 {
+                bottom: calc(122px + env(safe-area-inset-bottom));
+                left: 20px;
+                font-size: 15.2vw;
+                line-height: 0.86;
+            }
+
+            h1 span + span { margin-left: 10px; }
+
+            .quote {
+                top: 84px;
+                right: 16px;
+                left: 16px;
+                width: auto;
+                font-size: 13px;
+                line-height: 1.25;
+            }
+
+            .quote span { max-width: 22ch; }
+
+            .place {
+                right: 20px;
+                bottom: calc(92px + env(safe-area-inset-bottom));
+            }
+
+            .halo {
+                top: -2vh;
+                right: -34vw;
+                width: 96vw;
+                height: 96vw;
+                opacity: 0.7;
+            }
+        }
+    </style>
 </head>
-<body class="homepage">
-    <nav class="nav-overlay" aria-label="Primary">
-        <a class="logo-minimal" href="index.html" aria-current="page">HOME</a>
+<body>
+    <nav aria-label="Primary">
+        <a class="logo" href="index.html" aria-current="page">Home</a>
         <div class="nav-links">
-            <a href="about.html">01 About</a>
-            <a href="projects.html">02 Projects</a>
-            <a href="other.html">03 Library</a>
-            <a href="cinema.html">04 Cinema</a>
-            <a href="swag.html">05 Swag</a>
+            <a href="about.html">About</a>
+            <a href="projects.html">Projects</a>
+            <a href="other.html">Library</a>
+            <a href="cinema.html">Cinema</a>
+            <a href="swag.html">Swag</a>
         </div>
     </nav>
 
-    <main class="hero-canvas">
-        <div class="quantum-layer" aria-hidden="true">
-            <div id="quantumCanvasContainer"></div>
-        </div>
-
-        <aside class="info-tab">
-            <div class="meta-body">
-                <span class="quote-shout">&ldquo;Why does he have to shout?&rdquo; &mdash; Queen Elizabeth II</span>
-            </div>
-        </aside>
-
-        <div class="type-anchor">
-            <div class="display-text">ANDREA</div>
-            <div class="display-text alt">BAGLIONI</div>
-        </div>
-
-        <div class="system-specs">
-            BERKELEY, CA<br>
-            PORTFOLIO // 2026
-        </div>
+    <main>
+        <div class="halo"></div>
+        <canvas id="cloud" aria-hidden="true"></canvas>
+        <p class="quote"><span>&ldquo;Why does he have to shout?&rdquo; &mdash; Queen Elizabeth II</span></p>
+        <h1><span>Andrea</span><span>Baglioni</span></h1>
+        <p class="place">Berkeley, CA</p>
     </main>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script>
-        const mediaReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const currentUrl = new URL(window.location.href);
-        const SHAPE_MODE_DEFAULT = '6';
-        const shapeParam = currentUrl.searchParams.get('shape');
-        const selectedShapeMode = shapeParam === '4' || shapeParam === '6' ? shapeParam : SHAPE_MODE_DEFAULT;
-        const quantumCanvasContainer = document.getElementById('quantumCanvasContainer');
-        const typeAnchor = document.querySelector('.type-anchor');
-
-        const quantumState = {
-            initialized: false,
-            active: false,
-            rafId: null,
-            introStartTs: null,
-            scene: null,
-            camera: null,
-            renderer: null,
-            pointCloud: null,
-            cloudMaterial: null,
-            shapeMode: selectedShapeMode,
-            baseCloudX: 2.0,
-            baseCloudY: 0.08,
-            baseCloudZ: -0.84,
-            targetX: 0,
-            targetY: 0,
-            currentX: 0,
-            currentY: 0,
-            parallaxX: 0,
-            parallaxY: 0,
-            dragging: false,
-            dragPointerId: null,
-            dragStartClientX: 0,
-            dragStartClientY: 0,
-            dragStartOffsetX: 0,
-            dragStartOffsetY: 0,
-            dragOffsetX: 0,
-            dragOffsetY: 0,
-            dragTargetOffsetX: 0,
-            dragTargetOffsetY: 0
-        };
-
-        function resetTypeParallax() {
-            quantumState.parallaxX = 0;
-            quantumState.parallaxY = 0;
-            if (typeAnchor) {
-                typeAnchor.style.transform = '';
-            }
-        }
-
-        function clamp(value, min, max) {
-            return Math.max(min, Math.min(max, value));
-        }
-
-        function getQuantumWorldUnitsPerPixel() {
-            if (!quantumState.camera || !quantumState.pointCloud || !window.THREE) {
-                return { x: 0, y: 0 };
-            }
-
-            const THREE = window.THREE;
-            const cloudPosition = new THREE.Vector3();
-            quantumState.pointCloud.getWorldPosition(cloudPosition);
-            const distance = quantumState.camera.position.distanceTo(cloudPosition);
-            const visibleHeight = 2 * Math.tan(THREE.MathUtils.degToRad(quantumState.camera.fov) / 2) * distance;
-            const visibleWidth = visibleHeight * quantumState.camera.aspect;
-
-            return {
-                x: visibleWidth / window.innerWidth,
-                y: visibleHeight / window.innerHeight
-            };
-        }
-
-        function isPointerOverQuantumObject(event) {
-            if (!quantumState.active || !quantumState.pointCloud || !quantumState.camera || !window.THREE) {
-                return false;
-            }
-
-            const THREE = window.THREE;
-            const pointCloud = quantumState.pointCloud;
-            const geometry = pointCloud.geometry;
-            if (!geometry.boundingSphere) {
-                geometry.computeBoundingSphere();
-            }
-
-            pointCloud.updateMatrixWorld();
-            const worldScale = new THREE.Vector3();
-            pointCloud.getWorldScale(worldScale);
-
-            const sphereCenter = geometry.boundingSphere.center.clone().applyMatrix4(pointCloud.matrixWorld);
-            const projectedCenter = sphereCenter.clone().project(quantumState.camera);
-            if (projectedCenter.z < -1 || projectedCenter.z > 1) {
-                return false;
-            }
-
-            const centerX = (projectedCenter.x * 0.5 + 0.5) * window.innerWidth;
-            const centerY = (-projectedCenter.y * 0.5 + 0.5) * window.innerHeight;
-            const radius = geometry.boundingSphere.radius * Math.max(worldScale.x, worldScale.y, worldScale.z);
-            const distance = quantumState.camera.position.distanceTo(sphereCenter);
-            const visibleHeight = 2 * Math.tan(THREE.MathUtils.degToRad(quantumState.camera.fov) / 2) * distance;
-            const projectedRadius = Math.max(96, (radius / visibleHeight) * window.innerHeight);
-            const radiusX = projectedRadius * 0.72;
-            const radiusY = projectedRadius * 0.58;
-            const dx = event.clientX - centerX;
-            const dy = event.clientY - centerY;
-
-            return ((dx * dx) / (radiusX * radiusX) + (dy * dy) / (radiusY * radiusY)) <= 1;
-        }
-
-        function updateQuantumDragHover(event) {
-            if (quantumState.dragging) {
-                document.body.classList.add('is-quantum-grabbable');
-                return;
-            }
-
-            document.body.classList.toggle('is-quantum-grabbable', isPointerOverQuantumObject(event));
-        }
-
-        function beginQuantumDrag(event) {
-            if (!isPointerOverQuantumObject(event)) {
-                return;
-            }
-
-            quantumState.dragging = true;
-            quantumState.dragPointerId = event.pointerId;
-            quantumState.dragStartClientX = event.clientX;
-            quantumState.dragStartClientY = event.clientY;
-            quantumState.dragStartOffsetX = quantumState.dragTargetOffsetX;
-            quantumState.dragStartOffsetY = quantumState.dragTargetOffsetY;
-            document.body.classList.add('is-quantum-dragging', 'is-quantum-grabbable');
-            quantumCanvasContainer.setPointerCapture(event.pointerId);
-            event.preventDefault();
-        }
-
-        function updateQuantumDrag(event) {
-            if (!quantumState.dragging || event.pointerId !== quantumState.dragPointerId) {
-                return;
-            }
-
-            const unitsPerPixel = getQuantumWorldUnitsPerPixel();
-            const deltaX = (event.clientX - quantumState.dragStartClientX) * unitsPerPixel.x;
-            const deltaY = (quantumState.dragStartClientY - event.clientY) * unitsPerPixel.y;
-            quantumState.dragTargetOffsetX = clamp(quantumState.dragStartOffsetX + deltaX, -5.8, 5.8);
-            quantumState.dragTargetOffsetY = clamp(quantumState.dragStartOffsetY + deltaY, -3.8, 3.8);
-        }
-
-        function endQuantumDrag(event) {
-            if (!quantumState.dragging || event.pointerId !== quantumState.dragPointerId) {
-                return;
-            }
-
-            quantumState.dragging = false;
-            quantumState.dragPointerId = null;
-            document.body.classList.remove('is-quantum-dragging');
-            document.body.classList.toggle('is-quantum-grabbable', isPointerOverQuantumObject(event));
-        }
-
-        function buildShape6GyroidFragment(THREE) {
-            const k = 1.18;
-            const iso = 0.0;
-            const band = 0.092;
-            const targetPointCount = 85000;
-            const nx = 120;
-            const ny = 98;
-            const nz = 86;
-            const minX = -7.4;
-            const maxX = 7.4;
-            const minY = -6.0;
-            const maxY = 6.0;
-            const minZ = -5.3;
-            const maxZ = 5.3;
-            const rangeX = maxX - minX;
-            const rangeY = maxY - minY;
-            const rangeZ = maxZ - minZ;
-            const stepX = rangeX / (nx - 1);
-            const stepY = rangeY / (ny - 1);
-            const stepZ = rangeZ / (nz - 1);
-            const phaseScale = 0.72;
-            const phases = [
-                [0.0, 0.0, 0.0],
-                [0.5, 0.25, 0.75],
-                [0.25, 0.75, 0.5],
-                [0.75, 0.5, 0.25],
-                [0.33, 0.66, 0.11]
-            ];
-
-            function gyroidValue(x, y, z) {
-                const kx = k * x;
-                const ky = k * y;
-                const kz = k * z;
-                return Math.sin(kx) * Math.cos(ky)
-                    + Math.sin(ky) * Math.cos(kz)
-                    + Math.sin(kz) * Math.cos(kx);
-            }
-
-            function inFragmentClip(x, y, z) {
-                if (Math.abs(x) > 5.5 || Math.abs(y) > 4.4 || Math.abs(z) > 3.9) {
-                    return false;
-                }
-                return (Math.abs(x) * 0.58 + Math.abs(y) * 0.78 + Math.abs(z) * 0.92) <= 7.05;
-            }
-
-            function sampleHash(i, j, l, p) {
-                let h = (i * 73856093) ^ (j * 19349663) ^ (l * 83492791) ^ (p * 2654435761);
-                h = (h ^ (h >>> 13)) >>> 0;
-                return h / 4294967295;
-            }
-
-            let candidateCount = 0;
-            for (let i = 0; i < nx; i += 1) {
-                const baseX = minX + (i / (nx - 1)) * rangeX;
-                for (let j = 0; j < ny; j += 1) {
-                    const baseY = minY + (j / (ny - 1)) * rangeY;
-                    for (let l = 0; l < nz; l += 1) {
-                        const baseZ = minZ + (l / (nz - 1)) * rangeZ;
-                        for (let p = 0; p < phases.length; p += 1) {
-                            const phase = phases[p];
-                            const x = baseX + (phase[0] - 0.5) * stepX * phaseScale;
-                            const y = baseY + (phase[1] - 0.5) * stepY * phaseScale;
-                            const z = baseZ + (phase[2] - 0.5) * stepZ * phaseScale;
-                            if (!inFragmentClip(x, y, z)) {
-                                continue;
-                            }
-                            if (Math.abs(gyroidValue(x, y, z) - iso) <= band) {
-                                candidateCount += 1;
-                            }
-                        }
-                    }
-                }
-            }
-
-            const keepThreshold = candidateCount > targetPointCount
-                ? targetPointCount / candidateCount
-                : 1;
-            const positionsList = [];
-            const normalsList = [];
-            positionsList.length = 0;
-            normalsList.length = 0;
-
-            for (let i = 0; i < nx; i += 1) {
-                const baseX = minX + (i / (nx - 1)) * rangeX;
-                for (let j = 0; j < ny; j += 1) {
-                    const baseY = minY + (j / (ny - 1)) * rangeY;
-                    for (let l = 0; l < nz; l += 1) {
-                        const baseZ = minZ + (l / (nz - 1)) * rangeZ;
-                        for (let p = 0; p < phases.length; p += 1) {
-                            const phase = phases[p];
-                            const x = baseX + (phase[0] - 0.5) * stepX * phaseScale;
-                            const y = baseY + (phase[1] - 0.5) * stepY * phaseScale;
-                            const z = baseZ + (phase[2] - 0.5) * stepZ * phaseScale;
-                            if (!inFragmentClip(x, y, z)) {
-                                continue;
-                            }
-                            if (sampleHash(i, j, l, p) > keepThreshold) {
-                                continue;
-                            }
-
-                            const kx = k * x;
-                            const ky = k * y;
-                            const kz = k * z;
-                            const value = Math.sin(kx) * Math.cos(ky)
-                                + Math.sin(ky) * Math.cos(kz)
-                                + Math.sin(kz) * Math.cos(kx);
-                            if (Math.abs(value - iso) > band) {
-                                continue;
-                            }
-
-                            const dgdx = k * (Math.cos(kx) * Math.cos(ky) - Math.sin(kz) * Math.sin(kx));
-                            const dgdy = k * (-Math.sin(kx) * Math.sin(ky) + Math.cos(ky) * Math.cos(kz));
-                            const dgdz = k * (Math.cos(kz) * Math.cos(kx) - Math.sin(ky) * Math.sin(kz));
-                            const gradLength = Math.hypot(dgdx, dgdy, dgdz);
-                            if (gradLength < 1e-6) {
-                                continue;
-                            }
-
-                            positionsList.push(x, y, z);
-                            normalsList.push(dgdx / gradLength, dgdy / gradLength, dgdz / gradLength);
-                        }
-                    }
-                }
-            }
-
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positionsList), 3));
-            geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(normalsList), 3));
-            geometry.scale(1.74, 1.9, 1.24);
-            return geometry;
-        }
-
-        function buildShape4MobiusRibbon(THREE) {
-            const uSegments = 560;
-            const vSegments = 120;
-            const totalPoints = uSegments * vSegments;
-            const positions = new Float32Array(totalPoints * 3);
-            const normals = new Float32Array(totalPoints * 3);
-            const R = 6.1;
-            const halfWidth = 1.45;
-            let cursor = 0;
-
-            for (let i = 0; i < uSegments; i += 1) {
-                const u = (i / uSegments) * Math.PI * 2.0;
-                const cu = Math.cos(u);
-                const su = Math.sin(u);
-                const chu = Math.cos(u * 0.5);
-                const shu = Math.sin(u * 0.5);
-
-                for (let j = 0; j < vSegments; j += 1) {
-                    const v = ((j / (vSegments - 1)) * 2.0 - 1.0) * halfWidth;
-                    const ring = R + v * chu;
-                    const x = ring * cu;
-                    const y = ring * su;
-                    const z = v * shu * 2.2;
-
-                    const dxdu = -ring * su + (-v * 0.5 * shu) * cu;
-                    const dydu = ring * cu + (-v * 0.5 * shu) * su;
-                    const dzdu = v * 0.5 * chu * 2.2;
-                    const dxdv = chu * cu;
-                    const dydv = chu * su;
-                    const dzdv = shu * 2.2;
-                    const normal = new THREE.Vector3(dxdu, dydu, dzdu)
-                        .cross(new THREE.Vector3(dxdv, dydv, dzdv))
-                        .normalize();
-
-                    positions[cursor] = x;
-                    positions[cursor + 1] = y;
-                    positions[cursor + 2] = z;
-                    normals[cursor] = normal.x;
-                    normals[cursor + 1] = normal.y;
-                    normals[cursor + 2] = normal.z;
-                    cursor += 3;
-                }
-            }
-
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-            geometry.scale(1.16, 1.26, 0.92);
-            return geometry;
-        }
-
-        function createQuantumCloudMaterial(THREE) {
-            return new THREE.ShaderMaterial({
-                uniforms: {
-                    uTime: { value: 0 },
-                    uIntro: { value: 0 },
-                    uPointer: { value: new THREE.Vector2(0, 0) }
-                },
-                vertexShader: `
-                    uniform float uTime;
-                    uniform float uIntro;
-                    uniform vec2 uPointer;
-                    attribute float aSeed;
-                    attribute float aSizeSeed;
-                    varying float vSeed;
-                    varying float vDepth;
-
-                    void main() {
-                        vec3 displaced = position;
-                        float pulse = sin((uTime * 0.58) + aSeed * 6.2831 + position.y * 0.08);
-                        float shimmer = cos((uTime * 0.81) + aSeed * 4.9 + position.x * 0.05);
-                        displaced += normal * (pulse * 0.07 + shimmer * 0.03);
-                        displaced.x += uPointer.x * (0.14 + aSeed * 0.12);
-                        displaced.y += uPointer.y * (0.11 + (1.0 - aSeed) * 0.10);
-
-                        vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
-                        float depthScale = 36.0 / -mvPosition.z;
-                        float size = (0.68 + aSizeSeed * 2.2 + sin(uTime * 1.08 + aSeed * 8.0) * 0.18) * depthScale;
-                        gl_PointSize = clamp(size, 0.65, 4.2);
-                        gl_Position = projectionMatrix * mvPosition;
-
-                        vSeed = aSeed;
-                        vDepth = clamp(depthScale / 7.0, 0.0, 1.0);
-                    }
-                `,
-                fragmentShader: `
-                    uniform float uIntro;
-                    varying float vSeed;
-                    varying float vDepth;
-
-                    void main() {
-                        vec2 center = gl_PointCoord.xy - vec2(0.5);
-                        float dist = length(center);
-                        if (dist > 0.5) {
-                            discard;
-                        }
-
-                        vec3 darkBase = vec3(0.02, 0.08, 0.30);
-                        vec3 midAccent = vec3(0.03, 0.22, 0.66);
-                        float blend = clamp(vSeed * 0.64 + vDepth * 0.58, 0.0, 1.0);
-                        vec3 color = mix(darkBase, midAccent, blend);
-                        float alpha = smoothstep(0.5, 0.0, dist) * (0.68 + vDepth * 0.30) * uIntro;
-                        gl_FragColor = vec4(color, alpha);
-                    }
-                `,
-                transparent: true,
-                depthWrite: false,
-                depthTest: true,
-                blending: THREE.NormalBlending
-            });
-        }
-
-        function initQuantumHero() {
-            if (quantumState.initialized || !window.THREE || !quantumCanvasContainer) {
-                return;
-            }
-
-            const THREE = window.THREE;
-            const scene = new THREE.Scene();
-            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
-            camera.position.set(4.4, 0.0, 22.5);
-
-            const renderer = new THREE.WebGLRenderer({
-                alpha: true,
-                antialias: true,
-                powerPreference: 'high-performance'
-            });
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.domElement.setAttribute('aria-hidden', 'true');
-            quantumCanvasContainer.appendChild(renderer.domElement);
-
-            const shapeDefinitions = {
-                '6': {
-                    buildGeometry: () => buildShape6GyroidFragment(THREE),
-                    position: new THREE.Vector3(2.48, 0.01, -0.62),
-                    rotation: new THREE.Euler(0.10, 0.33, -0.08)
-                },
-                '4': {
-                    buildGeometry: () => buildShape4MobiusRibbon(THREE),
-                    position: new THREE.Vector3(1.95, 0.02, -0.86),
-                    rotation: new THREE.Euler(0.10, 0.30, -0.08)
-                }
-            };
-            const shapeDefinition = shapeDefinitions[quantumState.shapeMode] || shapeDefinitions[SHAPE_MODE_DEFAULT];
-            const geometry = shapeDefinition.buildGeometry();
-            const vertexCount = geometry.attributes.position.count;
-            const seeds = new Float32Array(vertexCount);
-            const sizeSeeds = new Float32Array(vertexCount);
-
-            for (let i = 0; i < vertexCount; i += 1) {
-                seeds[i] = Math.random();
-                sizeSeeds[i] = Math.random();
-            }
-
-            geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
-            geometry.setAttribute('aSizeSeed', new THREE.BufferAttribute(sizeSeeds, 1));
-
-            const material = createQuantumCloudMaterial(THREE);
-            const pointCloud = new THREE.Points(geometry, material);
-            pointCloud.position.copy(shapeDefinition.position);
-            pointCloud.rotation.copy(shapeDefinition.rotation);
-            scene.add(pointCloud);
-
-            quantumState.scene = scene;
-            quantumState.camera = camera;
-            quantumState.renderer = renderer;
-            quantumState.pointCloud = pointCloud;
-            quantumState.cloudMaterial = material;
-            quantumState.baseCloudX = shapeDefinition.position.x;
-            quantumState.baseCloudY = shapeDefinition.position.y;
-            quantumState.baseCloudZ = shapeDefinition.position.z;
-            quantumState.initialized = true;
-        }
-
-        function updateQuantumViewport() {
-            if (!quantumState.initialized || !quantumState.camera || !quantumState.renderer) {
-                return;
-            }
-
-            quantumState.camera.aspect = window.innerWidth / window.innerHeight;
-            quantumState.camera.updateProjectionMatrix();
-            quantumState.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-            quantumState.renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        function shouldEnableQuantumMotion() {
-            return (
-                window.innerWidth > 768 &&
-                !mediaReducedMotion.matches &&
-                Boolean(window.THREE) &&
-                Boolean(quantumCanvasContainer)
-            );
-        }
-
-        function animateQuantumHero(timestamp) {
-            if (!quantumState.active || !quantumState.initialized) {
-                quantumState.rafId = null;
-                return;
-            }
-
-            if (quantumState.introStartTs === null) {
-                quantumState.introStartTs = timestamp;
-            }
-
-            const introElapsed = (timestamp - quantumState.introStartTs) / 1000;
-            const introProgress = Math.min(1, introElapsed / 1.2);
-            quantumState.currentX += (quantumState.targetX - quantumState.currentX) * 0.03;
-            quantumState.currentY += (quantumState.targetY - quantumState.currentY) * 0.03;
-            const dragEase = quantumState.dragging ? 0.36 : 0.12;
-            quantumState.dragOffsetX += (quantumState.dragTargetOffsetX - quantumState.dragOffsetX) * dragEase;
-            quantumState.dragOffsetY += (quantumState.dragTargetOffsetY - quantumState.dragOffsetY) * dragEase;
-
-            if (quantumState.pointCloud && quantumState.cloudMaterial) {
-                const rotYTarget = 0.36 + quantumState.currentX * 0.52;
-                const rotXTarget = -0.08 + quantumState.currentY * 0.34;
-
-                quantumState.pointCloud.rotation.y += (rotYTarget - quantumState.pointCloud.rotation.y) * 0.048;
-                quantumState.pointCloud.rotation.x += (rotXTarget - quantumState.pointCloud.rotation.x) * 0.048;
-                quantumState.pointCloud.rotation.z += 0.0009;
-                quantumState.pointCloud.position.x = quantumState.baseCloudX + quantumState.currentX * 0.46 + quantumState.dragOffsetX;
-                quantumState.pointCloud.position.y = quantumState.baseCloudY + quantumState.currentY * 0.24 + quantumState.dragOffsetY;
-                quantumState.pointCloud.position.z = quantumState.baseCloudZ;
-                quantumState.cloudMaterial.uniforms.uTime.value = timestamp * 0.001;
-                quantumState.cloudMaterial.uniforms.uIntro.value = introProgress;
-                quantumState.cloudMaterial.uniforms.uPointer.value.set(quantumState.currentX, quantumState.currentY);
-            }
-
-            if (typeAnchor) {
-                const targetParallaxX = -quantumState.currentX * 4.5;
-                const targetParallaxY = -quantumState.currentY * 4.5;
-                quantumState.parallaxX += (targetParallaxX - quantumState.parallaxX) * 0.07;
-                quantumState.parallaxY += (targetParallaxY - quantumState.parallaxY) * 0.07;
-                typeAnchor.style.transform = `translate3d(${quantumState.parallaxX.toFixed(2)}px, ${quantumState.parallaxY.toFixed(2)}px, 0)`;
-            }
-
-            if (quantumState.renderer && quantumState.scene && quantumState.camera) {
-                quantumState.renderer.render(quantumState.scene, quantumState.camera);
-            }
-
-            quantumState.rafId = requestAnimationFrame(animateQuantumHero);
-        }
-
-        function updateMotionState() {
-            const shouldEnable = shouldEnableQuantumMotion();
-            document.body.classList.toggle('is-quantum-active', shouldEnable);
-
-            if (shouldEnable && !quantumState.initialized) {
-                initQuantumHero();
-                updateQuantumViewport();
-            }
-
-            quantumState.active = shouldEnable && quantumState.initialized;
-
-            if (!quantumState.active) {
-                if (quantumState.rafId !== null) {
-                    cancelAnimationFrame(quantumState.rafId);
-                    quantumState.rafId = null;
-                }
-                quantumState.introStartTs = null;
-                quantumState.targetX = 0;
-                quantumState.targetY = 0;
-                quantumState.currentX = 0;
-                quantumState.currentY = 0;
-                quantumState.dragging = false;
-                quantumState.dragPointerId = null;
-                quantumState.dragOffsetX = 0;
-                quantumState.dragOffsetY = 0;
-                quantumState.dragTargetOffsetX = 0;
-                quantumState.dragTargetOffsetY = 0;
-                document.body.classList.remove('is-quantum-dragging', 'is-quantum-grabbable');
-                resetTypeParallax();
-                return;
-            }
-
-            if (quantumState.rafId === null) {
-                quantumState.rafId = requestAnimationFrame(animateQuantumHero);
-            }
-        }
-
-        document.addEventListener('pointermove', (event) => {
-            if (!quantumState.active) {
-                return;
-            }
-            quantumState.targetX = (event.clientX / window.innerWidth - 0.5) * 2;
-            quantumState.targetY = (event.clientY / window.innerHeight - 0.5) * 2;
-            updateQuantumDrag(event);
-            updateQuantumDragHover(event);
-        }, { passive: true });
-
-        if (quantumCanvasContainer) {
-            quantumCanvasContainer.addEventListener('pointerdown', beginQuantumDrag);
-            quantumCanvasContainer.addEventListener('pointerup', endQuantumDrag);
-            quantumCanvasContainer.addEventListener('pointercancel', endQuantumDrag);
-            quantumCanvasContainer.addEventListener('lostpointercapture', (event) => {
-                if (quantumState.dragging && event.pointerId === quantumState.dragPointerId) {
-                    quantumState.dragging = false;
-                    quantumState.dragPointerId = null;
-                    document.body.classList.remove('is-quantum-dragging');
-                }
-            });
-            quantumCanvasContainer.addEventListener('pointerleave', () => {
-                if (!quantumState.dragging) {
-                    document.body.classList.remove('is-quantum-grabbable');
-                }
-            }, { passive: true });
-        }
-
-        document.addEventListener('visibilitychange', updateMotionState);
-        window.addEventListener('resize', () => {
-            updateQuantumViewport();
-            updateMotionState();
-        }, { passive: true });
-
-        if (typeof mediaReducedMotion.addEventListener === 'function') {
-            mediaReducedMotion.addEventListener('change', updateMotionState);
-        } else if (typeof mediaReducedMotion.addListener === 'function') {
-            mediaReducedMotion.addListener(updateMotionState);
-        }
-
-        updateMotionState();
-    </script>
+    <script src="scripts/home-cloud.js" defer></script>
 </body>
 </html>

@@ -6,10 +6,12 @@
     <title>Andrea’s Video Library</title>
     <meta name="description" content="Andrea Baglioni’s collection of films and video.">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/Bungee-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="data/cinema.json" as="fetch" crossorigin>
     <style>
         @font-face {
             font-family: "Bungee";
-            src: url("assets/fonts/Bungee-Regular.ttf") format("truetype");
+            src: url("assets/fonts/Bungee-Regular.woff2") format("woff2");
             font-display: swap;
         }
 
@@ -108,7 +110,7 @@
             height: 100%;
             object-fit: cover;
             object-position: center;
-            filter: blur(3px) saturate(.82) brightness(1.08);
+            filter: saturate(.82) brightness(1.08);
             transform: scale(1.018);
         }
 
@@ -164,7 +166,7 @@
             margin: -6px 0 14px;
         }
 
-        .shelf-tools[hidden] { display: none; }
+        [hidden] { display: none !important; }
 
         .shelf-tools input,
         .shelf-tools select {
@@ -520,13 +522,14 @@
 
         .program-note {
             max-width: 48ch;
-            margin: 18px 0 20px;
+            margin: 18px 0 0;
             color: #d0c9bd;
             font-size: 16px;
             line-height: 1.45;
         }
 
         .program-actions {
+            margin-top: 20px;
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
@@ -559,7 +562,6 @@
 
         .trailer.active { display: block; }
         .trailer iframe { width: 100%; height: 100%; border: 0; }
-        .trailer-close[hidden] { display: none; }
 
         .replay,
         .skip {
@@ -669,7 +671,7 @@
     </nav>
 
     <main class="room">
-        <img class="room-poster" src="assets/images/cinema/crt-room.png" alt="" aria-hidden="true">
+        <img class="room-poster" src="assets/images/cinema/crt-room-blur.webp" alt="" fetchpriority="high">
 
         <section>
             <h1>Andrea’s Video Library</h1>
@@ -694,20 +696,20 @@
     </main>
 
     <section class="experience" id="experience" aria-live="polite" aria-label="Movie loading sequence">
-        <button class="replay" id="replay" type="button">↻ Replay ritual</button>
+        <button class="replay" id="replay" type="button">↻ Replay intro</button>
         <button class="skip" id="skip" type="button">Skip intro →</button>
 
         <div class="shot shot-insert" id="shot-insert">
-            <video src="assets/video/cinema/vhs-insert.mp4" data-start="1.2" data-rate="1.45" muted playsinline preload="metadata"></video>
+            <video id="tape-video" muted playsinline preload="none"></video>
             <span class="shot-label">SP · Load <span id="loading-title">the tape</span></span>
         </div>
 
         <div class="program" id="program">
             <div class="crt-scene">
-                <img class="crt-room" src="assets/images/cinema/crt-room.png" alt="">
+                <img class="crt-room" id="crt-room" alt="">
                 <div class="tv-screen">
-                    <video class="tv-static" id="tv-static" src="assets/video/cinema/tv-static.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
-                    <img class="program-image" id="program-image" src="" alt="">
+                    <canvas class="tv-static" id="tv-static" width="320" height="231" aria-hidden="true"></canvas>
+                    <img class="program-image" id="program-image" alt="">
                     <button class="screen-play" id="screen-play" type="button" aria-label="Play official trailer inside the television" hidden><span>▶</span></button>
                     <div class="trailer" id="trailer"></div>
                 </div>
@@ -728,267 +730,248 @@
     </section>
 
     <script>
-        const state = {
-            items: [],
-            selected: null,
-            query: "",
-            format: "",
-            runToken: 0,
-            pictureTimer: null
-        };
+        const byId = (id) => document.getElementById(id);
+        const experience = byId("experience");
+        const insert = byId("shot-insert");
+        const program = byId("program");
+        const programImage = byId("program-image");
+        const tapeVideo = byId("tape-video");
+        const trailer = byId("trailer");
+        const trailerClose = byId("trailer-close");
+        const screenPlay = byId("screen-play");
+        const loadButton = byId("load");
+        const tapes = byId("tapes");
+        const count = byId("shelf-count");
+        const search = byId("cinema-search");
+        const format = byId("cinema-format");
 
-        const refs = {
-            experience: document.getElementById("experience"),
-            insert: document.getElementById("shot-insert"),
-            program: document.getElementById("program"),
-            tvStatic: document.getElementById("tv-static"),
-            trailer: document.getElementById("trailer"),
-            trailerClose: document.getElementById("trailer-close"),
-            screenPlay: document.getElementById("screen-play"),
-            load: document.getElementById("load"),
-            tapes: document.getElementById("tapes"),
-            count: document.getElementById("shelf-count"),
-            tools: document.getElementById("shelf-tools"),
-            search: document.getElementById("cinema-search"),
-            format: document.getElementById("cinema-format")
-        };
+        const TAPE_SPEED = 1.45;
+        const STATIC_MS = 1250;
 
-        function escapeHtml(value) {
-            return String(value ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
+        let items = [];
+        let selected = null;
+        let run = 0; // Goes up whenever a sequence starts or stops, so an old one can tell it is over.
+        let staticTimer = 0;
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text != null) node.textContent = text;
+            return node;
         }
 
-        function ratingStars(rating) {
-            const value = Math.max(0, Math.min(5, Number(rating) || 0));
-            return "★".repeat(value) + "☆".repeat(5 - value);
+        // --- Shelf ---------------------------------------------------------
+
+        function createTape(item) {
+            const button = el("button", "tape");
+            button.type = "button";
+            button.setAttribute("aria-pressed", "false");
+
+            const image = el("img");
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.width = image.height = 64;
+            image.src = item.thumb || item.poster || "assets/images/cinema/crt-room.webp";
+
+            const label = el("span");
+            label.append(
+                el("strong", "", item.title),
+                el("small", "", [item.creator, item.year].filter(Boolean).join(" · "))
+            );
+            item.number = el("span", "tape-number");
+            button.append(image, label, item.number);
+            button.addEventListener("click", () => select(item));
+            return button;
         }
 
-        function itemNote(item) {
-            return item.notes || item.summary || "No notes yet.";
-        }
+        function select(item) {
+            selected?.tape.classList.remove("selected");
+            selected?.tape.setAttribute("aria-pressed", "false");
+            selected = item;
+            loadButton.disabled = !item;
+            loadButton.textContent = item ? `Load ${item.title}` : "Select a tape";
+            if (!item) return;
 
-        function filteredItems() {
-            const query = state.query.trim().toLowerCase();
-            return state.items.filter((item) => {
-                const matchesFormat = !state.format || item.format === state.format;
-                const haystack = [
-                    item.title,
-                    item.creator,
-                    item.summary,
-                    item.notes,
-                    ...(Array.isArray(item.tags) ? item.tags : [])
-                ].join(" ").toLowerCase();
-                return matchesFormat && (!query || haystack.includes(query));
-            });
-        }
+            item.tape.classList.add("selected");
+            item.tape.setAttribute("aria-pressed", "true");
 
-        function selectItem(itemId) {
-            state.selected = state.items.find((item) => item.id === itemId) || null;
-            document.querySelectorAll(".tape").forEach((tape) => {
-                tape.classList.toggle("selected", tape.dataset.item === itemId);
-                tape.setAttribute("aria-pressed", tape.dataset.item === itemId ? "true" : "false");
-            });
-            refs.load.disabled = !state.selected;
-            refs.load.textContent = state.selected ? `Load ${state.selected.title}` : "Select a tape";
+            // The room and the tape video are only fetched once someone picks a film.
+            if (!tapeVideo.src) {
+                tapeVideo.preload = "auto";
+                tapeVideo.src = "assets/video/cinema/vhs-load.mp4";
+                byId("crt-room").src = "assets/images/cinema/crt-room.webp";
+            }
         }
 
         function renderShelf() {
-            const items = filteredItems();
-            refs.count.textContent = `${items.length} ${items.length === 1 ? "tape" : "tapes"} · SP`;
-
-            if (!items.length) {
-                refs.tapes.innerHTML = '<div class="shelf-empty">No tapes match this search.</div>';
-                selectItem("");
-                return;
-            }
-
-            if (state.selected && !items.some((item) => item.id === state.selected.id)) {
-                selectItem("");
-            }
-
-            refs.tapes.innerHTML = items.map((item, index) => `
-                <button class="tape${state.selected?.id === item.id ? " selected" : ""}" type="button" data-item="${escapeHtml(item.id)}" aria-pressed="${state.selected?.id === item.id ? "true" : "false"}">
-                    <img src="${escapeHtml(item.poster || "assets/images/cinema/crt-room.png")}" alt="" loading="lazy">
-                    <span>
-                        <strong>${escapeHtml(item.title)}</strong>
-                        <small>${escapeHtml(item.creator)}${item.year ? ` · ${escapeHtml(item.year)}` : ""}</small>
-                    </span>
-                    <span class="tape-number">${String(index + 1).padStart(2, "0")}</span>
-                </button>
-            `).join("");
-
-            refs.tapes.querySelectorAll(".tape").forEach((button) => {
-                button.addEventListener("click", () => selectItem(button.dataset.item));
-            });
+            const query = search.value.trim().toLowerCase();
+            const visible = items.filter((item) => (
+                (!format.value || item.format === format.value) && item.searchText.includes(query)
+            ));
+            visible.forEach((item, index) => { item.number.textContent = String(index + 1).padStart(2, "0"); });
+            count.textContent = `${visible.length} ${visible.length === 1 ? "tape" : "tapes"} · SP`;
+            if (selected && !visible.includes(selected)) select(null);
+            tapes.replaceChildren(...(visible.length
+                ? visible.map((item) => item.tape)
+                : [el("div", "shelf-empty", "No tapes match this search.")]));
         }
 
-        async function loadCinema() {
-            try {
-                const response = await fetch("data/cinema.json", { cache: "no-store" });
-                if (!response.ok) {
-                    throw new Error(`Cinema data returned ${response.status}`);
+        // --- Television ----------------------------------------------------
+
+        const tvStatic = (() => {
+            const canvas = byId("tv-static");
+            const context = canvas.getContext("2d", { alpha: false });
+            const frame = context.createImageData(canvas.width, canvas.height);
+            const pixels = new Uint32Array(frame.data.buffer);
+            let timer = 0;
+
+            function draw() {
+                for (let i = 0; i < pixels.length; i += 1) {
+                    pixels[i] = 0xff000000 | Math.floor(80 + Math.random() * 90) * 0x010101;
                 }
-                const data = await response.json();
-                if (!Array.isArray(data)) {
-                    throw new Error("Cinema data must be an array");
-                }
-                state.items = data.filter((item) => item && item.id && item.title);
-
-                const formats = [...new Set(state.items.map((item) => item.format).filter(Boolean))].sort();
-                refs.format.insertAdjacentHTML("beforeend", formats.map((format) => `<option value="${escapeHtml(format)}">${escapeHtml(format)}</option>`).join(""));
-                refs.tools.hidden = state.items.length <= 4;
-                renderShelf();
-            } catch (error) {
-                refs.count.textContent = "Archive unavailable";
-                refs.tapes.innerHTML = '<div class="shelf-empty">The video archive could not be loaded.</div>';
-                console.error(error);
-            }
-        }
-
-        function stopAllVideos() {
-            document.querySelectorAll(".shot video, .tv-static").forEach((video) => {
-                video.pause();
-                video.currentTime = 0;
-                video.playbackRate = 1;
-            });
-        }
-
-        function showOnly(element) {
-            [refs.insert, refs.program].forEach((panel) => panel.classList.toggle("active", panel === element));
-        }
-
-        function showProgram(token = state.runToken, instant = false) {
-            if (!state.selected) return;
-            clearTimeout(state.pictureTimer);
-
-            const programImage = state.selected.still || state.selected.poster || "assets/images/cinema/crt-room.png";
-            const hasTrailer = Boolean(state.selected.trailer);
-            document.getElementById("program-image").src = programImage;
-            document.getElementById("program-image").alt = `Still from ${state.selected.title}`;
-            document.getElementById("program-title").textContent = state.selected.title;
-            document.getElementById("program-meta").textContent = [
-                state.selected.creator,
-                state.selected.year,
-                state.selected.format,
-                ratingStars(state.selected.rating)
-            ].filter(Boolean).join(" · ");
-            document.getElementById("program-note").textContent = itemNote(state.selected);
-            document.getElementById("play").hidden = !hasTrailer;
-
-            refs.screenPlay.hidden = true;
-            refs.trailerClose.hidden = true;
-            refs.program.classList.remove("picture-ready");
-            showOnly(refs.program);
-
-            if (instant) {
-                refs.program.classList.add("picture-ready");
-                refs.screenPlay.hidden = !hasTrailer;
-                refs.experience.classList.add("ready");
-                return;
+                context.putImageData(frame, 0, 0);
             }
 
-            refs.tvStatic.currentTime = 0;
-            refs.tvStatic.play().catch(() => {});
-            state.pictureTimer = setTimeout(() => {
-                if (token !== state.runToken) return;
-                refs.tvStatic.pause();
-                refs.program.classList.add("picture-ready");
-                refs.screenPlay.hidden = !hasTrailer;
-                refs.experience.classList.add("ready");
-            }, 1250);
-        }
+            return {
+                start() {
+                    clearInterval(timer);
+                    draw();
+                    timer = setInterval(draw, 40);
+                },
+                stop() { clearInterval(timer); }
+            };
+        })();
 
-        function playInsert(token) {
-            if (token !== state.runToken) return;
-            showOnly(refs.insert);
-
-            const video = refs.insert.querySelector("video");
-            video.currentTime = Number(video.dataset.start || 0);
-            video.playbackRate = Number(video.dataset.rate || 1);
-            video.onended = () => showProgram(token);
-            video.onerror = () => showProgram(token);
-            video.play().catch(() => showProgram(token));
-        }
-
-        function beginRitual() {
-            if (!state.selected) return;
-
-            state.runToken += 1;
-            clearTimeout(state.pictureTimer);
-            refs.trailer.classList.remove("active");
-            refs.trailer.querySelector("iframe")?.remove();
-            refs.trailerClose.hidden = true;
-            stopAllVideos();
-            refs.experience.classList.add("active");
-            refs.experience.classList.remove("ready");
-            document.getElementById("loading-title").textContent = state.selected.title;
-
-            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                showProgram(state.runToken, true);
-                return;
-            }
-            playInsert(state.runToken);
+        function closeTrailer() {
+            trailer.classList.remove("active");
+            trailer.replaceChildren();
+            trailerClose.hidden = true;
+            screenPlay.hidden = !selected?.trailer;
         }
 
         function playTrailer() {
-            if (!state.selected?.trailer) return;
-            refs.trailer.querySelector("iframe")?.remove();
-            const iframe = document.createElement("iframe");
-            iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(state.selected.trailer)}?autoplay=1&rel=0`;
-            iframe.title = `Official trailer for ${state.selected.title}`;
+            const iframe = el("iframe");
+            iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(selected.trailer)}?autoplay=1&rel=0`;
+            iframe.title = `Official trailer for ${selected.title}`;
             iframe.allow = "autoplay; encrypted-media; picture-in-picture";
             iframe.allowFullscreen = true;
-            refs.trailer.appendChild(iframe);
-            refs.trailer.classList.add("active");
-            refs.screenPlay.hidden = true;
-            refs.trailerClose.hidden = false;
+            trailer.replaceChildren(iframe);
+            trailer.classList.add("active");
+            screenPlay.hidden = true;
+            trailerClose.hidden = false;
         }
 
-        refs.load.addEventListener("click", beginRitual);
-        document.getElementById("replay").addEventListener("click", beginRitual);
-        document.getElementById("skip").addEventListener("click", () => {
-            state.runToken += 1;
-            clearTimeout(state.pictureTimer);
-            stopAllVideos();
-            showProgram(state.runToken, true);
-        });
-        document.getElementById("eject").addEventListener("click", () => {
-            state.runToken += 1;
-            clearTimeout(state.pictureTimer);
-            stopAllVideos();
-            refs.experience.classList.remove("active", "ready");
-            refs.program.classList.remove("picture-ready");
-            refs.trailer.classList.remove("active");
-            refs.trailer.querySelector("iframe")?.remove();
-            refs.trailerClose.hidden = true;
-        });
-        document.getElementById("play").addEventListener("click", playTrailer);
-        refs.screenPlay.addEventListener("click", playTrailer);
-        refs.trailerClose.addEventListener("click", () => {
-            refs.trailer.classList.remove("active");
-            refs.trailer.querySelector("iframe")?.remove();
-            refs.screenPlay.hidden = false;
-            refs.trailerClose.hidden = true;
-        });
-        refs.search.addEventListener("input", (event) => {
-            state.query = event.target.value;
-            renderShelf();
-        });
-        refs.format.addEventListener("change", (event) => {
-            state.format = event.target.value;
-            renderShelf();
-        });
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && refs.experience.classList.contains("active")) {
-                document.getElementById("eject").click();
+        function stopSequence() {
+            run += 1;
+            clearTimeout(staticTimer);
+            tvStatic.stop();
+            tapeVideo.pause();
+            closeTrailer();
+        }
+
+        function showPicture() {
+            tvStatic.stop();
+            program.classList.add("picture-ready");
+            experience.classList.add("ready");
+            screenPlay.hidden = !selected.trailer;
+        }
+
+        function showProgram({ instant = false } = {}) {
+            const { title, creator, year, format: kind, rating, notes, still, poster } = selected;
+            programImage.src = still || poster || "assets/images/cinema/crt-room.webp";
+            programImage.alt = `Still from ${title}`;
+            byId("program-title").textContent = title;
+            byId("program-meta").textContent = [
+                creator, year, kind, rating && "★".repeat(rating) + "☆".repeat(5 - rating)
+            ].filter(Boolean).join(" · ");
+            byId("program-note").textContent = notes;
+            byId("program-note").hidden = !notes;
+            byId("play").hidden = !selected.trailer;
+            screenPlay.hidden = true;
+
+            program.classList.remove("picture-ready");
+            insert.classList.remove("active");
+            program.classList.add("active");
+
+            if (instant) {
+                showPicture();
+                return;
             }
+            tvStatic.start();
+            staticTimer = setTimeout(showPicture, STATIC_MS);
+        }
+
+        function playSequence() {
+            stopSequence();
+            const thisRun = run;
+            experience.classList.add("active");
+            experience.classList.remove("ready");
+            byId("loading-title").textContent = selected.title;
+
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                showProgram({ instant: true });
+                return;
+            }
+
+            const next = () => {
+                if (thisRun !== run || program.classList.contains("active")) return;
+                showProgram();
+            };
+            program.classList.remove("active");
+            insert.classList.add("active");
+            tapeVideo.currentTime = 0;
+            tapeVideo.playbackRate = TAPE_SPEED;
+            tapeVideo.onended = next;
+            tapeVideo.play().catch(next);
+        }
+
+        function eject() {
+            stopSequence();
+            experience.classList.remove("active", "ready");
+            insert.classList.remove("active");
+            program.classList.remove("active", "picture-ready"); // Left active, it would invisibly cover the shelf.
+        }
+
+        // --- Events --------------------------------------------------------
+
+        loadButton.addEventListener("click", playSequence);
+        byId("replay").addEventListener("click", playSequence);
+        byId("skip").addEventListener("click", () => {
+            stopSequence();
+            showProgram({ instant: true });
+        });
+        byId("eject").addEventListener("click", eject);
+        byId("play").addEventListener("click", playTrailer);
+        screenPlay.addEventListener("click", playTrailer);
+        trailerClose.addEventListener("click", closeTrailer);
+        search.addEventListener("input", renderShelf);
+        format.addEventListener("change", renderShelf);
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && experience.classList.contains("active")) eject();
         });
 
-        loadCinema();
+        // --- Start ---------------------------------------------------------
+
+        async function loadCinema() {
+            const response = await fetch("data/cinema.json");
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            items = await response.json();
+            items.forEach((item) => {
+                item.searchText = [item.title, item.creator, item.notes, ...item.tags].join(" ").toLowerCase();
+                item.tape = createTape(item);
+            });
+            const formats = [...new Set(items.map((item) => item.format))].sort();
+            format.append(...formats.map((name) => new Option(name, name)));
+            byId("shelf-tools").hidden = items.length <= 4;
+            renderShelf();
+        }
+
+        loadCinema().catch((error) => {
+            console.error("Could not load data/cinema.json", error);
+            count.textContent = "Unavailable";
+            tapes.replaceChildren(el("div", "shelf-empty", "The video library could not be loaded."));
+        });
     </script>
 </body>
 </html>

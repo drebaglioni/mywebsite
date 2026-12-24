@@ -15,18 +15,14 @@
       {
         "name": "Black",
         "swatch": "#1a2031",
-        "front": "assets/images/swag/moses-black-front.jpg",
-        "back": "assets/images/swag/moses-black-back.jpg",
-        "front_backdrop": "#282E41",
-        "back_backdrop": "#2B313E"
+        "front": "assets/images/swag/moses-black-front.webp",
+        "back": "assets/images/swag/moses-black-back.webp"
       },
       {
         "name": "Cream",
         "swatch": "#d4cdc1",
-        "front": "assets/images/swag/moses-cream-front.jpg",
-        "back": "assets/images/swag/moses-cream-back.jpg",
-        "front_backdrop": "#C1BCB7",
-        "back_backdrop": "#BAB6B1"
+        "front": "assets/images/swag/moses-cream-front.webp",
+        "back": "assets/images/swag/moses-cream-back.webp"
       }
     ]
   },
@@ -47,37 +43,29 @@
         "name": "Phthalo Green",
         "swatch": "#1f4d3a",
         "print_color": "International Orange",
-        "front": "assets/images/swag/nido-phthalo-green-front.jpg",
-        "back": "assets/images/swag/nido-phthalo-green-back.jpg",
-        "front_backdrop": "#233D31",
-        "back_backdrop": "#D3D6CC"
+        "front": "assets/images/swag/nido-phthalo-green-front.webp",
+        "back": "assets/images/swag/nido-phthalo-green-back.webp"
       },
       {
         "name": "Feather Gray",
         "swatch": "#cfd0cb",
         "print_color": "International Orange",
-        "front": "assets/images/swag/nido-feather-gray-front.jpg",
-        "back": "assets/images/swag/nido-feather-gray-back.jpg",
-        "front_backdrop": "#DAD7D4",
-        "back_backdrop": "#D5D1D2"
+        "front": "assets/images/swag/nido-feather-gray-front.webp",
+        "back": "assets/images/swag/nido-feather-gray-back.webp"
       },
       {
         "name": "International Orange",
         "swatch": "#e6531d",
         "print_color": "Midnight Navy",
-        "front": "assets/images/swag/nido-international-orange-front.jpg",
-        "back": "assets/images/swag/nido-international-orange-back.jpg",
-        "front_backdrop": "#F4AD7B",
-        "back_backdrop": "#F6DFD2"
+        "front": "assets/images/swag/nido-international-orange-front.webp",
+        "back": "assets/images/swag/nido-international-orange-back.webp"
       },
       {
         "name": "Midnight Navy",
         "swatch": "#1a2238",
         "print_color": "Cream",
-        "front": "assets/images/swag/nido-midnight-navy-front.jpg",
-        "back": "assets/images/swag/nido-midnight-navy-back.jpg",
-        "front_backdrop": "#181F30",
-        "back_backdrop": "#BEBCC9"
+        "front": "assets/images/swag/nido-midnight-navy-front.webp",
+        "back": "assets/images/swag/nido-midnight-navy-back.webp"
       }
     ]
   },
@@ -98,10 +86,8 @@
         "name": "Black",
         "swatch": "#101010",
         "print_color": "White",
-        "front": "assets/images/swag/octo-black-front.jpg",
-        "back": "assets/images/swag/octo-black-back.jpg",
-        "front_backdrop": "#F2F2F0",
-        "back_backdrop": "#F2F2F0"
+        "front": "assets/images/swag/octo-black-front.webp",
+        "back": "assets/images/swag/octo-black-back.webp"
       }
     ]
   }

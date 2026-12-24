@@ -1,44 +1,33 @@
 <!DOCTYPE html>
-<html lang="en" class="projects-root">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Projects</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css">
     <style>
-        html.projects-root,
-        html.projects-root body.projects-specimen {
-            height: auto;
-            min-height: 100%;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html {
+            overflow-x: hidden;
+            scrollbar-width: none;
         }
 
-        body.projects-specimen {
+        body {
             --paper: #fffdf5;
-            --paper-dark: #f0dfaa;
             --blue: #0047ff;
-            --blue-ink: #001b8f;
-            --blue-soft: rgba(0, 71, 255, 0.2);
             --blue-faint: rgba(0, 71, 255, 0.085);
             --signal-red: #ff321f;
-            --signal-rose: #ff8b99;
-            --signal-cyan: #00d8ff;
             --signal-ink: #0b0b10;
 
-            min-height: 100%;
+            position: relative;
+            overflow: hidden;
             background: var(--paper);
             color: var(--blue);
-            overflow: hidden;
-            cursor: default !important;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
         }
 
-        body.projects-specimen::before {
-            display: none;
-        }
-
-        body.projects-specimen a {
-            cursor: pointer !important;
-        }
+        ::selection { background: #ff4f00; color: #f0eee9; }
 
         .specimen-sheet {
             min-height: 100vh;
@@ -53,21 +42,13 @@
             background-size: 4.8vw 4.8vw, 4.8vw 4.8vw, 8px 8px, auto;
         }
 
-        .specimen-sheet::before,
-        .specimen-sheet::after {
+        .specimen-sheet::before {
             content: "";
             position: absolute;
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        .specimen-sheet::before {
             inset: 18px;
+            z-index: 1;
             border: 1px solid rgba(0, 71, 255, 0.22);
-        }
-
-        .specimen-sheet::after {
-            display: none;
+            pointer-events: none;
         }
 
         .pixel-field {
@@ -77,10 +58,10 @@
             width: 100%;
             height: 100%;
             opacity: 0.62;
+            image-rendering: pixelated;
             pointer-events: none;
             mix-blend-mode: multiply;
             mask-image: radial-gradient(ellipse at 50% 48%, transparent 0 13%, rgba(0, 0, 0, 0.58) 24%, #000 42%);
-            -webkit-mask-image: radial-gradient(ellipse at 50% 48%, transparent 0 13%, rgba(0, 0, 0, 0.58) 24%, #000 42%);
         }
 
         .site-nav {
@@ -96,17 +77,13 @@
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.04em;
-            text-transform: lowercase;
         }
 
         .site-nav a {
             color: var(--blue);
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            font-size: inherit;
+            font-weight: 800;
             line-height: 1;
-            text-transform: lowercase;
+            text-decoration: none;
         }
 
         .site-nav a:hover,
@@ -168,20 +145,14 @@
             height: 100%;
             pointer-events: none;
             mask-image: radial-gradient(ellipse at 50% 50%, transparent 0 23%, rgba(0, 0, 0, 0.18) 32%, #000 52%);
-            -webkit-mask-image: radial-gradient(ellipse at 50% 50%, transparent 0 23%, rgba(0, 0, 0, 0.18) 32%, #000 52%);
         }
 
-        .diagram-lines path,
-        .diagram-lines circle {
+        .diagram-lines path {
             fill: none;
             stroke: var(--blue);
             stroke-width: 1.2;
             vector-effect: non-scaling-stroke;
             transition: opacity 180ms ease, stroke 180ms ease, stroke-width 180ms ease;
-        }
-
-        .diagram-lines .parametric {
-            opacity: 0.25;
         }
 
         .diagram-lines .primary-curve {
@@ -259,7 +230,6 @@
                 linear-gradient(rgba(6, 69, 158, 0.12) 1px, transparent 1px);
             background-blend-mode: multiply;
             mask-image: radial-gradient(ellipse at center, #000 0 54%, rgba(0, 0, 0, 0.4) 68%, transparent 82%);
-            -webkit-mask-image: radial-gradient(ellipse at center, #000 0 54%, rgba(0, 0, 0, 0.4) 68%, transparent 82%);
         }
 
         .video-raster::before {
@@ -288,15 +258,12 @@
             opacity: 0;
             transition:
                 opacity 180ms ease,
-                transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-                filter 220ms ease;
-            filter: blur(1.5px) contrast(0.9);
+                transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
         .figure-field.has-hover .active-sheet {
             opacity: 0.98;
             transform: translate(-50%, -50%) rotate(var(--sheet-tilt, -2deg)) scale(1);
-            filter: blur(0) contrast(1);
         }
 
         .active-sheet::before {
@@ -304,16 +271,16 @@
             position: absolute;
             inset: 0;
             background:
-                var(--artifact-tint, linear-gradient(90deg, rgba(255, 253, 245, 0.04), rgba(0, 216, 255, 0.18))),
-                var(--artifact-image, linear-gradient(135deg, rgba(6, 74, 160, 0.24), rgba(237, 63, 43, 0.18))),
-                var(--artifact-mask, linear-gradient(transparent, transparent)),
+                linear-gradient(var(--artifact-tint-angle, 90deg), rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.08)),
+                var(--artifact-image),
+                var(--artifact-mask),
                 repeating-linear-gradient(90deg, rgba(6, 74, 160, 0.22) 0 1px, transparent 1px 12px),
                 repeating-linear-gradient(0deg, rgba(22, 16, 13, 0.18) 0 1px, transparent 1px 9px);
             background-position: center, var(--artifact-position, center), center, center, center;
-            background-size: cover, var(--artifact-media-size, cover), var(--artifact-mask-size, cover), auto, auto;
-            background-repeat: no-repeat, var(--artifact-repeat, no-repeat), no-repeat, repeat, repeat;
-            filter: grayscale(var(--artifact-gray, 1)) sepia(var(--artifact-sepia, 1)) saturate(var(--artifact-saturation, 6)) hue-rotate(var(--artifact-hue, 170deg)) contrast(var(--artifact-contrast, 1.52));
-            opacity: var(--artifact-opacity, 0.92);
+            background-size: cover, var(--artifact-media-size, cover), cover, auto, auto;
+            background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+            filter: contrast(1.1);
+            opacity: 0.98;
             pointer-events: none;
             z-index: 0;
         }
@@ -326,7 +293,7 @@
                 linear-gradient(90deg, transparent 0 39%, rgba(255, 50, 31, 0.42) 39% 40%, transparent 40%),
                 repeating-linear-gradient(0deg, transparent 0 11px, rgba(22, 16, 13, 0.11) 11px 12px);
             mix-blend-mode: multiply;
-            opacity: var(--artifact-overlay-opacity, 0.32);
+            opacity: 0.13;
             pointer-events: none;
             z-index: 0;
         }
@@ -361,10 +328,6 @@
             line-height: 0.82;
         }
 
-        .sheet-title {
-            display: none;
-        }
-
         .sheet-meta {
             position: absolute;
             z-index: 1;
@@ -384,25 +347,12 @@
             text-transform: uppercase;
         }
 
-        .sheet-rule {
-            display: none;
-        }
-
         .figure-field[data-active="vault"] {
             --preview-left: 49vw;
             --preview-top: 52vh;
             --sheet-tilt: -2.6deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 0.98;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.12;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.14;
-            --artifact-tint: linear-gradient(90deg, rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.08));
-            --artifact-image: url("assets/images/projects/preview-vault.png");
+            --artifact-image: url("assets/images/projects/preview-vault.webp");
             --artifact-media-size: 148% auto;
-            --artifact-position: center;
             --artifact-mask:
                 linear-gradient(90deg, transparent 0 58%, rgba(255, 50, 31, 0.24) 58% 58.8%, transparent 58.8%),
                 linear-gradient(135deg, rgba(255, 253, 245, 0.05), rgba(0, 216, 255, 0.11));
@@ -412,17 +362,8 @@
             --preview-left: 45vw;
             --preview-top: 53vh;
             --sheet-tilt: 2.6deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 0.98;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.12;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.13;
-            --artifact-tint: linear-gradient(90deg, rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.08));
-            --artifact-image: url("assets/images/projects/preview-library.png");
+            --artifact-image: url("assets/images/projects/preview-library.webp");
             --artifact-media-size: 112% auto;
-            --artifact-position: center;
             --artifact-mask:
                 linear-gradient(90deg, transparent 0 45%, rgba(255, 50, 31, 0.34) 45% 46.2%, transparent 46.2%),
                 linear-gradient(135deg, rgba(255, 253, 245, 0.06), rgba(0, 216, 255, 0.16));
@@ -432,16 +373,8 @@
             --preview-left: 50vw;
             --preview-top: 50vh;
             --sheet-tilt: -0.8deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 0.9;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.08;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.12;
-            --artifact-tint: linear-gradient(135deg, rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.08));
-            --artifact-image: url("assets/images/projects/preview-cinema.jpg");
-            --artifact-media-size: cover;
+            --artifact-tint-angle: 135deg;
+            --artifact-image: url("assets/images/projects/preview-cinema.webp");
             --artifact-position: center 52%;
             --artifact-mask:
                 linear-gradient(90deg, transparent 0 57%, rgba(255, 50, 31, 0.28) 57% 58%, transparent 58%),
@@ -452,15 +385,7 @@
             --preview-left: 50vw;
             --preview-top: 51vh;
             --sheet-tilt: -1.4deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 1;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.1;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.14;
-            --artifact-tint: linear-gradient(90deg, rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.08));
-            --artifact-image: url("assets/images/projects/preview-mind.png");
+            --artifact-image: url("assets/images/projects/preview-mind.webp");
             --artifact-media-size: 112% auto;
             --artifact-position: center 43%;
             --artifact-mask:
@@ -472,17 +397,9 @@
             --preview-left: 50vw;
             --preview-top: 50vh;
             --sheet-tilt: 2deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 1;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.1;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.12;
-            --artifact-tint: linear-gradient(135deg, rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.09));
-            --artifact-image: url("assets/images/projects/preview-swag.png");
+            --artifact-tint-angle: 135deg;
+            --artifact-image: url("assets/images/projects/preview-swag.webp");
             --artifact-media-size: 108% auto;
-            --artifact-position: center;
             --artifact-mask:
                 linear-gradient(90deg, transparent 0 63%, rgba(255, 50, 31, 0.32) 63% 64%, transparent 64%),
                 linear-gradient(135deg, rgba(0, 216, 255, 0.16), rgba(255, 253, 245, 0.08));
@@ -492,15 +409,8 @@
             --preview-left: 50vw;
             --preview-top: 43vh;
             --sheet-tilt: -2.2deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 1.04;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.12;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.12;
-            --artifact-tint: linear-gradient(135deg, rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.1));
-            --artifact-image: url("assets/images/projects/preview-half.png");
+            --artifact-tint-angle: 135deg;
+            --artifact-image: url("assets/images/projects/preview-half.webp");
             --artifact-media-size: 114% auto;
             --artifact-position: center 44%;
             --artifact-mask:
@@ -512,17 +422,8 @@
             --preview-left: 49vw;
             --preview-top: 49vh;
             --sheet-tilt: 1.4deg;
-            --artifact-gray: 0;
-            --artifact-sepia: 0;
-            --artifact-saturation: 1.04;
-            --artifact-hue: 0deg;
-            --artifact-contrast: 1.08;
-            --artifact-opacity: 0.98;
-            --artifact-overlay-opacity: 0.12;
-            --artifact-tint: linear-gradient(135deg, rgba(255, 253, 245, 0.01), rgba(0, 216, 255, 0.1));
-            --artifact-image: url("assets/images/projects/preview-fly-gambit.png");
-            --artifact-media-size: cover;
-            --artifact-position: center;
+            --artifact-tint-angle: 135deg;
+            --artifact-image: url("assets/images/projects/preview-fly-gambit.webp");
             --artifact-mask:
                 linear-gradient(90deg, transparent 0 42%, rgba(255, 50, 31, 0.3) 42% 43%, transparent 43%),
                 linear-gradient(135deg, rgba(0, 216, 255, 0.12), rgba(255, 253, 245, 0.05));
@@ -535,9 +436,10 @@
             width: max-content;
             max-width: calc(100vw - 56px);
             color: var(--blue);
+            font-weight: 800;
             text-decoration: none;
             isolation: isolate;
-            transition: opacity 170ms ease, filter 170ms ease;
+            transition: opacity 170ms ease;
         }
 
         .project-node.vault {
@@ -625,13 +527,10 @@
         .figure-field.has-hover .project-node:not(.is-active) {
             z-index: 3;
             opacity: 0.1;
-            filter: blur(0.4px) contrast(0.7);
         }
 
         .figure-field.has-hover .project-node.is-active {
             z-index: 16;
-            opacity: 1;
-            filter: none;
         }
 
         .project-node:hover .node-label,
@@ -706,8 +605,8 @@
         }
 
         @media (max-width: 900px) {
-            body.projects-specimen {
-                overflow: auto;
+            body {
+                overflow: visible;
             }
 
             .specimen-sheet {
@@ -715,13 +614,10 @@
             }
 
             .site-nav {
-                display: flex;
                 height: 44px;
-                width: 100%;
-                padding: 0 10px;
-                gap: clamp(8px, 4vw, 18px);
-                font-size: 7px;
-                justify-content: flex-start;
+                padding: 0 24px;
+                gap: 8px;
+                letter-spacing: 0;
             }
 
             .figure-field {
@@ -780,23 +676,8 @@
                 box-shadow: 10px 13px 0 rgba(22, 16, 13, 0.12);
             }
 
-            .sheet-row {
-                display: none;
-            }
-
-            .sheet-index {
-                font-size: 1rem;
-            }
-
-            .sheet-title {
-                font-size: 2.6rem;
-            }
-
+            .sheet-row,
             .sheet-meta {
-                display: none;
-            }
-
-            .sheet-rule {
                 display: none;
             }
 
@@ -824,7 +705,7 @@
             }
 
             .project-node.mind {
-                left: 19vw;
+                left: 7vw;
                 right: auto;
                 bottom: auto;
                 top: 57vh;
@@ -883,7 +764,7 @@
         }
     </style>
 </head>
-<body class="projects-specimen">
+<body>
     <main class="specimen-sheet">
         <canvas class="pixel-field" id="pixelField" aria-hidden="true"></canvas>
 
@@ -902,23 +783,21 @@
                 <div class="video-raster"></div>
             </div>
 
-            <img class="fold-fragment fragment-a" src="assets/images/projects/folded-mask.png" alt="">
-            <img class="fold-fragment fragment-b" src="assets/images/projects/folded-mask.png" alt="">
-            <img class="subject" src="assets/images/projects/dark-figure.png" alt="">
+            <img class="fold-fragment fragment-a" src="assets/images/projects/folded-mask.webp" alt="">
+            <img class="fold-fragment fragment-b" src="assets/images/projects/folded-mask.webp" alt="">
+            <img class="subject" src="assets/images/projects/dark-figure.webp" alt="">
 
             <svg class="diagram-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <path class="primary-curve" id="primaryCurve"></path>
-                <path class="parametric soft-curve" id="secondaryCurve"></path>
-                <path class="parametric soft-curve" id="tertiaryCurve"></path>
+                <path class="soft-curve" id="secondaryCurve"></path>
+                <path class="soft-curve" id="tertiaryCurve"></path>
             </svg>
 
             <div class="active-sheet" id="activeSheet" aria-hidden="true">
                 <div class="sheet-row">
                     <span class="sheet-index" id="sheetIndex">01</span>
-                    <span class="sheet-title" id="sheetTitle">The Vault</span>
                 </div>
                 <span class="sheet-meta" id="sheetMeta">private archive / vault.drebaglioni.com</span>
-                <span class="sheet-rule"></span>
             </div>
 
             <a class="project-node vault" data-project="vault" href="https://vault.drebaglioni.com" target="_blank" rel="noopener noreferrer">
@@ -952,161 +831,137 @@
             </a>
 
             <a class="project-node gambit" data-project="gambit" href="fly-gambit.html">
-                <span class="node-label">neural policy / experiment 01</span><br>
+                <span class="node-label">fly-gambit.html</span><br>
                 <span class="node-title">Fly’s Gambit</span>
             </a>
         </section>
     </main>
 
     <script>
-        const nodes = Array.from(document.querySelectorAll(".project-node"));
+        const nodes = [...document.querySelectorAll(".project-node")];
         const figureField = document.querySelector(".figure-field");
         const canvas = document.getElementById("pixelField");
         const ctx = canvas.getContext("2d");
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const primaryCurve = document.getElementById("primaryCurve");
-        const secondaryCurve = document.getElementById("secondaryCurve");
-        const tertiaryCurve = document.getElementById("tertiaryCurve");
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        const curves = ["primaryCurve", "secondaryCurve", "tertiaryCurve"].map((id) => document.getElementById(id));
         const sheetIndex = document.getElementById("sheetIndex");
-        const sheetTitle = document.getElementById("sheetTitle");
         const sheetMeta = document.getElementById("sheetMeta");
 
-        const projectState = {
-            vault: { x: 0.18, y: 0.18, phase: 0, index: "01", title: "The Vault", meta: "private archive / vault.drebaglioni.com" },
-            library: { x: 0.82, y: 0.2, phase: Math.PI * 0.62, index: "02", title: "Library", meta: "reading index / other.html" },
-            cinema: { x: 0.8, y: 0.43, phase: Math.PI * 0.9, index: "03", title: "Cinema", meta: "video library / cinema.html" },
-            mind: { x: 0.82, y: 0.78, phase: Math.PI * 1.58, index: "04", title: "My Actual Mind", meta: "private search / mind.drebaglioni.com" },
-            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, index: "05", title: "Swag", meta: "object study / swag.html" },
-            half: { x: 0.5, y: 0.74, phase: Math.PI * 1.86, index: "06", title: "SF Half", meta: "course atlas / sf-half-course-atlas" },
-            gambit: { x: 0.18, y: 0.47, phase: Math.PI * 0.34, index: "07", title: "Fly’s Gambit", meta: "trained board policy / fly-gambit.html" }
+        const projects = {
+            vault: { x: 0.18, y: 0.18, phase: 0, index: "01", meta: "private archive" },
+            library: { x: 0.82, y: 0.2, phase: Math.PI * 0.62, index: "02", meta: "books and articles" },
+            cinema: { x: 0.8, y: 0.43, phase: Math.PI * 0.9, index: "03", meta: "films" },
+            mind: { x: 0.82, y: 0.78, phase: Math.PI * 1.58, index: "04", meta: "private search" },
+            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, index: "05", meta: "clothes" },
+            half: { x: 0.5, y: 0.74, phase: Math.PI * 1.86, index: "06", meta: "half marathon map" },
+            gambit: { x: 0.18, y: 0.47, phase: Math.PI * 0.34, index: "07", meta: "a simulated fly on a chessboard" }
         };
 
-        const pixelState = {
-            active: "vault",
-            width: 0,
-            height: 0,
-            dpr: 1,
-            frame: 0,
-            pulse: 0,
-            hovering: false,
-            points: []
-        };
+        // Every dot lands on a whole pixel, so 30 frames a second at 1x looks the same as more.
+        const FRAME_MS = 1000 / 30;
+        let active = "vault";
+        let hovering = false;
+        let pulse = 0;
+        let time = 0;
+        let last = 0;
+        let points = [];
 
         function resizeCanvas() {
-            pixelState.dpr = Math.min(window.devicePixelRatio || 1, 2);
-            pixelState.width = window.innerWidth;
-            pixelState.height = window.innerHeight;
-            canvas.width = Math.floor(pixelState.width * pixelState.dpr);
-            canvas.height = Math.floor(pixelState.height * pixelState.dpr);
-            canvas.style.width = `${pixelState.width}px`;
-            canvas.style.height = `${pixelState.height}px`;
-            ctx.setTransform(pixelState.dpr, 0, 0, pixelState.dpr, 0, 0);
-            buildPoints();
-        }
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            canvas.style.width = `${innerWidth}px`;
+            canvas.style.height = `${innerHeight}px`;
 
-        function buildPoints() {
-            const count = Math.floor(Math.min(3400, Math.max(1100, pixelState.width * pixelState.height / 720)));
-            pixelState.points = [];
-
-            for (let i = 0; i < count; i += 1) {
-                const t = i / count;
-                const theta = t * Math.PI * 2;
+            const count = Math.floor(Math.min(3400, Math.max(1100, innerWidth * innerHeight / 720)));
+            points = Array.from({ length: count }, (_, i) => {
+                const theta = (i / count) * Math.PI * 2;
                 const band = (i % 5) - 2;
-                const lissajousX = Math.sin(3 * theta + Math.PI / 5) * 0.31;
-                const lissajousY = Math.sin(2 * theta) * 0.22;
-                pixelState.points.push({
-                    x: 0.5 + lissajousX + band * 0.012,
-                    y: 0.5 + lissajousY - band * 0.009,
-                    s: 1 + (i % 3),
-                    p: theta,
-                    v: 0.45 + (i % 13) * 0.045
-                });
-            }
-        }
-
-        function buildParametricPath(cx, cy, rx, ry, phase = 0, loops = 1, steps = 180) {
-            let path = "";
-            for (let i = 0; i <= steps; i += 1) {
-                const t = (i / steps) * Math.PI * 2 * loops;
-                const x = cx + Math.sin(3 * t + phase) * rx;
-                const y = cy + Math.sin(2 * t) * ry;
-                path += `${i === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)} `;
-            }
-            return path.trim();
-        }
-
-        function drawDiagramPaths(projectKey = pixelState.active) {
-            const project = projectState[projectKey] || projectState.vault;
-            const dx = (project.x - 0.5) * 16;
-            const dy = (project.y - 0.5) * 12;
-            primaryCurve.setAttribute("d", buildParametricPath(50 + dx, 50 + dy, 37, 22, project.phase + Math.PI / 5, 1.08, 280));
-            secondaryCurve.setAttribute("d", buildParametricPath(50 + dx * 0.42, 50 + dy * 0.42, 31, 17, project.phase + Math.PI * 0.62, 1.08, 280));
-            tertiaryCurve.setAttribute("d", buildParametricPath(50 - dx * 0.3, 50 - dy * 0.3, 43, 27, project.phase + Math.PI * 1.14, 1.08, 280));
+                return {
+                    x: 0.5 + Math.sin(3 * theta + Math.PI / 5) * 0.31 + band * 0.012,
+                    y: 0.5 + Math.sin(2 * theta) * 0.22 - band * 0.009,
+                    size: 1 + (i % 3),
+                    theta,
+                    speed: 0.45 + (i % 13) * 0.045
+                };
+            });
+            drawPixels();
         }
 
         function drawPixels() {
-            ctx.clearRect(0, 0, pixelState.width, pixelState.height);
+            const { width, height } = canvas;
+            const target = projects[active];
+            const lively = hovering && !reducedMotion.matches;
+            const pull = 0.06 + (lively ? 0.22 : 0) + pulse * 0.18;
+            const jitter = 0.82 + (lively ? 1.4 : 0) + pulse * 1.6;
 
-            const target = projectState[pixelState.active] || projectState.vault;
-            const time = reducedMotion.matches ? 0 : pixelState.frame * 0.02;
-            const pulse = reducedMotion.matches ? 0 : pixelState.pulse;
-            const hoverBoost = pixelState.hovering && !reducedMotion.matches ? 1 : 0;
-            const pull = 0.06 + hoverBoost * 0.22 + pulse * 0.18;
-            const jitter = 0.82 + hoverBoost * 1.4 + pulse * 1.6;
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "#06459e";
+            points.forEach((point, i) => {
+                const wave = Math.sin(point.theta * 3 + target.phase + time * point.speed);
+                const drift = Math.cos(point.theta * 2 + target.phase + time * 0.7);
+                const snap = lively && i % 3 === 0 ? 3 : i % 7 === 0 ? 8 : 4;
+                const x = Math.round((point.x + (target.x - point.x) * pull + wave * 0.014 * jitter) * width / snap) * snap;
+                const y = Math.round((point.y + (target.y - point.y) * pull + drift * 0.016 * jitter) * height / snap) * snap;
 
-            pixelState.points.forEach((point, index) => {
-                const phaseWave = Math.sin(point.p * 3 + target.phase + time * point.v);
-                const pullX = (target.x - point.x) * pull;
-                const pullY = (target.y - point.y) * pull;
-                const jitterX = phaseWave * 0.014 * jitter;
-                const jitterY = Math.cos(point.p * 2 + target.phase + time * 0.7) * 0.016 * jitter;
-                const x = (point.x + pullX + jitterX) * pixelState.width;
-                const y = (point.y + pullY + jitterY) * pixelState.height;
-                const snap = hoverBoost && index % 3 === 0 ? 3 : index % 7 === 0 ? 8 : 4;
-                const px = Math.round(x / snap) * snap;
-                const py = Math.round(y / snap) * snap;
-                ctx.fillStyle = index % 29 === 0 && hoverBoost
-                    ? "#ff3d33"
-                    : index % 37 === 0 && hoverBoost
-                        ? "#13b9d6"
-                        : "#06459e";
-
-                if (hoverBoost && index % 11 === 0) {
-                    ctx.fillRect(px, py, point.s * (8 + pulse * 10), Math.max(1, point.s + 1));
-                } else if (hoverBoost && index % 17 === 0) {
-                    ctx.fillRect(px - 9, py, point.s * 12, Math.max(1, point.s - 1));
-                } else {
-                    ctx.fillRect(px, py, point.s, point.s);
+                if (!lively) {
+                    ctx.fillRect(x, y, point.size, point.size);
+                    return;
                 }
-            });
 
-            pixelState.pulse *= 0.9;
-            pixelState.frame += 1;
-            window.requestAnimationFrame(drawPixels);
+                const accent = i % 29 === 0 ? "#ff3d33" : i % 37 === 0 ? "#13b9d6" : null;
+                if (accent) ctx.fillStyle = accent;
+                if (i % 11 === 0) ctx.fillRect(x, y, point.size * (8 + pulse * 10), point.size + 1);
+                else if (i % 17 === 0) ctx.fillRect(x - 9, y, point.size * 12, Math.max(1, point.size - 1));
+                else ctx.fillRect(x, y, point.size, point.size);
+                if (accent) ctx.fillStyle = "#06459e";
+            });
         }
 
-        function setActive(projectKey) {
-            const project = projectState[projectKey];
-            if (!project) {
-                return;
-            }
+        function animate(now) {
+            if (reducedMotion.matches) return;
+            requestAnimationFrame(animate);
+            const elapsed = now - last;
+            if (elapsed < FRAME_MS - 2) return;
+            last = now;
+            const ticks = Math.min(elapsed / (1000 / 60), 6);
+            time += 0.02 * ticks;
+            pulse *= 0.9 ** ticks;
+            drawPixels();
+        }
 
-            pixelState.active = projectKey;
-            pixelState.pulse = reducedMotion.matches ? 0 : 1;
-            pixelState.hovering = true;
-            figureField.dataset.active = projectKey;
+        function curvePath(cx, cy, rx, ry, phase) {
+            let path = "";
+            for (let i = 0; i <= 280; i += 1) {
+                const t = (i / 280) * Math.PI * 2 * 1.08;
+                path += `${i ? "L" : "M"}${(cx + Math.sin(3 * t + phase) * rx).toFixed(2)} ${(cy + Math.sin(2 * t) * ry).toFixed(2)}`;
+            }
+            return path;
+        }
+
+        function drawCurves() {
+            const { x, y, phase } = projects[active];
+            const dx = (x - 0.5) * 16;
+            const dy = (y - 0.5) * 12;
+            curves[0].setAttribute("d", curvePath(50 + dx, 50 + dy, 37, 22, phase + Math.PI / 5));
+            curves[1].setAttribute("d", curvePath(50 + dx * 0.42, 50 + dy * 0.42, 31, 17, phase + Math.PI * 0.62));
+            curves[2].setAttribute("d", curvePath(50 - dx * 0.3, 50 - dy * 0.3, 43, 27, phase + Math.PI * 1.14));
+        }
+
+        function setActive(key) {
+            active = key;
+            pulse = reducedMotion.matches ? 0 : 1;
+            hovering = true;
+            figureField.dataset.active = key;
             figureField.classList.add("has-hover");
-            sheetIndex.textContent = project.index;
-            sheetTitle.textContent = project.title;
-            sheetMeta.textContent = project.meta;
-            drawDiagramPaths(projectKey);
-            nodes.forEach((node) => {
-                node.classList.toggle("is-active", node.dataset.project === projectKey);
-            });
+            sheetIndex.textContent = projects[key].index;
+            sheetMeta.textContent = projects[key].meta;
+            nodes.forEach((node) => node.classList.toggle("is-active", node.dataset.project === key));
+            drawCurves();
+            if (reducedMotion.matches) drawPixels();
         }
 
         function clearActive() {
-            pixelState.hovering = false;
+            hovering = false;
             figureField.classList.remove("has-hover");
             nodes.forEach((node) => node.classList.remove("is-active"));
         }
@@ -1115,19 +970,23 @@
             node.addEventListener("mouseenter", () => setActive(node.dataset.project));
             node.addEventListener("focus", () => setActive(node.dataset.project));
             node.addEventListener("mouseleave", clearActive);
-            node.addEventListener("blur", () => {
-                window.setTimeout(() => {
-                    if (!document.activeElement || !document.activeElement.classList.contains("project-node")) {
-                        clearActive();
-                    }
-                }, 0);
-            });
+            node.addEventListener("blur", clearActive);
         });
 
-        window.addEventListener("resize", resizeCanvas, { passive: true });
-        drawDiagramPaths();
+        addEventListener("resize", resizeCanvas, { passive: true });
+        reducedMotion.addEventListener("change", () => requestAnimationFrame(animate));
+        drawCurves();
         resizeCanvas();
-        drawPixels();
+        requestAnimationFrame(animate);
+
+        // Fetch the hover previews once the page is up, so the first hover is instant.
+        if (matchMedia("(hover: hover)").matches) {
+            addEventListener("load", () => setTimeout(() => {
+                ["library", "cinema", "mind", "swag", "half", "fly-gambit"].forEach((name) => {
+                    new Image().src = `assets/images/projects/preview-${name}.webp`;
+                });
+            }, 300));
+        }
     </script>
 </body>
 </html>

@@ -11,7 +11,7 @@ class FlyGambitTests(unittest.TestCase):
         cls.page = (cls.repository / "fly-gambit.html").read_text(encoding="utf-8")
         cls.projects = (cls.repository / "projects.html").read_text(encoding="utf-8")
         cls.preview = cls.repository.joinpath(
-            "assets", "images", "projects", "preview-fly-gambit.png"
+            "assets", "images", "projects", "preview-fly-gambit.webp"
         ).read_bytes()
         cls.policy = json.loads(
             (cls.repository / "data" / "fly-gambit-policy.json").read_text(
@@ -105,16 +105,16 @@ class FlyGambitTests(unittest.TestCase):
 
     def test_project_index_links_to_local_experiment(self):
         self.assertIn('data-project="gambit" href="fly-gambit.html"', self.projects)
-        self.assertIn('url("assets/images/projects/preview-fly-gambit.png")', self.projects)
+        self.assertIn('url("assets/images/projects/preview-fly-gambit.webp")', self.projects)
         self.assertTrue(
             self.repository.joinpath(
-                "assets", "images", "projects", "preview-fly-gambit.png"
+                "assets", "images", "projects", "preview-fly-gambit.webp"
             ).is_file()
         )
 
-    def test_project_preview_is_a_full_size_png_screenshot(self):
-        self.assertEqual(self.preview[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(struct.unpack(">II", self.preview[16:24]), (1200, 800))
+    def test_project_preview_is_a_full_size_webp_screenshot(self):
+        self.assertEqual(self.preview[:4] + self.preview[8:16], b"RIFFWEBPVP8 ")
+        self.assertEqual(struct.unpack("<HH", self.preview[26:30]), (1200, 800))
 
     def test_fly_uses_anatomical_specimen_details(self):
         self.assertIn('class="fly-legs"', self.page)

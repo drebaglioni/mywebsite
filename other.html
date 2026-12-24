@@ -5,9 +5,717 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library Index</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=library-pink-plates-20261210-1">
+    <link rel="preload" href="data/library.json" as="fetch" crossorigin>
+    <script src="scripts/library-foil.js" defer></script>
+    <script src="scripts/library.js" defer></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        ::selection { background: #FF4F00; color: #F0EEE9; }
+
+        html { scrollbar-width: none; }
+
+        body {
+            --bg-00: #e4eef5;
+            --bg-10: rgba(253, 254, 252, 0.8);
+            --rule: rgba(18, 24, 28, 0.16);
+            --rule-strong: rgba(18, 24, 28, 0.38);
+            --text-strong: #101419;
+            --text-muted: #33404a;
+            --ui-accent: #f05a2a;
+            --silver-shadow: rgba(6, 12, 18, 0.2);
+            --accent-orange: #ff4f00;
+            --card-base: #f0f0f0;
+            --card-base-deep: color-mix(in oklab, var(--card-base) 86%, #c7b9a2 14%);
+            --card-ink: #1a1713;
+            --card-ink-muted: #5f5448;
+            --dur-fast: 160ms;
+            background: #afbec8;
+            color: var(--text-strong);
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
+
+        .library-layout {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 300px 1fr 340px;
+            background: #afbec8;
+            position: relative;
+            z-index: 1;
+        }
+
+        .foil-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            background: #afbec8;
+        }
+
+        .library-sidebar {
+            grid-column: 1;
+            border-right: 1px solid rgba(255, 255, 255, 0.78);
+            padding: 2.1rem 1.45rem 1.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(12px) saturate(1.02);
+            box-shadow:
+                inset -1px 0 0 rgba(255, 255, 255, 0.94),
+                18px 0 48px var(--silver-shadow);
+            position: sticky;
+            z-index: 1;
+            top: 0;
+            align-self: start;
+            height: 100vh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            animation: library-panel-rise 500ms cubic-bezier(0.18, 0.88, 0.3, 1) both;
+        }
+
+        .library-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            align-items: center;
+        }
+
+        .library-nav a {
+            color: var(--text-strong);
+            border: 1px solid rgba(20, 28, 34, 0.2);
+            background: rgba(255, 255, 255, 0.9);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 1.85rem;
+            font-weight: 780;
+            font-size: 0.66rem;
+            letter-spacing: 0.08em;
+            padding: 0.44rem 0.62rem;
+            text-transform: uppercase;
+            text-decoration: none;
+            line-height: 1;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.86),
+                0 10px 26px rgba(16, 26, 32, 0.08);
+            transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
+        }
+
+        .library-nav a:hover,
+        .library-nav a:focus-visible {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: var(--rule-strong);
+            color: var(--text-strong);
+            transform: translateY(-1px);
+        }
+
+        .library-nav a:focus-visible {
+            outline: 2px solid var(--ui-accent);
+            outline-offset: 2px;
+        }
+
+        .library-nav a[aria-current="page"] {
+            background: var(--text-strong);
+            border-color: var(--text-strong);
+            color: #ffffff;
+            pointer-events: none;
+        }
+
+        .library-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.74);
+            padding: 0.72rem 0 1.18rem;
+            position: relative;
+        }
+
+        .library-header h1 {
+            font-size: clamp(2.9rem, 6.4vw, 3.8rem);
+            font-stretch: condensed;
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            line-height: 0.88;
+            color: #ff1f8e;
+            background: var(--text-strong);
+            border: 1px solid var(--text-strong);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 12px 28px rgba(10, 14, 18, 0.22);
+            display: inline-block;
+            padding: 0.14em 0.2em 0.18em;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .filter-title {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            border-bottom: 1px solid rgba(20, 28, 34, 0.12);
+            padding-bottom: 0.22rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        summary.filter-title {
+            justify-content: flex-start;
+            gap: 0.4em;
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        summary.filter-title::-webkit-details-marker {
+            display: none;
+        }
+
+        summary.filter-title::after {
+            content: "+";
+            color: var(--ui-accent);
+            font-weight: 700;
+        }
+
+        [open] > summary.filter-title::after {
+            content: "-";
+        }
+
+        details > .filter-list {
+            margin-top: 0.5rem;
+        }
+
+        .filter-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .filter-item {
+            border: 0;
+            background: transparent;
+            font-family: inherit;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.08rem 0;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color var(--dur-fast) ease;
+        }
+
+        .filter-item:hover {
+            color: var(--text-strong);
+        }
+
+        .filter-box {
+            width: 10px;
+            height: 10px;
+            border: 1px solid var(--rule-strong);
+            background: rgba(255, 255, 255, 0.52);
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .filter-item.active {
+            font-weight: 700;
+            color: var(--text-strong);
+        }
+
+        .filter-item.active .filter-box {
+            background: var(--ui-accent);
+            border-color: var(--ui-accent);
+        }
+
+        .search-input,
+        .sort-select {
+            font-family: inherit;
+            border: 1px solid rgba(20, 28, 34, 0.14);
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text-strong);
+            font-size: 0.82rem;
+            padding: 0.54rem 0.58rem;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.96),
+                inset 0 -1px 0 rgba(20, 28, 34, 0.04),
+                0 14px 30px rgba(20, 30, 36, 0.07);
+        }
+
+        .search-input:focus,
+        .sort-select:focus {
+            outline: 2px solid var(--ui-accent);
+            outline-offset: 2px;
+        }
+
+        .library-main {
+            grid-column: 2;
+            padding: 2.5rem 3rem;
+            background: rgba(255, 255, 255, 0.07);
+            display: flex;
+            flex-direction: column;
+            gap: 1.4rem;
+            position: relative;
+            z-index: 1;
+            animation: library-panel-rise 560ms cubic-bezier(0.18, 0.88, 0.3, 1) both;
+            animation-delay: 60ms;
+        }
+
+        .library-main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(20, 28, 34, 0.14);
+            padding: 0 0 0.78rem;
+        }
+
+        .library-main-header h2 {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.42em;
+            letter-spacing: -0.035em;
+            font-size: clamp(2rem, 3.4vw, 3.18rem);
+            font-stretch: condensed;
+            font-weight: 800;
+            line-height: 0.88;
+            color: #ff1f8e;
+            background: var(--text-strong);
+            border: 1px solid var(--text-strong);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 12px 28px rgba(10, 14, 18, 0.22);
+            padding: 0.14em 0.24em 0.18em;
+        }
+
+        .library-main-header > span {
+            font-size: 0.76rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #ffffff;
+            background: var(--text-strong);
+            border: 1px solid var(--text-strong);
+            padding: 0.44rem 0.62rem;
+            line-height: 1;
+            font-weight: 700;
+            box-shadow: 0 10px 26px rgba(16, 26, 32, 0.12);
+        }
+
+        .cover-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.2rem;
+            align-content: start;
+            align-items: stretch;
+            padding: 0.05rem 0 0.14rem;
+            contain: layout paint;
+        }
+
+        .cover-item {
+            border: 0;
+            font: inherit;
+            line-height: 1;
+            cursor: pointer;
+            position: relative;
+            text-align: left;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 306px;
+            padding: 0.6rem 0.56rem;
+            background: var(--card-base);
+            transition: background var(--dur-fast) ease;
+            content-visibility: auto;
+            contain-intrinsic-size: 306px 232px;
+        }
+
+        .cover-item:hover,
+        .cover-item:focus-within {
+            z-index: 10;
+            background: var(--accent-orange);
+        }
+
+        .cover-card {
+            width: min(232px, 92%);
+            display: grid;
+            grid-template-rows: auto 1.22rem;
+            filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.15));
+            transition: transform var(--dur-fast) cubic-bezier(0.16, 1, 0.3, 1), filter var(--dur-fast) ease;
+        }
+
+        .cover-item:hover .cover-card,
+        .cover-item:focus-visible .cover-card,
+        .cover-item:focus-within .cover-card {
+            transform: translateY(-4px) scale(1.01);
+            filter: drop-shadow(0 12px 15px rgba(0, 0, 0, 0.2));
+        }
+
+        .cover-item.selected {
+            background: var(--accent-orange);
+        }
+
+        .cover-item.selected .cover-card {
+            transform: translateY(-4px) scale(1.01);
+            filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.22));
+        }
+
+        .cover-surface {
+            display: block;
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2 / 3;
+            background: var(--card-base);
+            overflow: hidden;
+        }
+
+        .cover-meta {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 1.22rem;
+            padding: 0.12rem 0.34rem 0.18rem;
+        }
+
+        .cover-image {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 42%;
+            display: block;
+        }
+
+        .cover-fallback {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 0.35rem;
+            padding: 0.68rem 0.56rem;
+            background: linear-gradient(160deg, var(--card-base) 0%, var(--card-base-deep) 100%);
+        }
+
+        .cover-fallback::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 5px;
+            background: var(--accent-orange);
+        }
+
+        .cover-fallback strong {
+            font-size: 0.78rem;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.01em;
+            text-transform: uppercase;
+            color: var(--card-ink);
+        }
+
+        .cover-fallback small {
+            font-size: 0.55rem;
+            letter-spacing: 0.08em;
+            line-height: 1.22;
+            text-transform: uppercase;
+            color: var(--card-ink-muted);
+        }
+
+        .cover-audio-chip {
+            position: absolute;
+            right: 0.38rem;
+            top: 0.38rem;
+            font-size: 0.45rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            line-height: 1;
+            padding: 0.16rem 0.24rem;
+            border: 1px solid var(--accent-orange);
+            background: color-mix(in oklab, var(--card-base) 82%, #d5c7b2 18%);
+            color: var(--card-ink);
+        }
+
+        .cover-status-tag {
+            margin-left: auto;
+            font-size: 0.47rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            font-weight: 700;
+            line-height: 1;
+            padding: 0.16rem 0.3rem;
+            border: 1px solid var(--rule);
+            background: color-mix(in oklab, var(--card-base) 82%, #d5c7b2 18%);
+            color: var(--card-ink-muted);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .cover-status-tag.status-in-progress {
+            border-color: var(--accent-orange);
+            color: var(--card-ink);
+        }
+
+        .cover-rating {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.08rem;
+            padding: 0;
+            pointer-events: none;
+        }
+
+        .cover-rating .star {
+            font-size: 0.56rem;
+            line-height: 1;
+            color: color-mix(in oklab, var(--text-muted) 72%, var(--bg-10) 28%);
+        }
+
+        .cover-rating .star.is-on {
+            color: var(--accent-orange);
+        }
+
+        .cover-item:focus-visible .cover-card {
+            outline: 2px solid var(--bg-00);
+            outline-offset: 2px;
+        }
+
+        .cover-item:hover .cover-fallback,
+        .cover-item:focus-within .cover-fallback,
+        .cover-item.selected .cover-fallback,
+        .cover-item:hover .cover-surface,
+        .cover-item:focus-within .cover-surface,
+        .cover-item.selected .cover-surface {
+            background: var(--accent-orange);
+        }
+
+        .cover-item:hover .cover-fallback::before,
+        .cover-item:focus-within .cover-fallback::before,
+        .cover-item.selected .cover-fallback::before {
+            background: var(--card-ink);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .library-sidebar,
+            .library-main,
+            .library-detail {
+                animation: none;
+            }
+
+            .cover-card {
+                transition: none;
+            }
+
+            .cover-item:hover .cover-card,
+            .cover-item:focus-visible .cover-card,
+            .cover-item:focus-within .cover-card {
+                transform: none;
+                filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.14));
+            }
+        }
+
+        .library-empty {
+            border: 1px solid var(--rule);
+            background: rgba(255, 255, 255, 0.74);
+            color: var(--text-muted);
+            padding: 1rem;
+            font-size: 0.84rem;
+        }
+
+        .library-detail {
+            grid-column: 3;
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            padding: 1.55rem 1.35rem;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(12px) saturate(1.02);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.94),
+                -18px 0 48px var(--silver-shadow);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            position: fixed;
+            z-index: 2;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 340px;
+            max-height: calc(100vh - 3rem);
+            animation: library-panel-rise 620ms cubic-bezier(0.18, 0.88, 0.3, 1) both;
+            animation-delay: 100ms;
+        }
+
+        .library-detail h3 {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.42em;
+            font-size: 1.72rem;
+            font-stretch: condensed;
+            font-weight: 800;
+            letter-spacing: -0.032em;
+            line-height: 0.9;
+            margin-bottom: 0.9rem;
+            color: #ff1f8e;
+            background: var(--text-strong);
+            border: 1px solid var(--text-strong);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 12px 28px rgba(10, 14, 18, 0.22);
+            padding: 0.32em 0.4em 0.38em;
+        }
+
+        .detail-content {
+            font-size: 0.82rem;
+            line-height: 1.55;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            color: var(--text-muted);
+        }
+
+        .detail-content h4 {
+            font-size: 1.03rem;
+            line-height: 1.2;
+            text-transform: uppercase;
+            letter-spacing: -0.035em;
+            color: var(--text-strong);
+        }
+
+        .detail-content strong {
+            font-weight: 700;
+            color: var(--ui-accent);
+        }
+
+        .detail-link {
+            margin-top: 0.3rem;
+            border: 1px solid rgba(20, 28, 34, 0.14);
+            background: rgba(255, 255, 255, 0.88);
+            width: fit-content;
+            font-size: 0.75rem;
+            text-decoration: none;
+            letter-spacing: 0.07em;
+            padding: 0.44rem 0.58rem;
+            color: var(--text-strong);
+            text-transform: uppercase;
+            font-weight: 700;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.94),
+                0 12px 26px rgba(20, 30, 36, 0.06);
+            transition: background var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+        }
+
+        .detail-link:hover {
+            border-color: var(--rule-strong);
+        }
+
+        .detail-link:focus-visible {
+            outline: 2px solid var(--ui-accent);
+            outline-offset: 2px;
+        }
+
+        @keyframes library-panel-rise {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 1180px) {
+            .library-layout {
+                grid-template-columns: 280px minmax(0, 1fr) 340px;
+            }
+
+            .cover-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.22rem;
+            }
+        }
+
+        @media (max-width: 860px) {
+            .library-layout {
+                display: flex;
+                flex-direction: column;
+                min-height: auto;
+            }
+
+            .library-sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--rule);
+                padding: 1.2rem;
+                position: relative;
+                top: auto;
+                align-self: auto;
+                height: auto;
+                overflow: visible;
+                overscroll-behavior: auto;
+                max-height: none;
+            }
+
+            .library-main {
+                padding: 1.25rem;
+            }
+
+            .library-main-header h2 {
+                font-size: 1.68rem;
+            }
+
+            .cover-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.2rem;
+            }
+
+            .library-detail {
+                padding: 1.2rem;
+                border-left: none;
+                border-top: 1px solid var(--rule);
+                position: relative;
+                top: auto;
+                right: auto;
+                bottom: auto;
+                width: auto;
+                height: auto;
+                max-height: none;
+                overflow: visible;
+                overscroll-behavior: auto;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .library-nav {
+                gap: 0.25rem;
+            }
+
+            .library-nav a {
+                min-height: 1.72rem;
+                font-size: 0.58rem;
+                letter-spacing: 0.055em;
+                padding: 0.38rem 0.42rem;
+            }
+
+            .cover-grid {
+                grid-template-columns: 1fr;
+                gap: 0.18rem;
+            }
+
+            .cover-item {
+                min-height: 292px;
+                padding: 0.54rem 0.46rem;
+            }
+        }
+    </style>
 </head>
-<body class="library-page">
+<body>
     <main class="library-layout">
         <canvas class="foil-canvas" id="foil-canvas" aria-hidden="true"></canvas>
 
@@ -26,16 +734,12 @@
             </header>
 
             <section class="filter-group" aria-label="Search">
-                <label class="filter-title" for="library-search">
-                    <span>Search</span>
-                </label>
+                <label class="filter-title" for="library-search">Search</label>
                 <input id="library-search" class="search-input" type="search" placeholder="Title, author, notes..." autocomplete="off">
             </section>
 
             <section class="filter-group" aria-label="Sort options">
-                <div class="filter-title">
-                    <span>Sort</span>
-                </div>
+                <label class="filter-title" for="sort-select">Sort</label>
                 <select id="sort-select" class="sort-select">
                     <option value="rating">Rating high-low</option>
                     <option value="recent">Recently finished</option>
@@ -43,38 +747,30 @@
                 </select>
             </section>
 
-            <section class="filter-group filter-group-disclosure" aria-label="Subject filter">
-                <details class="filter-disclosure">
-                    <summary class="filter-title">
-                        <span>Subject</span>
-                    </summary>
+            <section aria-label="Subject filter">
+                <details>
+                    <summary class="filter-title">Subject</summary>
                     <div class="filter-list" id="subject-filters"></div>
                 </details>
             </section>
 
-            <section class="filter-group filter-group-disclosure" aria-label="Year read filter">
-                <details class="filter-disclosure">
-                    <summary class="filter-title">
-                        <span>Year read</span>
-                    </summary>
+            <section aria-label="Year read filter">
+                <details>
+                    <summary class="filter-title">Year read</summary>
                     <div class="filter-list" id="year-filters"></div>
                 </details>
             </section>
 
-            <section class="filter-group filter-group-disclosure" aria-label="Format filter">
-                <details class="filter-disclosure" open>
-                    <summary class="filter-title">
-                        <span>Format</span>
-                    </summary>
+            <section aria-label="Format filter">
+                <details open>
+                    <summary class="filter-title">Format</summary>
                     <div class="filter-list" id="format-filters"></div>
                 </details>
             </section>
 
-            <section class="filter-group filter-group-disclosure" aria-label="Status filter">
-                <details class="filter-disclosure" open>
-                    <summary class="filter-title">
-                        <span>Status</span>
-                    </summary>
+            <section aria-label="Status filter">
+                <details open>
+                    <summary class="filter-title">Status</summary>
                     <div class="filter-list" id="status-filters"></div>
                 </details>
             </section>
@@ -83,10 +779,10 @@
         <section class="library-main">
             <div class="library-main-header">
                 <h2><span>Reading</span><span>Shelf</span></h2>
-                <span id="result-count">0 items</span>
+                <span id="result-count" role="status"></span>
             </div>
 
-            <div class="cover-grid" id="book-shelf" aria-live="polite"></div>
+            <div class="cover-grid" id="book-shelf"></div>
             <div class="library-empty" id="empty-state" hidden>No entries match your current filters.</div>
         </section>
 
@@ -95,1174 +791,5 @@
             <div id="detail-content" class="detail-content">Select an entry to see details.</div>
         </aside>
     </main>
-
-    <script>
-        const KNOWN_SUBJECT_HUES = {
-            ai: 226,
-            philosophy: 282,
-            literature: 14,
-            memory: 40
-        };
-        const BALANCED_HUE_WHEEL = [12, 38, 68, 96, 128, 166, 196, 222, 252, 286, 318, 346];
-        const COVER_PLACEHOLDER_DATA_URL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
-        const KNOWN_MISSING_OPENLIB_ISBNS = new Set([
-            '9780375718943',
-            '9780316421140',
-            '9780811227629',
-            '9781035039210',
-            '9780143442547',
-            '9780141032139',
-            '9780544456259',
-            '9781439569740',
-            '9780375726054',
-            '9781913547875',
-            '9798590336197',
-            '9780385354301',
-            '9780004216652',
-            '9780593655900',
-            '9781090403681'
-        ]);
-        const failedCoverUrls = new Set();
-
-        const state = {
-            items: [],
-            itemById: new Map(),
-            selectedId: null,
-            filterOptions: null,
-            renderScheduled: false,
-            shelfSignature: '',
-            filters: {
-                subjects: new Set(),
-                years: new Set(),
-                formats: new Set(),
-                statuses: new Set(),
-                search: '',
-                sort: 'rating'
-            }
-        };
-
-        const refs = {
-            subjectFilters: document.getElementById('subject-filters'),
-            yearFilters: document.getElementById('year-filters'),
-            formatFilters: document.getElementById('format-filters'),
-            statusFilters: document.getElementById('status-filters'),
-            sortSelect: document.getElementById('sort-select'),
-            searchInput: document.getElementById('library-search'),
-            shelf: document.getElementById('book-shelf'),
-            count: document.getElementById('result-count'),
-            empty: document.getElementById('empty-state'),
-            detail: document.getElementById('detail-content'),
-            detailPanel: document.getElementById('library-detail')
-        };
-
-        function normalizeText(value) {
-            return (value || '').toString().trim();
-        }
-
-        function escapeHtml(value) {
-            return normalizeText(value)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        }
-
-        function escapeAttr(value) {
-            return escapeHtml(value)
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function capitalize(value) {
-            return value
-                .split('-')
-                .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-                .join(' ');
-        }
-
-        function statusLabel(value) {
-            return value === 'to-read' ? 'To read' : capitalize(value);
-        }
-
-        function isAudioFormat(item) {
-            return item.format === 'podcast' || item.format === 'audiobook';
-        }
-
-        function hashCode(input) {
-            let hash = 0;
-            for (let i = 0; i < input.length; i += 1) {
-                hash = ((hash << 5) - hash) + input.charCodeAt(i);
-                hash |= 0;
-            }
-            return Math.abs(hash);
-        }
-
-        function clamp(min, value, max) {
-            return Math.max(min, Math.min(value, max));
-        }
-
-        function normalizedSubject(value) {
-            return normalizeText(value).toLowerCase().replace(/\s+/g, '-');
-        }
-
-        function hexToRgb(hexColor) {
-            const hex = normalizeText(hexColor).replace('#', '');
-            if (!/^[a-fA-F0-9]{6}$/.test(hex)) {
-                return null;
-            }
-            return {
-                r: parseInt(hex.slice(0, 2), 16),
-                g: parseInt(hex.slice(2, 4), 16),
-                b: parseInt(hex.slice(4, 6), 16)
-            };
-        }
-
-        function getRelativeLuminance(hexColor) {
-            const rgb = hexToRgb(hexColor);
-            if (!rgb) {
-                return null;
-            }
-
-            const [r, g, b] = [rgb.r, rgb.g, rgb.b].map((channel) => {
-                const normalized = channel / 255;
-                return normalized <= 0.03928
-                    ? normalized / 12.92
-                    : Math.pow((normalized + 0.055) / 1.055, 2.4);
-            });
-
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        }
-
-        function hslToHex(h, s, l) {
-            const saturation = clamp(0, s, 100) / 100;
-            const lightness = clamp(0, l, 100) / 100;
-            const hue = ((h % 360) + 360) % 360;
-
-            const c = (1 - Math.abs(2 * lightness - 1)) * saturation;
-            const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-            const m = lightness - c / 2;
-
-            let rPrime = 0;
-            let gPrime = 0;
-            let bPrime = 0;
-
-            if (hue < 60) {
-                rPrime = c;
-                gPrime = x;
-            } else if (hue < 120) {
-                rPrime = x;
-                gPrime = c;
-            } else if (hue < 180) {
-                gPrime = c;
-                bPrime = x;
-            } else if (hue < 240) {
-                gPrime = x;
-                bPrime = c;
-            } else if (hue < 300) {
-                rPrime = x;
-                bPrime = c;
-            } else {
-                rPrime = c;
-                bPrime = x;
-            }
-
-            const toHex = (value) => {
-                const channel = Math.round((value + m) * 255);
-                return channel.toString(16).padStart(2, '0');
-            };
-
-            return '#' + toHex(rPrime) + toHex(gPrime) + toHex(bPrime);
-        }
-
-        function getSubjectHue(subjectKey) {
-            const normalizedKey = normalizedSubject(subjectKey);
-            if (Object.prototype.hasOwnProperty.call(KNOWN_SUBJECT_HUES, normalizedKey)) {
-                return KNOWN_SUBJECT_HUES[normalizedKey];
-            }
-            return BALANCED_HUE_WHEEL[hashCode(normalizedKey + '-hue') % BALANCED_HUE_WHEEL.length];
-        }
-
-        function getTopicKey(item) {
-            return normalizeText((item.subjects && item.subjects[0]) || item.format);
-        }
-
-        function resolveTopicBaseColor(item) {
-            const hue = getSubjectHue(getTopicKey(item));
-            return hslToHex(hue, 18, 38);
-        }
-
-        function buildFallbackCoverTitle(title) {
-            const normalized = normalizeText(title);
-            if (normalized.length <= 42) {
-                return normalized;
-            }
-            return normalized.slice(0, 39).trimEnd() + '...';
-        }
-
-        function buildPosterTitle(title) {
-            const normalized = normalizeText(title);
-            if (normalized.length <= 64) {
-                return normalized;
-            }
-            return normalized.slice(0, 61).trimEnd() + '...';
-        }
-
-        function getSourceDomain(urlValue) {
-            const raw = normalizeText(urlValue);
-            if (!raw) {
-                return 'SOURCE';
-            }
-            try {
-                const domain = new URL(raw).hostname.replace(/^www\./, '');
-                return domain.toUpperCase();
-            } catch (error) {
-                return 'SOURCE';
-            }
-        }
-
-        function extractYouTubeId(urlValue) {
-            const raw = normalizeText(urlValue);
-            if (!raw) {
-                return '';
-            }
-
-            const shortMatch = raw.match(/youtu\.be\/([A-Za-z0-9_-]{11})/);
-            if (shortMatch) {
-                return shortMatch[1];
-            }
-
-            const watchMatch = raw.match(/[?&]v=([A-Za-z0-9_-]{11})/);
-            if (watchMatch) {
-                return watchMatch[1];
-            }
-
-            const embedMatch = raw.match(/\/embed\/([A-Za-z0-9_-]{11})/);
-            if (embedMatch) {
-                return embedMatch[1];
-            }
-
-            return '';
-        }
-
-        function normalizeIsbn(value) {
-            return normalizeText(value).replace(/[^0-9Xx]/g, '').toUpperCase();
-        }
-
-        function extractOpenLibraryIsbn(coverUrl) {
-            const raw = normalizeText(coverUrl);
-            if (!raw) {
-                return '';
-            }
-            const match = raw.match(/covers\.openlibrary\.org\/b\/isbn\/([^/?#-]+)-[SML]\.jpg/i);
-            if (!match) {
-                return '';
-            }
-            try {
-                return normalizeIsbn(decodeURIComponent(match[1]));
-            } catch (error) {
-                return normalizeIsbn(match[1]);
-            }
-        }
-
-        function isKnownMissingOpenLibraryCover(coverUrl) {
-            const isbn = extractOpenLibraryIsbn(coverUrl);
-            return Boolean(isbn && KNOWN_MISSING_OPENLIB_ISBNS.has(isbn));
-        }
-
-        function rememberFailedCoverUrl(coverUrl) {
-            const normalized = normalizeText(coverUrl);
-            if (!normalized) {
-                return;
-            }
-            failedCoverUrls.add(normalized);
-        }
-
-        function getInitialCoverUrl(rawItem) {
-            const manualCover = normalizeText(rawItem.cover_image || rawItem.cover_url || rawItem.cover || rawItem.image);
-            if (manualCover) {
-                if (failedCoverUrls.has(manualCover) || isKnownMissingOpenLibraryCover(manualCover)) {
-                    return '';
-                }
-                return manualCover;
-            }
-
-            const isbn = normalizeIsbn(rawItem.isbn);
-            if ((rawItem.format === 'book' || rawItem.format === 'audiobook') && isbn) {
-                if (KNOWN_MISSING_OPENLIB_ISBNS.has(isbn)) {
-                    return '';
-                }
-                const derivedCoverUrl = 'https://covers.openlibrary.org/b/isbn/' + encodeURIComponent(isbn) + '-M.jpg?default=false';
-                if (failedCoverUrls.has(derivedCoverUrl)) {
-                    return '';
-                }
-                return derivedCoverUrl;
-            }
-
-            if (rawItem.format === 'podcast') {
-                const youtubeId = extractYouTubeId(rawItem.url);
-                if (youtubeId) {
-                    return 'https://img.youtube.com/vi/' + youtubeId + '/mqdefault.jpg';
-                }
-            }
-
-            return '';
-        }
-        function onDeferredCoverIntersect(entries) {
-            entries.forEach((entry) => {
-                if (!entry.isIntersecting) {
-                    return;
-                }
-                const image = entry.target;
-                if (deferredImageObserver) {
-                    deferredImageObserver.unobserve(image);
-                }
-                const deferredSrc = normalizeText(image.getAttribute('data-src'));
-                if (deferredSrc) {
-                    image.setAttribute('src', deferredSrc);
-                    image.removeAttribute('data-src');
-                    image.classList.remove('deferred');
-                }
-            });
-        }
-
-        const deferredImageObserver = ('IntersectionObserver' in window)
-            ? new IntersectionObserver(onDeferredCoverIntersect, {
-                root: null,
-                rootMargin: '300px 0px',
-                threshold: 0.01
-            })
-            : null;
-
-        function observeDeferredCoverImages() {
-            const deferredImages = refs.shelf.querySelectorAll('img.cover-image[data-src]');
-            deferredImages.forEach((image) => {
-                if (deferredImageObserver) {
-                    deferredImageObserver.observe(image);
-                    return;
-                }
-                const deferredSrc = normalizeText(image.getAttribute('data-src'));
-                if (deferredSrc) {
-                    image.setAttribute('src', deferredSrc);
-                    image.removeAttribute('data-src');
-                    image.classList.remove('deferred');
-                }
-            });
-        }
-
-        function makeShelfSignature(items) {
-            return state.filters.sort + '#' + items
-                .map((item) => item.id + '@' + normalizeText(item._ui.coverUrl))
-                .join('|');
-        }
-
-        function syncSelectedCardState() {
-            const cards = refs.shelf.querySelectorAll('.cover-item');
-            cards.forEach((card) => {
-                if (state.selectedId && card.dataset.id === state.selectedId) {
-                    card.classList.add('selected');
-                    return;
-                }
-                card.classList.remove('selected');
-            });
-        }
-
-        function isColorDark(hexColor) {
-            const luminance = getRelativeLuminance(hexColor);
-            if (luminance == null) {
-                return false;
-            }
-            return luminance < 0.42;
-        }
-
-        function prepareItem(rawItem) {
-            const author = normalizeText(rawItem.author) || 'Unknown';
-            const subjects = Array.isArray(rawItem.subjects) ? rawItem.subjects : [];
-            const primarySubject = subjects.length > 0 ? subjects[0] : rawItem.format;
-            const topicColor = resolveTopicBaseColor({ subjects, format: rawItem.format });
-
-            return {
-                ...rawItem,
-                _author: author,
-                _primarySubject: primarySubject,
-                _searchBlob: [rawItem.title, author, normalizeText(rawItem.notes)]
-                    .filter(Boolean)
-                    .join(' ')
-                    .toLowerCase(),
-                _ui: {
-                    coverUrl: getInitialCoverUrl(rawItem),
-                    fallbackCoverTitle: buildFallbackCoverTitle(rawItem.title),
-                    posterTitle: buildPosterTitle(rawItem.title),
-                    domainLabel: getSourceDomain(rawItem.url),
-                    subjectDisplay: normalizeText(primarySubject).replace(/-/g, ' ').toUpperCase(),
-                    topicColor
-                }
-            };
-        }
-
-        function collectFilterOptions(items) {
-            const subjects = new Set();
-            const years = new Set();
-            const formats = new Set();
-            const statuses = new Set();
-
-            items.forEach((item) => {
-                item.subjects.forEach((subject) => subjects.add(subject));
-                if (item.year != null) {
-                    years.add(String(item.year));
-                }
-                formats.add(item.format);
-                statuses.add(item.status);
-            });
-
-            return {
-                subjects: Array.from(subjects).sort((a, b) => a.localeCompare(b)),
-                years: Array.from(years).sort((a, b) => Number(b) - Number(a)),
-                formats: Array.from(formats).sort((a, b) => a.localeCompare(b)),
-                statuses: Array.from(statuses).sort((a, b) => a.localeCompare(b))
-            };
-        }
-
-        function buildFilterButtons(container, values, filterKey, formatLabel) {
-            container.innerHTML = '';
-            const fragment = document.createDocumentFragment();
-
-            values.forEach((value) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'filter-item';
-                button.dataset.value = value;
-                button.dataset.filterKey = filterKey;
-                const label = formatLabel ? formatLabel(value) : value;
-                button.innerHTML = '<span class="filter-box" aria-hidden="true"></span>' + label;
-                fragment.appendChild(button);
-            });
-
-            container.appendChild(fragment);
-        }
-
-        function updateFilterButtonState(container, filterKey) {
-            container.querySelectorAll('.filter-item').forEach((button) => {
-                const value = button.dataset.value;
-                button.classList.toggle('active', state.filters[filterKey].has(value));
-            });
-        }
-
-        function normalizeAuthorKey(author) {
-            return String(author || '')
-                .normalize('NFKD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .trim()
-                .toLowerCase();
-        }
-
-        function numberOrInfinity(value) {
-            return value == null || !Number.isFinite(Number(value)) ? Infinity : Number(value);
-        }
-
-        // Read order inside an author group: year read, then finished date,
-        // then release year, then title.
-        function compareReadOrder(a, b) {
-            const ya = numberOrInfinity(a.year);
-            const yb = numberOrInfinity(b.year);
-            if (ya !== yb) {
-                return ya - yb;
-            }
-            const fa = a.finished || '9999';
-            const fb = b.finished || '9999';
-            if (fa !== fb) {
-                return fa.localeCompare(fb);
-            }
-            return compareByPublished(a, b);
-        }
-
-        function compareByPublished(a, b) {
-            const pa = numberOrInfinity(a.published);
-            const pb = numberOrInfinity(b.published);
-            if (pa !== pb) {
-                return pa - pb;
-            }
-            return a.title.localeCompare(b.title);
-        }
-
-        // Earliest read point of a book as a sortable number (year, then month and day).
-        function readKey(item) {
-            const finishedYear = item.finished ? Number(item.finished.slice(0, 4)) : null;
-            const year = item.year != null ? Number(item.year) : finishedYear;
-            if (year == null || !Number.isFinite(year)) {
-                return Infinity;
-            }
-            const monthDay = item.finished ? Number(item.finished.slice(5, 7) + item.finished.slice(8, 10)) : 0;
-            return (year * 10000) + monthDay;
-        }
-
-        // Same-author books stay together; groups ordered by earliest read, then author.
-        function sortGroupedByAuthor(items, compareBooks) {
-            const groups = new Map();
-            items.forEach((item) => {
-                const authorKey = normalizeAuthorKey(item.author);
-                const key = authorKey || `__title__${normalizeAuthorKey(item.title)}`;
-                if (!groups.has(key)) {
-                    groups.set(key, { key, books: [] });
-                }
-                groups.get(key).books.push(item);
-            });
-
-            const ranked = Array.from(groups.values()).map((group) => {
-                group.books.sort(compareBooks);
-                group.firstRead = group.books.reduce((min, book) => Math.min(min, readKey(book)), Infinity);
-                return group;
-            });
-
-            ranked.sort((a, b) => {
-                if (a.firstRead !== b.firstRead) {
-                    return a.firstRead < b.firstRead ? -1 : 1;
-                }
-                return a.key.localeCompare(b.key);
-            });
-
-            return ranked.flatMap((group) => group.books);
-        }
-
-        // Rating sort: rating high to low. Within a rating, same-author books stay
-        // together in read order. Unrated books last: completed, in progress, to read.
-        function sortByRatingGroupedByAuthor(items) {
-            const output = [];
-            const rated = items.filter((item) => item.rating != null);
-            const ratings = Array.from(new Set(rated.map((item) => Number(item.rating)))).sort((a, b) => b - a);
-            ratings.forEach((rating) => {
-                const bucket = rated.filter((item) => Number(item.rating) === rating);
-                output.push(...sortGroupedByAuthor(bucket, compareReadOrder));
-            });
-
-            const unrated = items.filter((item) => item.rating == null);
-            const knownStatuses = ['completed', 'in-progress'];
-            output.push(...sortGroupedByAuthor(unrated.filter((item) => item.status === 'completed'), compareReadOrder));
-            output.push(...sortGroupedByAuthor(unrated.filter((item) => item.status === 'in-progress'), compareReadOrder));
-            output.push(...sortGroupedByAuthor(unrated.filter((item) => !knownStatuses.includes(item.status)), compareByPublished));
-            return output;
-        }
-
-        function statusTagLabel(status) {
-            if (status === 'in-progress') {
-                return 'In progress';
-            }
-            if (status === 'to-read') {
-                return 'To read';
-            }
-            return '';
-        }
-
-        function applyFilters(items) {
-            const query = state.filters.search.toLowerCase();
-
-            const filtered = items.filter((item) => {
-                const subjectMatch = state.filters.subjects.size === 0 ||
-                    item.subjects.some((subject) => state.filters.subjects.has(subject));
-
-                const yearMatch = state.filters.years.size === 0 ||
-                    state.filters.years.has(String(item.year));
-
-                const formatMatch = state.filters.formats.size === 0 ||
-                    state.filters.formats.has(item.format);
-
-                const statusMatch = state.filters.statuses.size === 0 ||
-                    state.filters.statuses.has(item.status);
-
-                const searchMatch = query.length === 0 || item._searchBlob.includes(query);
-
-                return subjectMatch && yearMatch && formatMatch && statusMatch && searchMatch;
-            });
-
-            if (state.filters.sort === 'rating') {
-                return sortByRatingGroupedByAuthor(filtered);
-            } else if (state.filters.sort === 'title') {
-                filtered.sort((a, b) => a.title.localeCompare(b.title));
-            } else {
-                filtered.sort((a, b) => {
-                    const da = a.finished || '';
-                    const db = b.finished || '';
-                    if (da !== db) {
-                        return db.localeCompare(da);
-                    }
-                    if (b.year !== a.year) {
-                        return b.year - a.year;
-                    }
-                    return a.title.localeCompare(b.title);
-                });
-            }
-
-            return filtered;
-        }
-
-        function resolveRatingValue(rawRating) {
-            const parsed = Number(rawRating);
-            if (!Number.isFinite(parsed)) {
-                return null;
-            }
-            const rounded = clamp(0, Math.round(parsed), 5);
-            return rounded > 0 ? rounded : null;
-        }
-
-        function buildRatingMarkup(item) {
-            const ratingValue = resolveRatingValue(item.rating);
-            if (ratingValue == null) {
-                return '';
-            }
-            const ratingLabel = String(ratingValue) + ' out of 5 stars';
-
-            let starsMarkup = '';
-            for (let index = 0; index < 5; index += 1) {
-                const starClass = index < ratingValue ? 'star is-on' : 'star';
-                starsMarkup += '<span class="' + starClass + '" aria-hidden="true">&#9733;</span>';
-            }
-
-            return '<span class="cover-rating" aria-label="' + escapeAttr(ratingLabel) + '">' + starsMarkup + '</span>';
-        }
-
-        function renderShelf(items) {
-            if (deferredImageObserver) {
-                deferredImageObserver.disconnect();
-            }
-            refs.shelf.innerHTML = '';
-            const fragment = document.createDocumentFragment();
-
-            items.forEach((item, index) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'cover-item';
-                button.dataset.id = item.id;
-                button.dataset.format = item.format;
-                button.title = item.title;
-                button.setAttribute('aria-label', item.title);
-                button.style.setProperty('--topic-accent', item._ui.topicColor);
-
-                if (state.selectedId === item.id) {
-                    button.classList.add('selected');
-                }
-                if (isAudioFormat(item)) {
-                    button.classList.add('audio-item');
-                }
-                if (item.format === 'article') {
-                    button.classList.add('article-item');
-                }
-
-                const safeAuthor = escapeHtml(item._author);
-                const safeSubject = escapeHtml(item._ui.subjectDisplay);
-                const fallbackTitle = escapeHtml(item._ui.fallbackCoverTitle);
-                const posterTitle = escapeHtml(item._ui.posterTitle);
-                const domainLabel = escapeHtml(item._ui.domainLabel);
-                const fallbackTitleAttr = escapeAttr(item._ui.fallbackCoverTitle);
-                const fallbackAuthorAttr = escapeAttr(item._author);
-                const fallbackSubjectAttr = escapeAttr(item._ui.subjectDisplay);
-                const coverUrl = normalizeText(item._ui.coverUrl);
-                const hasCover = Boolean(coverUrl);
-                const useArticlePoster = item.format === 'article' && !hasCover;
-                const posterVariant = 'poster-v' + String(hashCode(item.id + '-poster') % 3);
-                const shouldDefer = index >= 10;
-                const loadingStrategy = shouldDefer ? 'lazy' : 'eager';
-                const fetchPriority = index < 2 ? 'high' : 'auto';
-                const ratingMarkup = buildRatingMarkup(item);
-                const statusTag = statusTagLabel(item.status);
-                const statusTagMarkup = statusTag
-                    ? '<span class="cover-status-tag status-' + escapeAttr(item.status) + '">' + escapeHtml(statusTag) + '</span>'
-                    : '';
-
-                let surfaceContent = '';
-                if (useArticlePoster) {
-                    surfaceContent = [
-                        '<span class="article-poster ' + posterVariant + '">',
-                            '<span class="poster-kicker">FIELD NOTE</span>',
-                            '<strong class="poster-title">' + posterTitle + '</strong>',
-                            '<span class="poster-chip">ARTICLE</span>',
-                            '<span class="poster-rule"></span>',
-                            '<span class="poster-domain">' + domainLabel + '</span>',
-                            '<span class="poster-subject">' + safeSubject + '</span>',
-                            '<span class="poster-orb" aria-hidden="true"></span>',
-                        '</span>'
-                    ].join('');
-                } else if (hasCover) {
-                    const srcAttr = shouldDefer
-                        ? 'src="' + COVER_PLACEHOLDER_DATA_URL + '" data-src="' + escapeAttr(coverUrl) + '"'
-                        : 'src="' + escapeAttr(coverUrl) + '"';
-                    const deferredClass = shouldDefer ? ' deferred' : '';
-                    const fallbackMarkup = [
-                        '<span class="cover-fallback">',
-                            '<strong>' + fallbackTitle + '</strong>',
-                            '<small>' + safeAuthor + '</small>',
-                            '<small>' + safeSubject + '</small>',
-                        '</span>'
-                    ].join('');
-                    surfaceContent =
-                        fallbackMarkup +
-                        '<img class="cover-image' + deferredClass + '" ' + srcAttr + ' alt="Cover for ' + escapeAttr(item.title) + '" loading="' + loadingStrategy + '" fetchpriority="' + fetchPriority + '" decoding="async" width="232" height="348" data-fallback-title="' + fallbackTitleAttr + '" data-fallback-author="' + fallbackAuthorAttr + '" data-fallback-subject="' + fallbackSubjectAttr + '">';
-                } else {
-                    surfaceContent = [
-                        '<span class="cover-fallback">',
-                            '<strong>' + fallbackTitle + '</strong>',
-                            '<small>' + safeAuthor + '</small>',
-                            '<small>' + safeSubject + '</small>',
-                        '</span>'
-                    ].join('');
-                }
-
-                button.innerHTML = [
-                    '<span class="cover-card">',
-                        '<span class="cover-surface">' +
-                            surfaceContent +
-                            (isAudioFormat(item) ? '<span class="cover-audio-chip">AUDIO</span>' : '') +
-                        '</span>' +
-                        '<span class="cover-meta">' + ratingMarkup + statusTagMarkup + '</span>',
-                    '</span>'
-                ].join('');
-
-                fragment.appendChild(button);
-            });
-
-            refs.shelf.appendChild(fragment);
-            observeDeferredCoverImages();
-        }
-
-        function renderDetail() {
-            if (!state.selectedId) {
-                refs.detail.textContent = 'Select an entry to see details.';
-                return;
-            }
-
-            const selected = state.itemById.get(state.selectedId);
-            if (!selected) {
-                refs.detail.textContent = 'Select an entry to see details.';
-                return;
-            }
-
-            const subjects = selected.subjects.length > 0
-                ? selected.subjects.map(capitalize).join(', ')
-                : 'None';
-            const rating = selected.rating == null ? 'Unrated' : String(selected.rating) + '/5';
-            const finished = selected.finished || 'Not set';
-            const notes = normalizeText(selected.notes) || 'No notes yet.';
-
-            let html = '';
-            html += '<h4>' + selected.title + '</h4>';
-            html += '<p><strong>Author:</strong> ' + selected._author + '</p>';
-            html += '<p><strong>Format:</strong> ' + capitalize(selected.format) + '</p>';
-            html += '<p><strong>Status:</strong> ' + statusLabel(selected.status) + '</p>';
-            if (selected.year != null) {
-                html += '<p><strong>Year read:</strong> ' + String(selected.year) + '</p>';
-            }
-            if (selected.published != null) {
-                html += '<p><strong>Published:</strong> ' + String(selected.published) + '</p>';
-            }
-            html += '<p><strong>Finished:</strong> ' + finished + '</p>';
-            html += '<p><strong>Rating:</strong> ' + rating + '</p>';
-            html += '<p><strong>Subjects:</strong> ' + subjects + '</p>';
-            html += '<p><strong>Notes:</strong> ' + notes + '</p>';
-
-            if (selected.url) {
-                html += '<a class="detail-link" href="' + selected.url + '" target="_blank" rel="noreferrer">Open Source ↗</a>';
-            }
-
-            refs.detail.innerHTML = html;
-        }
-
-        function renderNow() {
-            const filtered = applyFilters(state.items);
-            refs.empty.hidden = filtered.length !== 0;
-            refs.count.textContent = filtered.length + (filtered.length === 1 ? ' item' : ' items');
-
-            updateFilterButtonState(refs.subjectFilters, 'subjects');
-            updateFilterButtonState(refs.yearFilters, 'years');
-            updateFilterButtonState(refs.formatFilters, 'formats');
-            updateFilterButtonState(refs.statusFilters, 'statuses');
-
-            if (state.selectedId && !filtered.some((item) => item.id === state.selectedId)) {
-                state.selectedId = null;
-            }
-
-            const nextShelfSignature = makeShelfSignature(filtered);
-            if (state.shelfSignature !== nextShelfSignature) {
-                state.shelfSignature = nextShelfSignature;
-                renderShelf(filtered);
-            } else {
-                syncSelectedCardState();
-            }
-            renderDetail();
-        }
-
-        function scheduleRender() {
-            if (state.renderScheduled) {
-                return;
-            }
-            state.renderScheduled = true;
-            requestAnimationFrame(() => {
-                state.renderScheduled = false;
-                renderNow();
-            });
-        }
-
-        function debounce(fn, delay) {
-            let timerId = null;
-            return function debounced(...args) {
-                if (timerId !== null) {
-                    clearTimeout(timerId);
-                }
-                timerId = setTimeout(() => {
-                    timerId = null;
-                    fn(...args);
-                }, delay);
-            };
-        }
-
-        async function loadLibrary() {
-            try {
-                const response = await fetch('data/library.json');
-                if (!response.ok) {
-                    throw new Error('Failed to load data/library.json (' + response.status + ')');
-                }
-                const data = await response.json();
-                const rawItems = Array.isArray(data) ? data : [];
-                state.items = rawItems.map(prepareItem);
-                state.itemById = new Map(state.items.map((item) => [item.id, item]));
-                state.filterOptions = collectFilterOptions(state.items);
-
-                buildFilterButtons(refs.subjectFilters, state.filterOptions.subjects, 'subjects', capitalize);
-                buildFilterButtons(refs.yearFilters, state.filterOptions.years, 'years');
-                buildFilterButtons(refs.formatFilters, state.filterOptions.formats, 'formats', capitalize);
-                buildFilterButtons(refs.statusFilters, state.filterOptions.statuses, 'statuses', statusLabel);
-
-                scheduleRender();
-            } catch (error) {
-                refs.shelf.innerHTML = '';
-                refs.empty.hidden = false;
-                refs.empty.textContent = 'Could not load library data: ' + error.message;
-                refs.detail.textContent = 'Fix data/library.json or sync from Obsidian and reload.';
-            }
-        }
-
-        function onFilterClick(event) {
-            const button = event.target.closest('.filter-item');
-            if (!button) {
-                return;
-            }
-            const filterKey = button.dataset.filterKey;
-            const value = button.dataset.value;
-            if (!filterKey || !value) {
-                return;
-            }
-            if (state.filters[filterKey].has(value)) {
-                state.filters[filterKey].delete(value);
-            } else {
-                state.filters[filterKey].add(value);
-            }
-            scheduleRender();
-        }
-
-        refs.subjectFilters.addEventListener('click', onFilterClick);
-        refs.yearFilters.addEventListener('click', onFilterClick);
-        refs.formatFilters.addEventListener('click', onFilterClick);
-        refs.statusFilters.addEventListener('click', onFilterClick);
-
-        refs.shelf.addEventListener('click', (event) => {
-            const cover = event.target.closest('.cover-item');
-            if (!cover) {
-                return;
-            }
-            const itemId = cover.dataset.id;
-            state.selectedId = state.selectedId === itemId ? null : itemId;
-            scheduleRender();
-            if (window.matchMedia('(max-width: 860px)').matches && refs.detailPanel) {
-                requestAnimationFrame(() => {
-                    refs.detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            }
-        });
-
-        refs.shelf.addEventListener('error', (event) => {
-            const image = event.target.closest('.cover-image');
-            if (!image) {
-                return;
-            }
-            const attemptedUrl = normalizeText(image.getAttribute('data-src') || image.currentSrc || image.getAttribute('src'));
-            if (attemptedUrl) {
-                rememberFailedCoverUrl(attemptedUrl);
-            }
-            const card = image.closest('.cover-item');
-            if (card && card.dataset.id) {
-                const failedItem = state.itemById.get(card.dataset.id);
-                if (failedItem && failedItem._ui) {
-                    failedItem._ui.coverUrl = '';
-                }
-            }
-            const fallback = image.parentElement ? image.parentElement.querySelector('.cover-fallback') : null;
-            if (fallback) {
-                image.remove();
-                return;
-            }
-            const fallbackTitle = normalizeText(image.getAttribute('data-fallback-title')) || 'COVER UNAVAILABLE';
-            const fallbackAuthor = normalizeText(image.getAttribute('data-fallback-author')) || 'SOURCE IMAGE FAILED';
-            const fallbackSubject = normalizeText(image.getAttribute('data-fallback-subject')) || 'TRY AGAIN LATER';
-            const created = document.createElement('span');
-            created.className = 'cover-fallback';
-            created.innerHTML = '<strong>' + escapeHtml(fallbackTitle) + '</strong><small>' + escapeHtml(fallbackAuthor) + '</small><small>' + escapeHtml(fallbackSubject) + '</small>';
-            if (image.parentElement) {
-                image.parentElement.appendChild(created);
-            }
-            image.remove();
-        }, true);
-
-        const updateSearch = debounce((value) => {
-            state.filters.search = value;
-            scheduleRender();
-        }, 120);
-
-        refs.searchInput.addEventListener('input', (event) => {
-            updateSearch(event.target.value.toLowerCase());
-        });
-
-        refs.sortSelect.addEventListener('change', (event) => {
-            state.filters.sort = event.target.value;
-            scheduleRender();
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && state.selectedId) {
-                state.selectedId = null;
-                scheduleRender();
-            }
-        });
-
-        document.addEventListener('click', (event) => {
-            if (!state.selectedId) {
-                return;
-            }
-
-            const clickedSpine = event.target.closest('.cover-item');
-            const clickedDetail = event.target.closest('.library-detail');
-            if (!clickedSpine && !clickedDetail) {
-                state.selectedId = null;
-                scheduleRender();
-            }
-        });
-
-        function initFoilCanvas() {
-            const canvas = document.getElementById('foil-canvas');
-            const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-            if (!canvas) {
-                return;
-            }
-
-            const gl = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false });
-            if (!gl) {
-                return;
-            }
-
-            const vertexSource = [
-                'attribute vec2 a_position;',
-                'void main() {',
-                '  gl_Position = vec4(a_position, 0.0, 1.0);',
-                '}'
-            ].join('\n');
-
-            const fragmentSource = [
-                'precision highp float;',
-                'uniform vec2 u_resolution;',
-                'uniform float u_time;',
-                'uniform float u_scroll;',
-                'float hash(vec2 p) {',
-                '  p = fract(p * vec2(123.34, 456.21));',
-                '  p += dot(p, p + 45.32);',
-                '  return fract(p.x * p.y);',
-                '}',
-                'float noise(vec2 p) {',
-                '  vec2 i = floor(p);',
-                '  vec2 f = fract(p);',
-                '  vec2 u = f * f * (3.0 - 2.0 * f);',
-                '  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);',
-                '}',
-                'float fbm(vec2 p) {',
-                '  float v = 0.0;',
-                '  float a = 0.5;',
-                '  for (int i = 0; i < 5; i++) {',
-                '    v += a * noise(p);',
-                '    p = mat2(1.62, 1.18, -1.18, 1.62) * p;',
-                '    a *= 0.52;',
-                '  }',
-                '  return v;',
-                '}',
-                'float ridge(float x) {',
-                '  return 1.0 - abs(2.0 * x - 1.0);',
-                '}',
-                'vec2 rotate2(vec2 p, float a) {',
-                '  float c = cos(a);',
-                '  float s = sin(a);',
-                '  return mat2(c, -s, s, c) * p;',
-                '}',
-                'float heightField(vec2 p, float t, float s) {',
-                '  vec2 q = p;',
-                '  float swirl = fbm(q * 0.86 + vec2(t * 0.42, -s * 0.28));',
-                '  q = rotate2(q, (swirl - 0.5) * 1.55);',
-                '  vec2 warp = vec2(',
-                '    fbm(q * 1.36 + vec2(t * 0.78, -s * 0.36)),',
-                '    fbm(q * 1.08 + vec2(-t * 0.62, s * 0.42))',
-                '  ) - 0.5;',
-                '  q += warp * 0.72;',
-                '  q += vec2(sin(q.y * 4.8 + t * 2.2), cos(q.x * 4.1 - t * 1.75)) * 0.055;',
-                '  float broad = fbm(q * 1.62 + warp * 1.75);',
-                '  float crinkle = fbm(q * 6.4 + warp * 3.2 + vec2(t * 1.6, -t));',
-                '  float foldA = ridge(fract((q.x * 1.72 - q.y * 0.88 + broad * 1.28 + s * 0.7) * 1.55));',
-                '  float foldB = ridge(fract((q.x * -0.74 + q.y * 1.92 + crinkle * 0.72 - s * 0.46) * 1.32));',
-                '  float foldC = ridge(fract((length(q + warp * 0.34) * 2.85 + broad * 0.78 - t * 0.64)));',
-                '  return broad * 0.58 + crinkle * 0.12 + pow(foldA, 8.0) * 0.18 + pow(foldB, 9.0) * 0.13 + pow(foldC, 7.0) * 0.1;',
-                '}',
-                'float band(vec2 q, vec2 dir, float offset, float width) {',
-                '  dir = normalize(dir);',
-                '  float d = dot(q, dir) - offset;',
-                '  return 1.0 - smoothstep(width, width * 2.6, abs(d));',
-                '}',
-                'void main() {',
-                '  vec2 uv = gl_FragCoord.xy / u_resolution.xy;',
-                '  vec2 p = uv - 0.5;',
-                '  p.x *= u_resolution.x / u_resolution.y;',
-                '  float t = u_time * 0.052;',
-                '  float s = u_scroll * 0.001;',
-                '  float eps = 0.0028;',
-                '  float h = heightField(p, t, s);',
-                '  float hx = heightField(p + vec2(eps, 0.0), t, s) - heightField(p - vec2(eps, 0.0), t, s);',
-                '  float hy = heightField(p + vec2(0.0, eps), t, s) - heightField(p - vec2(0.0, eps), t, s);',
-                '  vec3 normal = normalize(vec3(-hx * 19.0, -hy * 19.0, 1.0));',
-                '  vec2 refl = p + normal.xy * 1.05 + vec2(t * 0.34, -s * 0.34);',
-                '  refl = rotate2(refl, (h - 0.5) * 0.5);',
-                '  float white = 0.0;',
-                '  white += band(refl, vec2(0.92, -0.26), -0.48, 0.072) * 1.05;',
-                '  white += band(refl, vec2(0.76, 0.64), 0.02, 0.092) * 1.18;',
-                '  white += band(refl, vec2(-0.46, 0.89), 0.46, 0.066) * 0.98;',
-                '  white += band(refl + normal.xy * 0.34, vec2(0.99, 0.13), 0.24, 0.038) * 1.2;',
-                '  white += smoothstep(0.82, 1.0, ridge(fract((refl.x * 2.4 + refl.y * 0.7 + h * 1.45) * 1.2))) * 0.22;',
-                '  float black = 0.0;',
-                '  black += band(refl, vec2(0.72, 0.7), -0.18, 0.096) * 1.0;',
-                '  black += band(refl, vec2(-0.4, 0.92), 0.31, 0.07) * 0.84;',
-                '  black += smoothstep(0.78, 1.0, ridge(fract((refl.x * -1.2 + refl.y * 2.15 - h * 1.1) * 1.1))) * 0.22;',
-                '  vec3 lightA = normalize(vec3(-0.42, -0.38, 0.82));',
-                '  vec3 lightB = normalize(vec3(0.58, 0.22, 0.78));',
-                '  float specA = pow(max(0.0, dot(normal, lightA)), 68.0);',
-                '  float specB = pow(max(0.0, dot(normal, lightB)), 34.0);',
-                '  float crease = smoothstep(0.08, 0.32, abs(hx) + abs(hy));',
-                '  float fresnel = pow(1.0 - clamp(normal.z, 0.0, 1.0), 1.7);',
-                '  float value = 0.5 + white * 0.42 + specA * 0.62 + specB * 0.22 - black * 0.42 + (h - 0.5) * 0.18 + crease * 0.14 + fresnel * 0.16;',
-                '  value = clamp(value, 0.0, 1.0);',
-                '  vec3 low = vec3(0.018, 0.024, 0.033);',
-                '  vec3 mid = vec3(0.56, 0.61, 0.65);',
-                '  vec3 high = vec3(1.0, 1.0, 0.98);',
-                '  vec3 color = mix(low, mid, smoothstep(0.08, 0.64, value));',
-                '  color = mix(color, high, smoothstep(0.68, 0.9, value));',
-                '  color += white * vec3(0.07, 0.075, 0.08);',
-                '  color += specA * vec3(0.22);',
-                '  float skyReflect = smoothstep(0.18, 0.9, normal.y * 0.5 + 0.5);',
-                '  float warmReflect = smoothstep(0.54, 1.0, normal.x * 0.5 + 0.5);',
-                '  float shadowReflect = smoothstep(0.48, 1.08, black + fresnel * 0.42);',
-                '  float blueBand = band(refl + normal.xy * 0.16, vec2(0.64, 0.77), -0.08, 0.16);',
-                '  float amberBand = band(refl - normal.xy * 0.2, vec2(-0.72, 0.69), 0.34, 0.13);',
-                '  vec3 chromeTint = color;',
-                '  chromeTint = mix(chromeTint, vec3(0.33, 0.6, 0.95), max(skyReflect * 0.38, blueBand * 0.42));',
-                '  chromeTint = mix(chromeTint, vec3(0.95, 0.67, 0.32), max(warmReflect * 0.18, amberBand * 0.26));',
-                '  chromeTint = mix(chromeTint, vec3(0.006, 0.01, 0.018), shadowReflect * 0.26);',
-                '  float tintMask = smoothstep(0.18, 0.86, value) * (1.0 - smoothstep(0.92, 1.0, value));',
-                '  color = mix(color, chromeTint, tintMask);',
-                '  color = mix(color, vec3(dot(color, vec3(0.333))), 0.24);',
-                '  gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);',
-                '}'
-            ].join('\n');
-
-            function compileShader(type, source) {
-                const shader = gl.createShader(type);
-                gl.shaderSource(shader, source);
-                gl.compileShader(shader);
-                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-                    throw new Error(gl.getShaderInfoLog(shader) || 'Shader compile failed');
-                }
-                return shader;
-            }
-
-            let program;
-            try {
-                const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
-                const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
-                program = gl.createProgram();
-                gl.attachShader(program, vertexShader);
-                gl.attachShader(program, fragmentShader);
-                gl.linkProgram(program);
-                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-                    throw new Error(gl.getProgramInfoLog(program) || 'Shader link failed');
-                }
-            } catch (error) {
-                return;
-            }
-
-            const buffer = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-
-            const positionLocation = gl.getAttribLocation(program, 'a_position');
-            const resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
-            const timeLocation = gl.getUniformLocation(program, 'u_time');
-            const scrollLocation = gl.getUniformLocation(program, 'u_scroll');
-
-            let rafId = null;
-            let startTime = performance.now();
-
-            function getScrollOffset() {
-                return window.scrollY
-                    || window.pageYOffset
-                    || document.documentElement.scrollTop
-                    || document.body.scrollTop
-                    || 0;
-            }
-
-            function resize() {
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                const width = Math.max(1, Math.floor(window.innerWidth * dpr));
-                const height = Math.max(1, Math.floor(window.innerHeight * dpr));
-                if (canvas.width !== width || canvas.height !== height) {
-                    canvas.width = width;
-                    canvas.height = height;
-                }
-                gl.viewport(0, 0, width, height);
-            }
-
-            function render(now) {
-                resize();
-                gl.useProgram(program);
-                gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-                gl.enableVertexAttribArray(positionLocation);
-                gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-                gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-                gl.uniform1f(timeLocation, reducedMotionQuery.matches ? 0 : (now - startTime) / 1000);
-                gl.uniform1f(scrollLocation, getScrollOffset());
-                gl.drawArrays(gl.TRIANGLES, 0, 6);
-                if (!reducedMotionQuery.matches) {
-                    rafId = requestAnimationFrame(render);
-                } else {
-                    rafId = null;
-                }
-            }
-
-            function requestRender() {
-                if (rafId === null) {
-                    rafId = requestAnimationFrame(render);
-                }
-            }
-
-            document.body.classList.add('foil-canvas-ready');
-            window.addEventListener('resize', requestRender, { passive: true });
-            window.addEventListener('scroll', requestRender, { passive: true });
-            reducedMotionQuery.addEventListener('change', () => {
-                startTime = performance.now();
-                requestRender();
-            });
-            requestRender();
-        }
-
-        initFoilCanvas();
-
-        loadLibrary();
-    </script>
 </body>
 </html>

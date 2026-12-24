@@ -5,46 +5,58 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Swag / Studio Baglioni</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="assets/fonts/SpaceGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/IBMPlexMono-Bold-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="data/swag.json" as="fetch" crossorigin>
+    <script src="scripts/swag.js" defer></script>
 
     <style>
+        @font-face {
+            font-family: "Space Grotesk";
+            src: url("assets/fonts/SpaceGrotesk-latin.woff2") format("woff2");
+            font-weight: 300 700;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "IBM Plex Mono";
+            src: url("assets/fonts/IBMPlexMono-Bold-latin.woff2") format("woff2");
+            font-weight: 700;
+            font-display: swap;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        ::selection { background: #ff4f00; color: #f0eee9; }
+
         html {
+            overflow-x: hidden;
+            scrollbar-width: none;
             scroll-behavior: smooth;
-            scroll-snap-type: y proximity;
             scroll-padding-top: 72px;
         }
 
-        body.swag-page {
+        /* Switched on once the products are in, or the browser latches onto the closing section. */
+        html.is-ready { scroll-snap-type: y proximity; }
+
+        body {
             --swag-black: #080806;
-            --swag-ink: #11110d;
             --swag-cream: #f2ead7;
-            --swag-paper: #e6dcc7;
             --swag-blue: #1238ff;
             --swag-orange: #ff4f00;
             --swag-rule: rgba(8, 8, 6, 0.22);
             --swag-soft-rule: rgba(242, 234, 215, 0.18);
 
-            margin: 0;
             background: var(--swag-black);
             color: var(--swag-cream);
             font-family: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
             -webkit-font-smoothing: antialiased;
             line-height: 1.05;
-            overflow-x: hidden;
-            cursor: default !important;
         }
 
-        body.swag-page::before { display: none; }
+        button { cursor: pointer; }
 
-        body.swag-page a,
-        body.swag-page button {
-            cursor: pointer !important;
-        }
-
-        body.swag-page .nav-overlay {
+        .nav-overlay {
             position: fixed;
             top: 0;
             left: 0;
@@ -62,8 +74,8 @@
             z-index: 100;
         }
 
-        body.swag-page .logo-minimal,
-        body.swag-page .nav-links a {
+        .logo-minimal,
+        .nav-links a {
             font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
             font-size: 11px;
             font-weight: 700;
@@ -74,13 +86,13 @@
             color: var(--swag-cream);
         }
 
-        body.swag-page .logo-minimal {
+        .logo-minimal {
             display: inline-flex;
             align-items: center;
             gap: 10px;
         }
 
-        body.swag-page .logo-minimal::before {
+        .logo-minimal::before {
             content: "";
             width: 48px;
             height: 12px;
@@ -96,7 +108,7 @@
             flex: 0 0 auto;
         }
 
-        body.swag-page .nav-links {
+        .nav-links {
             display: flex;
             align-items: center;
             justify-content: flex-end;
@@ -104,25 +116,25 @@
             min-width: 0;
         }
 
-        body.swag-page .nav-links a {
+        .nav-links a {
             opacity: 0.62;
             white-space: nowrap;
             transition: color 160ms ease, opacity 160ms ease;
         }
 
-        body.swag-page .nav-links a:hover,
-        body.swag-page .nav-links a:focus-visible {
+        .nav-links a:hover,
+        .nav-links a:focus-visible {
             color: var(--swag-orange);
             opacity: 1;
             outline: none;
         }
 
-        body.swag-page .nav-links a[aria-current="page"] {
+        .nav-links a[aria-current="page"] {
             color: var(--swag-orange);
             opacity: 1;
         }
 
-        body.swag-page main {
+        main {
             min-height: 100vh;
             padding-top: 72px;
         }
@@ -134,7 +146,6 @@
 
         .swag-spread {
             --piece-accent: var(--swag-orange);
-            --piece-backdrop: #1b2133;
             min-height: calc(100vh - 72px);
             scroll-snap-align: start;
             position: relative;
@@ -189,18 +200,6 @@
             color: var(--piece-accent);
             writing-mode: vertical-rl;
             transform: rotate(180deg);
-        }
-
-        .swag-system-label {
-            margin: 0;
-            max-width: 10ch;
-            font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            line-height: 1.45;
-            text-transform: uppercase;
-            color: rgba(242, 234, 215, 0.66);
         }
 
         .swag-imagery {
@@ -326,20 +325,9 @@
             filter: contrast(1.12) saturate(1);
         }
 
-        .swag-hero.is-empty {
-            min-height: clamp(420px, 68vh, 780px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            color: rgba(242, 234, 215, 0.76);
-            font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            line-height: 1.45;
+        .swag-error {
+            padding: 80px 24px;
             text-align: center;
-            text-transform: uppercase;
         }
 
         .swag-view-toggle {
@@ -371,7 +359,7 @@
 
         .swag-view-toggle button:disabled {
             color: rgba(242, 234, 215, 0.25);
-            cursor: not-allowed !important;
+            cursor: not-allowed;
         }
 
         .swag-view-toggle button:not(:disabled):hover {
@@ -384,8 +372,6 @@
             color: var(--swag-cream);
             box-shadow: inset 0 0 0 1px rgba(242, 234, 215, 0.54);
         }
-
-        .toggle-divider { display: none; }
 
         .swag-spec {
             position: relative;
@@ -517,14 +503,14 @@
         }
 
         .swag-datasheet::before {
-            content: "TECHNICAL DOSSIER";
+            content: "Details";
             grid-column: 1 / -1;
             display: flex;
             align-items: center;
             min-height: 28px;
             padding: 0 8px;
             background: var(--piece-accent);
-            color: var(--swag-black);
+            color: var(--swag-cream);
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.16em;
@@ -794,67 +780,28 @@
 
         @media (max-width: 680px) {
             html {
-                scroll-snap-type: none;
+                scroll-snap-type: none !important;
                 scroll-padding-top: 58px;
             }
 
-            body.swag-page .nav-overlay {
+            .nav-overlay {
                 height: 58px;
                 grid-template-columns: auto minmax(0, 1fr);
                 gap: 12px;
                 padding: 0 14px;
             }
 
-            body.swag-page .logo-minimal,
-            body.swag-page .nav-links a {
-                font-size: 9px;
-                letter-spacing: 0.09em;
+            .logo-minimal,
+            .nav-links a {
+                font-size: 10px;
+                letter-spacing: 0.02em;
             }
 
-            body.swag-page .logo-minimal {
-                width: auto;
-                overflow: visible;
-                white-space: nowrap;
-            }
+            .logo-minimal::before { display: none; }
 
-            body.swag-page .logo-minimal::before {
-                width: 35px;
-                height: 9px;
-                background:
-                    linear-gradient(
-                        90deg,
-                        var(--swag-orange) 0 9px,
-                        transparent 9px 13px,
-                        var(--swag-blue) 13px 22px,
-                        transparent 22px 26px,
-                        var(--swag-cream) 26px 35px
-                    );
-            }
+            .nav-links { gap: clamp(7px, 2.6vw, 14px); }
 
-            body.swag-page .nav-links {
-                justify-content: flex-end;
-                gap: 9px;
-            }
-
-            body.swag-page .nav-links a {
-                display: none;
-            }
-
-            body.swag-page .nav-links::after {
-                content: "05 SWAG";
-                position: fixed;
-                top: 25px;
-                left: 118px;
-                color: var(--swag-orange);
-                font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
-                font-size: 9px;
-                font-weight: 700;
-                letter-spacing: 0.09em;
-                line-height: 1;
-                text-transform: uppercase;
-            }
-
-            body.swag-page main { padding-top: 58px; }
+            main { padding-top: 58px; }
 
             .swag-spread,
             .swag-spread:nth-child(even) {
@@ -884,10 +831,6 @@
                 font-size: 34px;
             }
 
-            .swag-system-label {
-                display: none;
-            }
-
             .swag-imagery,
             .swag-spread:nth-child(even) .swag-imagery,
             .swag-spec,
@@ -895,7 +838,6 @@
                 grid-column: 1;
                 min-width: 0;
                 max-width: 100%;
-                box-sizing: border-box;
             }
 
             .swag-imagery,
@@ -1005,7 +947,6 @@
                 width: auto;
                 justify-self: stretch;
                 max-width: 100%;
-                box-sizing: border-box;
                 padding: 18px;
                 font-size: 24px;
                 transform: none;
@@ -1016,7 +957,6 @@
                 grid-template-columns: 1fr;
                 width: auto;
                 max-width: 100%;
-                box-sizing: border-box;
                 transform: none;
                 padding: 10px;
                 box-shadow: 6px 6px 0 color-mix(in oklab, var(--piece-accent) 74%, #000 26%);
@@ -1072,7 +1012,6 @@
                 width: auto;
                 justify-self: stretch;
                 max-width: 100%;
-                box-sizing: border-box;
                 transform: none;
             }
 
@@ -1090,16 +1029,10 @@
             }
         }
 
-        @media (max-width: 430px) {
-            body.swag-page .nav-links a {
-                font-size: 8px;
-            }
-        }
-
         @media (prefers-reduced-motion: reduce) {
             html {
                 scroll-behavior: auto;
-                scroll-snap-type: none;
+                scroll-snap-type: none !important;
             }
 
             .swag-hero img,
@@ -1119,15 +1052,15 @@
         }
     </style>
 </head>
-<body class="swag-page">
+<body>
     <nav class="nav-overlay" aria-label="Primary">
         <a class="logo-minimal" href="index.html">HOME</a>
         <div class="nav-links">
-            <a href="about.html">01 About</a>
-            <a href="projects.html">02 Projects</a>
-            <a href="other.html">03 Library</a>
-            <a href="cinema.html">04 Cinema</a>
-            <a href="swag.html" aria-current="page">05 Swag</a>
+            <a href="about.html">About</a>
+            <a href="projects.html">Projects</a>
+            <a href="other.html">Library</a>
+            <a href="cinema.html">Cinema</a>
+            <a href="swag.html" aria-current="page">Swag</a>
         </div>
     </nav>
 
@@ -1148,15 +1081,13 @@
             <canvas class="swag-stage-canvas" data-stage-canvas aria-hidden="true"></canvas>
             <aside class="swag-index-rail" aria-hidden="true">
                 <p class="swag-edition" data-edition></p>
-                <p class="swag-system-label">Pixel knit field</p>
             </aside>
             <div class="swag-imagery">
                 <div class="swag-hero" data-hero>
-                    <img alt="" data-hero-img>
+                    <img alt="" data-hero-img decoding="async">
                 </div>
                 <div class="swag-view-toggle" role="group" aria-label="View">
                     <button type="button" data-view="front" aria-pressed="true">Front</button>
-                    <span class="toggle-divider" aria-hidden="true">/</span>
                     <button type="button" data-view="back" aria-pressed="false">Back</button>
                 </div>
             </div>
@@ -1178,14 +1109,12 @@
                 <div class="swag-controls">
                     <div class="swag-colorways">
                         <div class="swag-colorways-label">Colorway <strong data-active-colorway></strong></div>
-                        <ul class="swag-swatches" data-swatches role="listbox" aria-label="Choose colorway"></ul>
+                        <ul class="swag-swatches" data-swatches aria-label="Choose colorway"></ul>
                     </div>
                     <div class="swag-cta" data-cta></div>
                 </div>
             </div>
         </article>
     </template>
-
-    <script src="scripts/swag.js" defer></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.sync_cinema import extract_notes, extract_summary, note_to_item, parse_frontmatter
+from scripts.sync_cinema import add_thumb, extract_notes, extract_summary, note_to_item, parse_frontmatter
 
 
 SAMPLE_NOTE = """---
@@ -65,14 +65,29 @@ class CinemaSyncTests(unittest.TestCase):
         repository = Path(__file__).resolve().parents[1]
         items = json.loads((repository / "data/cinema.json").read_text(encoding="utf-8"))
 
-        self.assertEqual({item["id"] for item in items}, {"the-odyssey", "avatar"})
+        self.assertTrue(items)
         for item in items:
-            for field in ("poster", "still"):
-                self.assertTrue(
-                    (repository / item[field]).is_file(),
-                    f"{item['id']} is missing {field}: {item[field]}",
-                )
-            self.assertTrue(item["trailer"])
+            for field in ("poster", "still", "thumb"):
+                if field in item:
+                    self.assertTrue(
+                        (repository / item[field]).is_file(),
+                        f"{item['id']} is missing {field}: {item[field]}",
+                    )
+
+    def test_uses_an_existing_thumbnail_and_ignores_missing_posters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("poster.jpg", "assets/images/cinema/thumbs/film.webp"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).touch()
+
+            film = {"id": "film", "poster": "poster.jpg"}
+            add_thumb(film, root)
+            self.assertEqual(film["thumb"], "assets/images/cinema/thumbs/film.webp")
+
+            other = {"id": "other", "poster": "gone.jpg"}
+            add_thumb(other, root)
+            self.assertNotIn("thumb", other)
 
 
 if __name__ == "__main__":

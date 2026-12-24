@@ -15,7 +15,8 @@
     ],
     "summary": "Logged in the cinema archive as a three-star 2025 film.",
     "notes": "",
-    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg"
+    "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg",
+    "thumb": "assets/images/cinema/thumbs/the-phoenician-scheme.webp"
   },
   {
     "id": "28-years-later",
@@ -33,7 +34,8 @@
     ],
     "summary": "Logged in the cinema archive as a two-star 2025 film.",
     "notes": "",
-    "poster": "assets/images/cinema/28-years-later-poster.jpg"
+    "poster": "assets/images/cinema/28-years-later-poster.jpg",
+    "thumb": "assets/images/cinema/thumbs/28-years-later.webp"
   },
   {
     "id": "ghost-elephants",
@@ -51,7 +53,8 @@
     ],
     "summary": "Logged in the cinema archive as a two-star 2025 documentary.",
     "notes": "",
-    "poster": "assets/images/cinema/ghost-elephants-poster.jpg"
+    "poster": "assets/images/cinema/ghost-elephants-poster.jpg",
+    "thumb": "assets/images/cinema/thumbs/ghost-elephants.webp"
   },
   {
     "id": "marty-supreme",
@@ -70,7 +73,8 @@
     "summary": "Logged in the cinema archive as a two-star 2025 film.",
     "notes": "",
     "poster": "assets/images/cinema/marty-supreme-poster.jpg",
-    "accent": "#b5763f"
+    "accent": "#b5763f",
+    "thumb": "assets/images/cinema/thumbs/marty-supreme.webp"
   },
   {
     "id": "how-to-make-a-killing",
@@ -89,7 +93,8 @@
     "summary": "Logged in the cinema archive as a two-star 2026 film.",
     "notes": "",
     "poster": "assets/images/cinema/how-to-make-a-killing-poster.jpg",
-    "accent": "#1f5d43"
+    "accent": "#1f5d43",
+    "thumb": "assets/images/cinema/thumbs/how-to-make-a-killing.webp"
   },
   {
     "id": "you-can-see-everything",
@@ -108,7 +113,8 @@
     "summary": "Logged in the cinema archive as a three-star 2026 documentary.",
     "notes": "",
     "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
-    "accent": "#27576e"
+    "accent": "#27576e",
+    "thumb": "assets/images/cinema/thumbs/you-can-see-everything.webp"
   },
   {
     "id": "parasite",
@@ -127,7 +133,8 @@
     "summary": "Logged in the cinema archive as a five-star 2019 film from the Things movie list.",
     "notes": "",
     "poster": "assets/images/cinema/parasite-poster.jpg",
-    "accent": "#3b7648"
+    "accent": "#3b7648",
+    "thumb": "assets/images/cinema/thumbs/parasite.webp"
   },
   {
     "id": "oldboy",
@@ -146,7 +153,8 @@
     "summary": "Logged in the cinema archive as a five-star 2003 film from the Things movie list.",
     "notes": "",
     "poster": "assets/images/cinema/oldboy-poster.jpg",
-    "accent": "#ca2e3b"
+    "accent": "#ca2e3b",
+    "thumb": "assets/images/cinema/thumbs/oldboy.webp"
   },
   {
     "id": "backrooms",
@@ -166,7 +174,8 @@
     "summary": "Logged in the cinema archive as a two-star 2026 film watched from the Things movie list.",
     "notes": "",
     "poster": "assets/images/cinema/backrooms-poster.jpg",
-    "accent": "#a69334"
+    "accent": "#a69334",
+    "thumb": "assets/images/cinema/thumbs/backrooms.webp"
   },
   {
     "id": "chinas-van-goghs",
@@ -187,7 +196,8 @@
     "summary": "Logged in the cinema archive as a three-star documentary watched from the Things movie list.",
     "notes": "Good.",
     "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
-    "accent": "#febd0b"
+    "accent": "#febd0b",
+    "thumb": "assets/images/cinema/thumbs/chinas-van-goghs.webp"
   },
   {
     "id": "only-yesterday",
@@ -207,7 +217,8 @@
     "summary": "Logged in the cinema archive as a 1991 animated film with a four-star rating.",
     "notes": "",
     "poster": "assets/images/cinema/only-yesterday-poster.jpg",
-    "accent": "#e0593c"
+    "accent": "#e0593c",
+    "thumb": "assets/images/cinema/thumbs/only-yesterday.webp"
   },
   {
     "id": "the-odyssey",
@@ -226,9 +237,10 @@
     "summary": "First entry in the cinema archive. Logged as a five-star Christopher Nolan film.",
     "notes": "",
     "poster": "assets/images/cinema/odyssey-poster.jpg",
-    "still": "assets/images/cinema/odyssey-still.png",
+    "still": "assets/images/cinema/odyssey-still.webp",
     "trailer": "9Q6r0ax5CKE",
-    "accent": "#d16833"
+    "accent": "#d16833",
+    "thumb": "assets/images/cinema/thumbs/the-odyssey.webp"
   },
   {
     "id": "avatar",
@@ -249,6 +261,7 @@
     "poster": "assets/images/cinema/avatar-poster.jpg",
     "still": "assets/images/cinema/avatar-still.jpg",
     "trailer": "5PSNL1qE6VY",
-    "accent": "#1cb8d0"
+    "accent": "#1cb8d0",
+    "thumb": "assets/images/cinema/thumbs/avatar.webp"
   }
 ]

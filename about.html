@@ -49,7 +49,7 @@
             <hr>
             <p class="t" id="t"></p>
             <div class="sig" id="sig">
-                <img src="assets/images/about/portrait.png" alt="">
+                <img src="assets/images/about/portrait-small.webp" alt="">
                 <span><a href="https://x.com/drebaglioni" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.linkedin.com/in/andrea-baglioni-3b5a2735/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer">Mind</a></span>
             </div>
         </div>
@@ -107,7 +107,6 @@
             }
             if (reduced) { el.textContent = script.filter(s => typeof s === 'string').join(''); el.classList.add('done'); sig.classList.add('on'); }
             else run();
-            const fly = document.createElement('a'); fly.href = 'fly-gambit.html';
             el.addEventListener('click', () => { if (el.classList.contains('done') && window.getSelection().toString() === '') location.href = 'fly-gambit.html'; });
         })();
     </script>
