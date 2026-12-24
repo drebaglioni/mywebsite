@@ -6,29 +6,30 @@
     "subtitle": "Mock-Neck Sweater",
     "caption": "After Moses Rosenthaler — workmanlike, sculptural, never precious.",
     "material": "Dense, compact, heavyweight knit. Sweatshirt-like substance, 600–650g.",
-    "construction": "Fully fashioned. Milano tube collar. No visible rib seams.",
+    "construction": "Fully fashioned. Milano tube collar.",
     "sizes": ["S", "M", "L", "XL"],
     "price_usd": null,
     "buy_url": null,
     "status": "Sampling",
     "colorways": [
       {
-        "name": "Black",
+        "name": "Blue-Black",
         "swatch": "#1a2031",
         "front": "assets/images/swag/moses-black-front.jpg",
         "back": "assets/images/swag/moses-black-back.jpg",
-        "front_backdrop": "#282E41",
-        "back_backdrop": "#2B313E"
+        "front_backdrop": "#1C2233",
+        "back_backdrop": "#1E2230"
       },
       {
-        "name": "Cream",
+        "name": "Stone",
         "swatch": "#d4cdc1",
         "front": "assets/images/swag/moses-cream-front.jpg",
         "back": "assets/images/swag/moses-cream-back.jpg",
-        "front_backdrop": "#C1BCB7",
-        "back_backdrop": "#BAB6B1"
+        "front_backdrop": "#B2AEAA",
+        "back_backdrop": "#9A9692"
       }
-    ]
+    ],
+    "close": "assets/images/swag/moses-close.jpg"
   },
   {
     "id": "nido",
@@ -48,45 +49,46 @@
         "swatch": "#1f4d3a",
         "print_color": "International Orange",
         "front": "assets/images/swag/nido-phthalo-green-front.jpg",
-        "back": "assets/images/swag/nido-phthalo-green-back.jpg",
-        "front_backdrop": "#233D31",
-        "back_backdrop": "#D3D6CC"
+        "back": "assets/images/swag/nido-phthalo-green-back-staged.jpg",
+        "front_backdrop": "#1F362D",
+        "back_backdrop": "#254234"
       },
       {
         "name": "Feather Gray",
         "swatch": "#cfd0cb",
         "print_color": "International Orange",
         "front": "assets/images/swag/nido-feather-gray-front.jpg",
-        "back": "assets/images/swag/nido-feather-gray-back.jpg",
-        "front_backdrop": "#DAD7D4",
-        "back_backdrop": "#D5D1D2"
+        "back": "assets/images/swag/nido-feather-gray-back-staged.jpg",
+        "front_backdrop": "#D8D5D2",
+        "back_backdrop": "#B8B4B0"
       },
       {
         "name": "International Orange",
         "swatch": "#e6531d",
         "print_color": "Midnight Navy",
         "front": "assets/images/swag/nido-international-orange-front.jpg",
-        "back": "assets/images/swag/nido-international-orange-back.jpg",
-        "front_backdrop": "#F4AD7B",
-        "back_backdrop": "#F6DFD2"
+        "back": "assets/images/swag/nido-international-orange-back-staged.jpg",
+        "front_backdrop": "#EE9E6C",
+        "back_backdrop": "#CE9067"
       },
       {
         "name": "Midnight Navy",
         "swatch": "#1a2238",
         "print_color": "Cream",
         "front": "assets/images/swag/nido-midnight-navy-front.jpg",
-        "back": "assets/images/swag/nido-midnight-navy-back.jpg",
-        "front_backdrop": "#181F30",
-        "back_backdrop": "#BEBCC9"
+        "back": "assets/images/swag/nido-midnight-navy-back-staged.jpg",
+        "front_backdrop": "#141A2A",
+        "back_backdrop": "#1C2437"
       }
-    ]
+    ],
+    "close": "assets/images/swag/nido-close.jpg"
   },
   {
     "id": "octo",
     "name": "Octo",
     "edition": "03",
     "subtitle": "Psyche Field Hood",
-    "caption": "A black hooded shell traced with white octopus-field lines across the body, sleeves, and hood.",
+    "caption": "A black hooded shell traced with white octopus-field lines.",
     "material": "Lightweight technical shell in black with high-contrast white field graphics.",
     "construction": "Full-zip hooded jacket. Elastic cuffs and hem. Front and back graphic linework following the hood, sleeves, and body.",
     "sizes": ["S", "M", "L", "XL"],
@@ -98,11 +100,12 @@
         "name": "Black",
         "swatch": "#101010",
         "print_color": "White",
-        "front": "assets/images/swag/octo-black-front.jpg",
-        "back": "assets/images/swag/octo-black-back.jpg",
-        "front_backdrop": "#F2F2F0",
-        "back_backdrop": "#F2F2F0"
+        "front": "assets/images/swag/octo-black-front-staged.jpg",
+        "back": "assets/images/swag/octo-black-back-staged.jpg",
+        "front_backdrop": "#4D4E53",
+        "back_backdrop": "#4E4F54"
       }
-    ]
+    ],
+    "close": "assets/images/swag/octo-close.jpg"
   }
 ]
