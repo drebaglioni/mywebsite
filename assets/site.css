@@ -1,4 +1,4 @@
-/* Shared across every room: type, colour, menu, transition and doorway.
+/* Shared across every room: type, colour, menu and doorway.
    Each page keeps its own world in its own stylesheet. */
 @font-face {
     font-family: "Anybody";
@@ -212,29 +212,6 @@ a { color: inherit; }
 @media (max-width: 760px) {
     .next-room a { min-height: 46vh; }
 }
-
-/* ---------- Dots carry the visitor from one room to the next ---------- */
-.dot-veil {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483000;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-
-html.is-arriving::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 2147482999;
-    background: var(--room);
-    pointer-events: none;
-    /* Never leave a visitor behind the veil if the script fails. */
-    animation: veil-failsafe 1ms linear 1600ms forwards;
-}
-
-@keyframes veil-failsafe { to { visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
