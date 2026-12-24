@@ -1,0 +1,242 @@
+/* Shared across every room: type, colour, menu, transition and doorway.
+   Each page keeps its own world in its own stylesheet. */
+@font-face {
+    font-family: "Anybody";
+    src: url("fonts/Anybody-latin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 50% 150%;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Instrument Sans";
+    src: url("fonts/InstrumentSans-latin.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+:root {
+    --orange: #ff4f00;
+    --blue: #0047ff;
+    --ink: #0b0b0c;
+    --paper: #f2f0e6;
+
+    --display: "Anybody", "Arial Black", sans-serif;
+    --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+
+    --gutter: clamp(20px, 2.8vw, 48px);
+    --header: 64px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --room: var(--paper);
+    --room-ink: var(--ink);
+    --header-bg: transparent;
+    --header-ink: var(--room-ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+    background: var(--room);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--room);
+    color: var(--room-ink);
+    font-family: var(--text);
+    font-size: 17px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+img, video, canvas { display: block; }
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+::selection { background: var(--orange); color: #fff; }
+
+:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.display {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: 150%;
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+}
+
+/* ---------- Menu ---------- */
+.site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header);
+    padding: 0 var(--gutter);
+    background: var(--header-bg);
+    color: var(--header-ink);
+    font: 500 15px/1 var(--text);
+}
+
+.site-header a,
+.menu-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-name { font-weight: 700; }
+
+.site-links {
+    display: flex;
+    gap: clamp(18px, 2.2vw, 34px);
+}
+
+.site-links a {
+    background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.8em) / 0 1.5px no-repeat;
+    transition: background-size 300ms var(--ease);
+}
+
+.site-links a:hover,
+.site-links a[aria-current="page"] { background-size: 100% 1.5px; }
+
+.menu-button {
+    display: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+}
+
+.site-menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0 var(--gutter) calc(28px + env(safe-area-inset-bottom));
+    border: 0;
+    background: var(--ink);
+    color: var(--paper);
+    overflow-y: auto;
+}
+
+.site-menu:popover-open {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.site-menu .menu-button {
+    display: inline-flex;
+    align-self: flex-end;
+    height: var(--header);
+}
+
+.site-menu nav {
+    display: grid;
+    gap: 6px;
+}
+
+.site-menu nav a {
+    padding: 6px 0;
+    font: 900 clamp(38px, 13.4vw, 92px)/0.95 var(--display);
+    font-stretch: 100%;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+
+.site-menu nav a[aria-current="page"] { color: var(--orange); }
+
+@media (max-width: 760px) {
+    .site-links { display: none; }
+    .site-header > .menu-button { display: inline-flex; }
+}
+
+/* ---------- Doorway: every page ends by opening the next room ---------- */
+.next-room {
+    position: relative;
+    z-index: 2;
+    background: var(--next, var(--paper));
+    color: var(--next-ink, var(--ink));
+}
+
+.next-room a {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: min(68vh, 640px);
+    padding: var(--gutter);
+    text-decoration: none;
+    overflow: hidden;
+}
+
+.next-room span { font-size: 17px; }
+
+.next-room strong {
+    font-family: var(--display);
+    font-size: clamp(52px, 14.5vw, 260px);
+    font-weight: 900;
+    font-stretch: 70%;
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    transition: font-stretch 700ms var(--ease);
+}
+
+.next-room a:hover strong,
+.next-room a:focus-visible strong { font-stretch: 120%; }
+.next-room a:focus-visible { outline-offset: -8px; }
+
+/* ---------- Dots carry the visitor from one room to the next ---------- */
+.dot-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+html.is-arriving::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2147482999;
+    background: var(--room);
+    pointer-events: none;
+    /* Never leave a visitor behind the veil if the script fails. */
+    animation: veil-failsafe 1ms linear 1600ms forwards;
+}
+
+@keyframes veil-failsafe { to { visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+    }
+}
