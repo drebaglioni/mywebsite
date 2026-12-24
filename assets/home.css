@@ -20,6 +20,12 @@ body {
     height: 100%;
 }
 
+/* The dots thin out behind the menu so its letters stay readable. */
+.sculpture {
+    -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.12) 52px, #000 130px);
+    mask-image: linear-gradient(rgba(0, 0, 0, 0.12) 52px, #000 130px);
+}
+
 .sculpture-back { z-index: 1; touch-action: none; }
 .sculpture-front { z-index: 3; pointer-events: none; }
 
@@ -51,6 +57,59 @@ body {
 
 /* The name is already the page, so the menu stands alone on the right. */
 .site-header { justify-content: flex-end; }
+
+/* The menu is eaten away like the sculpture. It arrives whole, melts, and heals when touched. */
+@font-face {
+    font-family: "Climate Crisis";
+    src: url("fonts/ClimateCrisis-latin.woff2") format("woff2");
+    font-display: swap;
+}
+
+.site-links a,
+.menu-button,
+.site-menu nav a {
+    font-family: "Climate Crisis", var(--display);
+    font-weight: 400;
+    font-stretch: 100%;
+    font-variation-settings: "YEAR" 2019;
+    line-height: 1;
+    text-transform: uppercase;
+    transition: font-variation-settings 450ms var(--ease), color 200ms linear;
+}
+
+.site-links { gap: clamp(14px, 1.9vw, 30px); }
+.site-links a { background: none; font-size: clamp(14px, 1.5vw, 23px); }
+.menu-button { font-size: 20px; }
+.site-menu nav a { font-size: min(11vw, 72px); }
+
+.site-links a:focus-visible,
+.site-menu nav a:focus-visible {
+    color: var(--orange);
+    font-variation-settings: "YEAR" 1979;
+}
+
+/* Only where there is a pointer: on phones a tap would leave the word stuck. */
+@media (hover: hover) {
+    .site-links a:hover,
+    .menu-button:hover,
+    .site-menu nav a:hover {
+        color: var(--orange);
+        font-variation-settings: "YEAR" 1979;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .site-links a { animation: melt 2600ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+    .site-links a:nth-child(2) { animation-delay: 160ms; }
+    .site-links a:nth-child(3) { animation-delay: 320ms; }
+    .site-links a:nth-child(4) { animation-delay: 480ms; }
+    .site-links a:nth-child(5) { animation-delay: 640ms; }
+    .site-menu:popover-open nav a { animation: melt 1500ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+}
+
+@keyframes melt {
+    from { font-variation-settings: "YEAR" 1979; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
     .name { animation: name-open 1500ms var(--ease) 120ms both; }

@@ -279,56 +279,87 @@
             };
         },
 
-        // Swag: the page is knitted over, row by row, then the knit comes loose.
+        // Studio: the page becomes one blank orange canvas. A blade cuts it three times,
+        // the cuts fall open, and the room behind pulls the canvas apart.
         swag(s) {
-            const cw = Math.max(20, s.w / 52), ch = cw * 0.8;
-            const cols = Math.ceil(s.w / cw), rows = Math.ceil(s.h / ch) + 1;
-            const INK = '#101116', CREAM = '#F0E8D6', ORANGE = '#FF4F00', BLUE = '#2F45E8';
-            const colour = (x, y) => {
-                const band = y % 14, m = Math.abs((x % 12) - 6);
-                if (band === 0 || band === 12) return ORANGE;
-                if (band === 1 || band === 11) return x % 2 ? CREAM : INK;
-                if (band >= 3 && band <= 9) {
-                    const d = m + Math.abs(band - 6);
-                    if (d === 3 || d === 7) return CREAM;
-                    if (d < 2) return BLUE;
+            const tall = s.h > s.w;
+            // x and y are the middle of each cut; long is its length, lean its tilt, bow its curve.
+            const CUTS = (tall
+                ? [{ x: 0.5, y: 0.46, long: 0.74, lean: 0.05 }, { x: 0.24, y: 0.55, long: 0.56, lean: 0.03 }, { x: 0.77, y: 0.6, long: 0.5, lean: 0.07 }]
+                : [{ x: 0.47, y: 0.49, long: 0.8, lean: 0.07 }, { x: 0.3, y: 0.56, long: 0.6, lean: 0.045 }, { x: 0.655, y: 0.45, long: 0.66, lean: 0.09 }]
+            ).map((cut, i) => ({ ...cut, bow: [0.012, -0.01, 0.016][i], start: 0.2 + i * 0.075 }));
+            const STEPS = 44;
+            s.animate(OLD, [{ opacity: 1 }, { opacity: 1, offset: 0.18, easing: 'steps(1)' }, { opacity: 0, offset: 0.181 }, { opacity: 0 }]);
+
+            // The outline of a cut: pointed at both ends, fullest just below the middle.
+            const outline = (cut, t) => {
+                const blade = easeInOut(span(t, cut.start, cut.start + 0.11));
+                if (!blade) return null;
+                const relax = easeOut(span(t, cut.start + 0.06, cut.start + 0.34));
+                // First the cut rips past the top and bottom of the screen, then it is drawn wide.
+                const rip = Math.pow(span(t, 0.54, 0.8), 2);
+                const pull = Math.pow(span(t, 0.62, 0.97), 3);
+                const length = cut.long * s.h * (1 + rip * 5 + pull * 8);
+                const half = 1.1 + relax * Math.min(s.w * (tall ? 0.036 : 0.019), 30) + pull * s.w * 0.95;
+                const top = cut.y * s.h - length / 2;
+                const left = [], right = [], shade = [], shine = [], cast = [];
+                const lip = half * 1.5 * relax;
+                for (let n = 0; n <= STEPS; n++) {
+                    const u = (n / STEPS) * blade;
+                    const middle = cut.x * s.w - ((u - 0.5) * cut.lean * s.h + Math.sin(u * Math.PI) * -cut.bow * s.w) * (1 + rip * 3);
+                    const full = Math.pow(Math.sin(Math.PI * Math.pow(n / STEPS, 0.88)), 1.25);
+                    const wide = half * full, y = top + u * length;
+                    left.push([middle - wide * 0.92, y]);
+                    right.push([middle + wide * 1.08, y]);
+                    // Everything narrows to nothing at the points, like the cut itself.
+                    shade.push([middle - wide * 0.92 - lip * full * 1.7, y]);
+                    shine.push([middle + wide * 1.08 + lip * full, y]);
+                    cast.push([middle - wide * 0.92 + wide * 1.1, y]);
                 }
-                return INK;
+                return { left, right, shade, shine, cast, relax, pull };
             };
-            const done = 0.52;
-            s.animate(OLD, [
-                { clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(${s.h}px 0 0 0)`, offset: done, easing: 'steps(1)' }, { clipPath: `inset(${s.h}px 0 0 0)` }
-            ]);
+            const line = (c, points) => points.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y)));
+            const shape = (c, cut) => {
+                c.beginPath();
+                line(c, cut.left);
+                [...cut.right].reverse().forEach(([x, y]) => c.lineTo(x, y));
+                c.closePath();
+            };
+            // Shading from one line towards another, built from thin layers that pile up at the first.
+            const between = (c, from, to, colour, strength) => {
+                c.fillStyle = colour;
+                c.globalAlpha = strength / 16;
+                for (let n = 1; n <= 16; n++) {
+                    const k = Math.pow(n / 16, 1.6);
+                    c.beginPath();
+                    line(c, from);
+                    for (let m = to.length - 1; m >= 0; m--) c.lineTo(lerp(from[m][0], to[m][0], k), to[m][1]);
+                    c.closePath();
+                    c.fill();
+                }
+                c.globalAlpha = 1;
+            };
             return {
-                ms: 1200,
+                ms: 1600,
                 draw(c, t) {
-                    const head = span(t, 0, done) * (s.h / ch) * cols;
-                    for (let y = 0; y < rows; y++) {
-                        for (let x = 0; x < cols; x++) {
-                            const order = y * cols + (y % 2 ? cols - 1 - x : x);
-                            if (order > head + cols) return;
-                            if (order > head) continue;
-                            // Loosens in clumps of 2x2, like the blocks behind the sweater.
-                            const clump = noise((x >> 1) * 13 + (y >> 1) * 71);
-                            const gone = span(t, 0.56 + clump * 0.3, 0.68 + clump * 0.3);
-                            if (gone === 1) continue;
-                            const px = x * cw, py = y * ch + gone * gone * 60;
-                            c.globalAlpha = 1 - gone;
-                            c.fillStyle = '#07080b';
-                            if (!gone) c.fillRect(px, py, cw + 1, ch + 1);
-                            c.fillStyle = colour(x, y);
-                            c.beginPath();
-                            for (const side of [-1, 1]) {
-                                const mid = px + cw / 2, out = mid + side * cw * 0.47;
-                                c.moveTo(mid + side * 0.6, py + ch * 0.5);
-                                c.lineTo(out, py - ch * 0.12);
-                                c.lineTo(out, py + ch * 0.55);
-                                c.lineTo(mid + side * 0.6, py + ch * 1.18);
-                                c.closePath();
-                            }
-                            c.fill();
-                        }
+                    c.globalAlpha = easeOut(span(t, 0, 0.17));
+                    c.fillStyle = '#FF4F00';
+                    c.fillRect(0, 0, s.w, s.h);
+                    c.globalAlpha = 1;
+                    const cuts = CUTS.map((cut) => outline(cut, t)).filter(Boolean);
+                    if (!cuts.length) return;
+                    // The canvas curls inward at each cut: one lip in shade, the other catching light.
+                    for (const cut of cuts) {
+                        between(c, cut.left, cut.shade, '#6E1500', 1.3 * cut.relax);
+                        between(c, cut.right, cut.shine, '#FFB07A', 0.8 * cut.relax);
                     }
+                    c.globalCompositeOperation = 'destination-out';
+                    c.fillStyle = '#000';
+                    for (const cut of cuts) { shape(c, cut); c.fill(); }
+                    // Drawn behind what is left of the canvas, so its shadow falls only inside the cuts.
+                    c.globalCompositeOperation = 'destination-over';
+                    for (const cut of cuts) between(c, cut.left, cut.cast, '#000', 1.6 * (1 - clamp(cut.pull * 12)));
+                    c.globalCompositeOperation = 'source-over';
                 }
             };
         },
