@@ -134,6 +134,9 @@
 
         .swag-spread {
             --piece-accent: var(--swag-orange);
+            --accent-on-black: var(--piece-accent);
+            --accent-on-cream: var(--swag-black);
+            --text-on-accent: var(--swag-black);
             --piece-backdrop: #1b2133;
             min-height: calc(100vh - 72px);
             scroll-snap-align: start;
@@ -186,7 +189,7 @@
             font-size: clamp(22px, 4.6vw, 72px);
             font-weight: 700;
             letter-spacing: 0;
-            color: var(--piece-accent);
+            color: var(--accent-on-black);
             writing-mode: vertical-rl;
             transform: rotate(180deg);
         }
@@ -524,7 +527,7 @@
             min-height: 28px;
             padding: 0 8px;
             background: var(--piece-accent);
-            color: var(--swag-black);
+            color: var(--text-on-accent);
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.16em;
@@ -540,12 +543,12 @@
             width: 78px;
             height: 16px;
             background:
-                linear-gradient(var(--swag-black), var(--swag-black)) 0 0 / 4px 16px no-repeat,
-                linear-gradient(var(--swag-black), var(--swag-black)) 9px 0 / 8px 16px no-repeat,
-                linear-gradient(var(--swag-black), var(--swag-black)) 24px 0 / 3px 16px no-repeat,
-                linear-gradient(var(--swag-black), var(--swag-black)) 34px 0 / 11px 16px no-repeat,
-                linear-gradient(var(--swag-black), var(--swag-black)) 52px 0 / 5px 16px no-repeat,
-                linear-gradient(var(--swag-black), var(--swag-black)) 66px 0 / 12px 16px no-repeat;
+                linear-gradient(var(--text-on-accent), var(--text-on-accent)) 0 0 / 4px 16px no-repeat,
+                linear-gradient(var(--text-on-accent), var(--text-on-accent)) 9px 0 / 8px 16px no-repeat,
+                linear-gradient(var(--text-on-accent), var(--text-on-accent)) 24px 0 / 3px 16px no-repeat,
+                linear-gradient(var(--text-on-accent), var(--text-on-accent)) 34px 0 / 11px 16px no-repeat,
+                linear-gradient(var(--text-on-accent), var(--text-on-accent)) 52px 0 / 5px 16px no-repeat,
+                linear-gradient(var(--text-on-accent), var(--text-on-accent)) 66px 0 / 12px 16px no-repeat;
             opacity: 0.72;
             pointer-events: none;
         }
@@ -615,7 +618,7 @@
 
         .swag-colorways-label strong {
             font: inherit;
-            color: var(--piece-accent);
+            color: var(--accent-on-cream);
             text-align: right;
         }
 
@@ -672,7 +675,7 @@
             min-height: 58px;
             padding: 0 16px;
             background: var(--piece-accent);
-            color: var(--swag-black);
+            color: var(--text-on-accent);
             font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
             font-size: 11px;
             font-weight: 700;
@@ -685,7 +688,7 @@
         .swag-buy::after,
         .swag-status::after {
             content: "+";
-            color: var(--swag-black);
+            color: var(--text-on-accent);
             font-size: 22px;
             line-height: 1;
         }
@@ -701,7 +704,7 @@
             min-height: calc(100vh - 72px);
             scroll-snap-align: start;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(260px, 420px);
+            grid-template-columns: minmax(min-content, 1fr) minmax(220px, 420px);
             align-items: end;
             gap: clamp(24px, 5vw, 80px);
             padding: clamp(28px, 5vw, 72px);
@@ -837,22 +840,12 @@
             }
 
             body.swag-page .nav-links a {
-                display: none;
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
             }
 
-            body.swag-page .nav-links::after {
-                content: "05 SWAG";
-                position: fixed;
-                top: 25px;
-                left: 118px;
-                color: var(--swag-orange);
-                font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
-                font-size: 9px;
-                font-weight: 700;
-                letter-spacing: 0.09em;
-                line-height: 1;
-                text-transform: uppercase;
-            }
+            body.swag-page .nav-number { display: none; }
 
             body.swag-page main { padding-top: 58px; }
 
@@ -1090,10 +1083,8 @@
             }
         }
 
-        @media (max-width: 430px) {
-            body.swag-page .nav-links a {
-                font-size: 8px;
-            }
+        @media (max-width: 370px) {
+            body.swag-page .logo-minimal::before { display: none; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1123,11 +1114,11 @@
     <nav class="nav-overlay" aria-label="Primary">
         <a class="logo-minimal" href="index.html">HOME</a>
         <div class="nav-links">
-            <a href="about.html">01 About</a>
-            <a href="projects.html">02 Projects</a>
-            <a href="other.html">03 Library</a>
-            <a href="cinema.html">04 Cinema</a>
-            <a href="swag.html" aria-current="page">05 Swag</a>
+            <a href="about.html"><span class="nav-number">01&nbsp;</span>About</a>
+            <a href="projects.html"><span class="nav-number">02&nbsp;</span>Projects</a>
+            <a href="other.html"><span class="nav-number">03&nbsp;</span>Library</a>
+            <a href="cinema.html"><span class="nav-number">04&nbsp;</span>Cinema</a>
+            <a href="swag.html" aria-current="page"><span class="nav-number">05&nbsp;</span>Swag</a>
         </div>
     </nav>
 
@@ -1137,7 +1128,7 @@
         <section class="swag-closing">
             <div>
                 <p class="swag-closing-eyebrow">Studio Baglioni / Berkeley</p>
-                <p class="swag-closing-line">Sampling closes summer 26.</p>
+                <p class="swag-closing-line">Now sampling</p>
             </div>
             <a class="swag-closing-contact" href="mailto:aristotlecheckmate@gmail.com">aristotlecheckmate@gmail.com</a>
         </section>

@@ -73,6 +73,10 @@ threshold. The checkpoint, camera-training cache, perception weights, video,
 PNGs, and full trajectory remain local in `.context/`; they are reproducible
 but are not bundled into the website.
 
+The raw 640×360 render is black past x=508, where the arena floor ends. The
+published video and poster are cropped to 508×360 (`ffmpeg -vf crop=508:360:0:0`),
+and the player's aspect ratio in `fly-gambit.html` matches that crop.
+
 ## Architecture
 
 The system now has two trained high-level layers above FlyBody:

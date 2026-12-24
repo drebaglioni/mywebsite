@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library Index</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=library-pink-plates-20261210-1">
+    <link rel="stylesheet" href="style.css?v=library-phone-details-20261224-1">
 </head>
 <body class="library-page">
     <main class="library-layout">
@@ -92,6 +92,7 @@
 
         <aside class="library-detail" id="library-detail" aria-live="polite">
             <h3><span>Entry</span><span>Detail</span></h3>
+            <button type="button" class="detail-close" id="detail-close">Close</button>
             <div id="detail-content" class="detail-content">Select an entry to see details.</div>
         </aside>
     </main>
@@ -152,7 +153,8 @@
             count: document.getElementById('result-count'),
             empty: document.getElementById('empty-state'),
             detail: document.getElementById('detail-content'),
-            detailPanel: document.getElementById('library-detail')
+            detailPanel: document.getElementById('library-detail'),
+            detailClose: document.getElementById('detail-close')
         };
 
         function normalizeText(value) {
@@ -822,6 +824,7 @@
         }
 
         function renderDetail() {
+            refs.detailPanel.classList.toggle('is-open', Boolean(state.selectedId));
             if (!state.selectedId) {
                 refs.detail.textContent = 'Select an entry to see details.';
                 return;
@@ -861,6 +864,7 @@
             }
 
             refs.detail.innerHTML = html;
+            refs.detailPanel.scrollTop = 0;
         }
 
         function renderNow() {
@@ -968,10 +972,14 @@
             const itemId = cover.dataset.id;
             state.selectedId = state.selectedId === itemId ? null : itemId;
             scheduleRender();
-            if (window.matchMedia('(max-width: 860px)').matches && refs.detailPanel) {
-                requestAnimationFrame(() => {
-                    refs.detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
+        });
+
+        refs.detailClose.addEventListener('click', () => {
+            const card = refs.shelf.querySelector('.cover-item.selected');
+            state.selectedId = null;
+            scheduleRender();
+            if (card) {
+                card.focus({ preventScroll: true });
             }
         });
 

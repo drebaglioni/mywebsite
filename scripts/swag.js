@@ -36,6 +36,25 @@
         return { r: 43, g: 38, b: 34 };
     };
 
+    // Garment colours range from near-black to near-white, so choose text colours that stay readable.
+    const BLACK = '#080806';
+    const CREAM = '#f2ead7';
+    const MIN_CONTRAST = 4.5;
+
+    const luminance = (value) => {
+        const { r, g, b } = parseHexColor(value);
+        const [lr, lg, lb] = [r, g, b].map((channel) => {
+            const c = channel / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    };
+
+    const contrast = (a, b) => {
+        const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+        return (high + 0.05) / (low + 0.05);
+    };
+
     const resizeMathCanvas = (entry) => {
         const rect = entry.canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
@@ -360,9 +379,14 @@
                 node.style.removeProperty('--piece-backdrop');
             }
             if (cw.swatch) {
-                node.style.setProperty('--piece-accent', cw.swatch);
+                const accent = cw.swatch;
+                node.style.setProperty('--piece-accent', accent);
+                node.style.setProperty('--accent-on-black', contrast(accent, BLACK) >= MIN_CONTRAST ? accent : CREAM);
+                node.style.setProperty('--accent-on-cream', contrast(accent, CREAM) >= MIN_CONTRAST ? accent : BLACK);
+                node.style.setProperty('--text-on-accent', contrast(accent, BLACK) >= contrast(accent, CREAM) ? BLACK : CREAM);
             } else {
-                node.style.removeProperty('--piece-accent');
+                ['--piece-accent', '--accent-on-black', '--accent-on-cream', '--text-on-accent']
+                    .forEach((name) => node.style.removeProperty(name));
             }
             if (stageMath) {
                 stageMath.dataset.mathAccent = cw.swatch || backdrop || '#2b2622';
