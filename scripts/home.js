@@ -8,7 +8,6 @@
 
     const THREE = window.THREE;
     const isPhone = () => window.innerWidth <= 760;
-    const restX = () => (window.innerWidth / window.innerHeight > 1.2 ? 2.3 : 0);
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
     function buildSculpture(THREE, targetPointCount) {
@@ -256,7 +255,7 @@
 
     function drawStill() {
         cloud.rotation.set(-0.08, 0.36, -0.08);
-        cloud.position.set(restX(), 0.4, -0.62);
+        cloud.position.set(0, 0.4, -0.62);
         material.uniforms.uIntro.value = 1;
         render();
     }
@@ -272,7 +271,7 @@
         cloud.rotation.y += (0.36 + pointer.currentX * 0.52 - cloud.rotation.y) * 0.048;
         cloud.rotation.x += (-0.08 + pointer.currentY * 0.34 - cloud.rotation.x) * 0.048;
         cloud.rotation.z += 0.0009;
-        cloud.position.set(restX() + pointer.currentX * 0.46 + drag.x, 0.4 + pointer.currentY * 0.24 + drag.y, -0.62);
+        cloud.position.set(pointer.currentX * 0.46 + drag.x, 0.4 + pointer.currentY * 0.24 + drag.y, -0.62);
 
         material.uniforms.uTime.value = now * 0.001;
         material.uniforms.uIntro.value = Math.min(1, (now - introStart) / 1800);

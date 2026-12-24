@@ -49,18 +49,8 @@ body {
 /* Both lines are set to the same measure, so the name reads as one block. */
 .name span:first-child { font-size: 1.122em; }
 
-.intro {
-    position: absolute;
-    top: calc(var(--header) + 12px);
-    left: var(--gutter);
-    z-index: 4;
-    max-width: 19ch;
-    margin: 0;
-    font-size: clamp(17px, 1.5vw, 22px);
-    line-height: 1.3;
-}
-
-.intro a { text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+/* The name is already the page, so the menu stands alone on the right. */
+.site-header { justify-content: flex-end; }
 
 @media (prefers-reduced-motion: no-preference) {
     .name { animation: name-open 1500ms var(--ease) 120ms both; }
@@ -84,14 +74,14 @@ body {
 }
 
 @media (max-aspect-ratio: 1/1) {
-    /* Keep the dots clear of the introduction. */
+    /* Keep the dots clear of the menu. */
     .sculpture {
-        -webkit-mask-image: linear-gradient(transparent 130px, #000 230px);
-        mask-image: linear-gradient(transparent 130px, #000 230px);
+        -webkit-mask-image: linear-gradient(transparent 56px, #000 150px);
+        mask-image: linear-gradient(transparent 56px, #000 150px);
     }
 }
 
-/* Short, wide screens: keep the name clear of the introduction. */
+/* Upright tablets: a width between the phone and laptop letters. */
 @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
     .name { font-stretch: 100%; font-size: 17.5vw; }
 }
