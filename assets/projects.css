@@ -1,0 +1,135 @@
+/* Projects: one figure on clean paper, holding up whatever you point at. */
+:root {
+    --room: #f2f0e6;
+    --room-ink: var(--blue);
+    --header-ink: var(--ink);
+    --header-bg: var(--room);
+}
+
+.figure-field {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+}
+
+.figure {
+    position: absolute;
+    right: 5vw;
+    bottom: 0;
+    height: min(90svh, 63vw);
+    aspect-ratio: 466 / 819;
+}
+
+.subject { width: 100%; height: 100%; }
+
+/* The sheet starts below the chin, so the face always stays clear. */
+.held {
+    position: absolute;
+    top: 47%;
+    left: 50%;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    transform: translateX(-50%);
+    background: var(--room);
+    overflow: hidden;
+}
+
+.held img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    clip-path: inset(100% 0 0);
+    transition: clip-path 600ms var(--ease);
+}
+
+.figure-field[data-active="gambit"] [data-preview="gambit"],
+.figure-field[data-active="mind"] [data-preview="mind"],
+.figure-field[data-active="vault"] [data-preview="vault"],
+.figure-field[data-active="half"] [data-preview="half"] {
+    z-index: 1;
+    clip-path: inset(0);
+}
+
+.projects {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    align-content: space-between;
+    gap: 5vh clamp(32px, 5vw, 90px);
+    width: 62vw;
+    min-height: 100svh;
+    padding: calc(var(--header) + 3vh) 0 var(--gutter) var(--gutter);
+}
+
+.project-node {
+    display: block;
+    width: fit-content;
+    text-decoration: none;
+}
+
+.gambit, .mind { grid-column: 1 / -1; }
+
+.node-title {
+    display: block;
+    transition: color 200ms linear;
+}
+
+.gambit .node-title { font-size: min(12.4vw, 27svh); font-stretch: 125%; line-height: 0.92; }
+.mind .node-title { font-size: min(5.6vw, 13svh); font-stretch: 110%; }
+.vault .node-title, .half .node-title { font-size: clamp(24px, 2.6vw, 48px); font-stretch: 110%; }
+
+.project-node:hover .node-title,
+.project-node:focus-visible .node-title { color: var(--orange); }
+
+.node-line {
+    display: block;
+    max-width: 34ch;
+    margin-top: 12px;
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.3;
+}
+
+.gambit .node-line { margin-top: 20px; font-size: clamp(17px, 1.5vw, 24px); }
+
+.node-preview { display: none; }
+
+@media (max-width: 760px) {
+    .figure {
+        top: 40px;
+        right: -8vw;
+        bottom: auto;
+        height: auto;
+        width: 49vw;
+    }
+
+    .held { display: none; }
+
+    .projects {
+        display: block;
+        width: auto;
+        min-height: 0;
+        padding: 62vw var(--gutter) 88px;
+    }
+
+    .project-node { width: auto; }
+    .project-node + .project-node { margin-top: 64px; }
+    .gambit .node-title { font-size: 21vw; font-stretch: 100%; }
+    .mind .node-title { font-size: 12.4vw; font-stretch: 86%; }
+    .vault .node-title, .half .node-title { font-size: 12.4vw; font-stretch: 86%; }
+    .node-line { font-size: 17px; }
+
+    .node-preview {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3 / 2;
+        margin-top: 18px;
+        object-fit: cover;
+        object-position: 50% 0;
+    }
+}
