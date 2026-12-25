@@ -803,14 +803,16 @@
                 padding: 0.38rem 0.42rem;
             }
 
+            /* Two books across, running wider than the title so the covers stay large. */
             .cover-grid {
-                grid-template-columns: 1fr;
+                margin-inline: -0.75rem;
                 gap: 0.18rem;
             }
 
             .cover-item {
-                min-height: 292px;
-                padding: 0.54rem 0.46rem;
+                min-height: 0;
+                padding: 0.6rem 0.4rem 0.4rem;
+                contain-intrinsic-size: auto 270px;
             }
         }
 
