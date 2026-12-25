@@ -5,8 +5,6 @@
     const empty = byId('empty-state');
     const detail = byId('detail-content');
     const panel = byId('library-detail');
-    const overlay = matchMedia('(max-width: 860px)');
-    let clearTimer;
 
     const STATUS = { 'completed': 'Completed', 'in-progress': 'In progress', 'to-read': 'To read' };
     const EAGER_COVERS = 6;
@@ -155,12 +153,12 @@
         if (selected) cards.get(selected.id).classList.remove('selected');
         selected = item;
         panel.classList.toggle('is-open', Boolean(item));
-        clearTimeout(clearTimer);
-        if (!item) {
-            // As an overlay it fades out first, so its words should not change on the way.
-            clearTimer = setTimeout(() => { detail.textContent = 'Select an entry to see details.'; }, overlay.matches ? 320 : 0);
-            return;
-        }
+        if (!item) return;
+        // Keep the panel off the chosen book: it moves to the left of the shelf when needed.
+        const card = cards.get(item.id).getBoundingClientRect();
+        const books = shelf.getBoundingClientRect();
+        const hidden = card.right > innerWidth - panel.offsetWidth - 24;
+        panel.classList.toggle('is-left', hidden && card.left + card.right > books.left + books.right);
         cards.get(item.id).classList.add('selected');
         panel.scrollTop = 0;
 
