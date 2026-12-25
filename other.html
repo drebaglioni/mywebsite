@@ -6,6 +6,7 @@
     <title>Library Index</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="data/library.json" as="fetch" crossorigin>
+    <link rel="preload" href="data/library-covers.json" as="fetch" crossorigin>
     <script src="scripts/library-foil.js" defer></script>
     <script src="scripts/library.js" defer></script>
     <style>
@@ -144,6 +145,51 @@
                 0 12px 28px rgba(10, 14, 18, 0.22);
             display: inline-block;
             padding: 0.14em 0.2em 0.18em;
+        }
+
+        .library-filters > summary {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+            padding: 0 0.95rem;
+            background: var(--text-strong);
+            color: #ff1f8e;
+            font: 800 0.95rem/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+            letter-spacing: -0.01em;
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 10px 26px rgba(16, 26, 32, 0.12);
+        }
+
+        .library-filters > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .library-filters > summary::after {
+            content: "+";
+            margin-left: 0.5rem;
+        }
+
+        .library-filters[open] > summary::after {
+            content: "\2212";
+        }
+
+        .library-filters > summary:hover {
+            background: #ff1f8e;
+            color: var(--text-strong);
+        }
+
+        .library-filters > summary:focus-visible {
+            outline: 2px solid var(--ui-accent);
+            outline-offset: 2px;
+        }
+
+        .library-filters-body {
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+            padding-top: 1.15rem;
         }
 
         .filter-group {
@@ -714,6 +760,8 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="assets/transitions.css">
+    <script src="scripts/transitions.js"></script>
 </head>
 <body>
     <main class="library-layout">
@@ -733,47 +781,52 @@
                 <h1>Library<br>Index</h1>
             </header>
 
-            <section class="filter-group" aria-label="Search">
-                <label class="filter-title" for="library-search">Search</label>
-                <input id="library-search" class="search-input" type="search" placeholder="Title, author, notes..." autocomplete="off">
-            </section>
+            <details class="library-filters">
+                <summary>Filter</summary>
+                <div class="library-filters-body">
+                    <section class="filter-group" aria-label="Search">
+                        <label class="filter-title" for="library-search">Search</label>
+                        <input id="library-search" class="search-input" type="search" placeholder="Title, author, notes..." autocomplete="off">
+                    </section>
 
-            <section class="filter-group" aria-label="Sort options">
-                <label class="filter-title" for="sort-select">Sort</label>
-                <select id="sort-select" class="sort-select">
-                    <option value="rating">Rating high-low</option>
-                    <option value="recent">Recently finished</option>
-                    <option value="title">Title A-Z</option>
-                </select>
-            </section>
+                    <section class="filter-group" aria-label="Sort options">
+                        <label class="filter-title" for="sort-select">Sort</label>
+                        <select id="sort-select" class="sort-select">
+                            <option value="rating">Rating high-low</option>
+                            <option value="recent">Recently finished</option>
+                            <option value="title">Title A-Z</option>
+                        </select>
+                    </section>
 
-            <section aria-label="Subject filter">
-                <details>
-                    <summary class="filter-title">Subject</summary>
-                    <div class="filter-list" id="subject-filters"></div>
-                </details>
-            </section>
+                    <section aria-label="Subject filter">
+                        <details>
+                            <summary class="filter-title">Subject</summary>
+                            <div class="filter-list" id="subject-filters"></div>
+                        </details>
+                    </section>
 
-            <section aria-label="Year read filter">
-                <details>
-                    <summary class="filter-title">Year read</summary>
-                    <div class="filter-list" id="year-filters"></div>
-                </details>
-            </section>
+                    <section aria-label="Year read filter">
+                        <details>
+                            <summary class="filter-title">Year read</summary>
+                            <div class="filter-list" id="year-filters"></div>
+                        </details>
+                    </section>
 
-            <section aria-label="Format filter">
-                <details open>
-                    <summary class="filter-title">Format</summary>
-                    <div class="filter-list" id="format-filters"></div>
-                </details>
-            </section>
+                    <section aria-label="Format filter">
+                        <details open>
+                            <summary class="filter-title">Format</summary>
+                            <div class="filter-list" id="format-filters"></div>
+                        </details>
+                    </section>
 
-            <section aria-label="Status filter">
-                <details open>
-                    <summary class="filter-title">Status</summary>
-                    <div class="filter-list" id="status-filters"></div>
-                </details>
-            </section>
+                    <section aria-label="Status filter">
+                        <details open>
+                            <summary class="filter-title">Status</summary>
+                            <div class="filter-list" id="status-filters"></div>
+                        </details>
+                    </section>
+                </div>
+            </details>
         </aside>
 
         <section class="library-main">

@@ -11,6 +11,7 @@
     const filters = { subjects: new Set(), years: new Set(), formats: new Set(), statuses: new Set() };
     const cards = new Map();
     let items = [];
+    let savedCovers = {};
     let search = '';
     let sort = 'rating';
     let selected = null;
@@ -87,9 +88,10 @@
 
     // --- Drawing -----------------------------------------------------------
 
+    // Use the copy stored in this site, unless the cover was changed after it was saved.
     function coverUrl(item) {
-        if (item.cover_image) return item.cover_image;
-        return item.isbn ? `https://covers.openlibrary.org/b/isbn/${item.isbn}-L.jpg?default=false` : '';
+        const source = item.cover_image || (item.isbn ? `https://covers.openlibrary.org/b/isbn/${item.isbn}-L.jpg?default=false` : '');
+        return source && savedCovers[item.id] === source ? `assets/images/library/${item.id}.webp` : source;
     }
 
     function createCard(item, eager) {
@@ -234,9 +236,15 @@
     // --- Start -------------------------------------------------------------
 
     async function load() {
-        const response = await fetch('data/library.json');
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        items = await response.json();
+        const read = async (url) => {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+            return response.json();
+        };
+        [items, savedCovers] = await Promise.all([
+            read('data/library.json'),
+            read('data/library-covers.json').catch(() => ({}))
+        ]);
         items.forEach((item) => {
             item.searchText = [item.title, item.author || 'Unknown', item.notes].filter(Boolean).join(' ').toLowerCase();
         });

@@ -2,256 +2,53 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Andrea Baglioni</title>
+    <meta name="description" content="Projects, a library, a cinema and a studio by Andrea Baglioni.">
+    <meta name="theme-color" content="#f2f0e6">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Andrea Baglioni">
+    <meta property="og:title" content="Andrea Baglioni">
+    <meta property="og:description" content="Projects, a library, a cinema and a studio by Andrea Baglioni.">
+    <meta property="og:url" content="https://drebaglioni.com/">
+    <meta property="og:image" content="https://drebaglioni.com/assets/images/share.png">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <style>
-        :root {
-            --bg: #F2F0E6;
-            --blue: #0047FF;
-            --orange: #FF4F00;
-            --grid-line: rgba(0, 71, 255, 0.07);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        html, body { height: 100%; }
-
-        body {
-            overflow: hidden;
-            color: var(--blue);
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-            background:
-                linear-gradient(var(--grid-line) 1px, transparent 1px) center / 46px 46px,
-                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) center / 46px 46px,
-                var(--bg);
-        }
-
-        ::selection { background: var(--orange); color: #F0EEE9; }
-
-        a {
-            color: inherit;
-            font-weight: 800;
-            text-decoration: none;
-            text-transform: uppercase;
-            transition: opacity 0.2s ease;
-        }
-
-        a:hover { opacity: 0.65; }
-
-        nav {
-            position: fixed;
-            inset: 0 0 auto;
-            z-index: 100;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            height: 84px;
-            padding: 0 40px;
-        }
-
-        .logo {
-            font-size: 1.13rem;
-            font-weight: 900;
-            letter-spacing: 0.03em;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 30px;
-            font-size: 12px;
-            letter-spacing: 0.095em;
-        }
-
-        .halo {
-            position: absolute;
-            top: -18vh;
-            right: -24vw;
-            width: min(80vw, 1180px);
-            height: min(80vw, 1180px);
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(0, 71, 255, 0.1) 0%, rgba(0, 71, 255, 0.03) 42%, rgba(0, 71, 255, 0) 74%);
-            pointer-events: none;
-        }
-
-        #cloud {
-            position: absolute;
-            inset: 0;
-            z-index: 5;
-            width: 100%;
-            height: 100%;
-            touch-action: none;
-        }
-
-        .is-grabbable #cloud { cursor: grab; }
-        .is-dragging #cloud { cursor: grabbing; }
-
-        .quote {
-            position: absolute;
-            top: 108px;
-            right: 40px;
-            z-index: 20;
-            width: min(360px, 30vw);
-            font-size: 19px;
-            font-weight: 700;
-            line-height: 1.26;
-            letter-spacing: -0.01em;
-        }
-
-        .quote span {
-            display: block;
-            max-width: 24ch;
-            transform-origin: left center;
-        }
-
-        h1 {
-            position: absolute;
-            bottom: 58px;
-            left: 62px;
-            z-index: 30;
-            color: var(--orange);
-            font-size: clamp(4.2rem, 11.7vw, 9.4rem);
-            font-weight: 900;
-            line-height: 0.82;
-            letter-spacing: -0.06em;
-            text-transform: uppercase;
-            text-shadow: 0 8px 32px rgba(255, 79, 0, 0.16);
-        }
-
-        h1 span { display: block; }
-        h1 span + span { margin-left: 24px; }
-
-        .place {
-            position: absolute;
-            right: 54px;
-            bottom: 58px;
-            z-index: 30;
-            font-size: 10.5px;
-            font-weight: 700;
-            line-height: 1.54;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        @keyframes fade { from { opacity: 0; } }
-        @keyframes reveal { from { opacity: 0; transform: translateY(18px); } }
-        @keyframes shout {
-            0%, 100% { transform: scale(1.02); }
-            20% { transform: translate(-2px, -1px) scale(1.08) rotate(-0.4deg); }
-            40% { transform: translate(2px, 1px) scale(1.07) rotate(0.4deg); }
-            60% { transform: translate(-1px, 1px) scale(1.09) rotate(-0.35deg); }
-            80% { transform: translate(2px, -1px) scale(1.07) rotate(0.35deg); }
-        }
-
-        @media (prefers-reduced-motion: no-preference) {
-            /* Opacity only: a transform here would trap the fixed mobile menu inside the header. */
-            nav { animation: fade 820ms ease both; }
-            #cloud { animation: fade 720ms ease both; }
-
-            .quote,
-            .place,
-            h1 span { animation: reveal 820ms cubic-bezier(0.2, 0.82, 0.25, 1) both; }
-
-            .quote { animation-delay: 120ms; }
-            h1 span { animation-delay: 180ms; }
-            h1 span + span { animation-delay: 240ms; }
-            .place { animation-delay: 260ms; }
-        }
-
-        @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-            .quote span:hover { animation: shout 320ms steps(2, end) infinite; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            #cloud { display: none; }
-        }
-
-        @media (max-width: 768px) {
-            #cloud { display: none; }
-
-            nav {
-                height: 68px;
-                padding: 0 24px;
-            }
-
-            .nav-links {
-                position: fixed;
-                right: 12px;
-                bottom: calc(10px + env(safe-area-inset-bottom));
-                left: 12px;
-                gap: 5px;
-                padding: 8px;
-                border: 1px solid var(--blue);
-                border-radius: 14px;
-                background: rgba(242, 240, 230, 0.96);
-            }
-
-            .nav-links a {
-                flex: 1;
-                padding: 12px 4px;
-                border: 1px solid rgba(0, 71, 255, 0.35);
-                border-radius: 8px;
-                background: rgba(255, 255, 255, 0.38);
-                font-size: 10px;
-                letter-spacing: 0.03em;
-                text-align: center;
-            }
-
-            h1 {
-                bottom: calc(122px + env(safe-area-inset-bottom));
-                left: 20px;
-                font-size: 15.2vw;
-                line-height: 0.86;
-            }
-
-            h1 span + span { margin-left: 10px; }
-
-            .quote {
-                top: 84px;
-                right: 16px;
-                left: 16px;
-                width: auto;
-                font-size: 13px;
-                line-height: 1.25;
-            }
-
-            .quote span { max-width: 22ch; }
-
-            .place {
-                right: 20px;
-                bottom: calc(92px + env(safe-area-inset-bottom));
-            }
-
-            .halo {
-                top: -2vh;
-                right: -34vw;
-                width: 96vw;
-                height: 96vw;
-                opacity: 0.7;
-            }
-        }
-    </style>
+    <link rel="preload" href="assets/fonts/Anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/site.css">
+    <link rel="stylesheet" href="assets/home.css">
+    <link rel="stylesheet" href="assets/transitions.css">
+    <script src="scripts/transitions.js"></script>
 </head>
 <body>
-    <nav aria-label="Primary">
-        <a class="logo" href="index.html" aria-current="page">Home</a>
-        <div class="nav-links">
+    <header class="site-header">
+        <nav class="site-links" aria-label="Primary">
             <a href="about.html">About</a>
             <a href="projects.html">Projects</a>
             <a href="other.html">Library</a>
             <a href="cinema.html">Cinema</a>
-            <a href="swag.html">Swag</a>
-        </div>
-    </nav>
+            <a href="swag.html">Studio</a>
+        </nav>
+        <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
+    </header>
+    <div class="site-menu" id="site-menu" popover>
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close</button>
+        <nav aria-label="Menu">
+            <a href="index.html" aria-current="page">Home</a>
+            <a href="about.html">About</a>
+            <a href="projects.html">Projects</a>
+            <a href="other.html">Library</a>
+            <a href="cinema.html">Cinema</a>
+            <a href="swag.html">Studio</a>
+        </nav>
+    </div>
 
-    <main>
-        <div class="halo"></div>
-        <canvas id="cloud" aria-hidden="true"></canvas>
-        <p class="quote"><span>&ldquo;Why does he have to shout?&rdquo; &mdash; Queen Elizabeth II</span></p>
-        <h1><span>Andrea</span><span>Baglioni</span></h1>
-        <p class="place">Berkeley, CA</p>
+    <main class="stage">
+        <canvas class="sculpture sculpture-back" id="sculpture-back" aria-hidden="true"></canvas>
+        <h1 class="name display" aria-label="Andrea Baglioni"><span aria-hidden="true">Andrea</span><span aria-hidden="true">Baglioni</span></h1>
+        <canvas class="sculpture sculpture-front" id="sculpture-front" aria-hidden="true"></canvas>
     </main>
 
-    <script src="scripts/home-cloud.js" defer></script>
+    <script src="scripts/home.js"></script>
 </body>
 </html>

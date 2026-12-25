@@ -16,7 +16,8 @@
     "summary": "Logged in the cinema archive as a three-star 2025 film.",
     "notes": "",
     "poster": "assets/images/cinema/the-phoenician-scheme-poster.jpg",
-    "thumb": "assets/images/cinema/thumbs/the-phoenician-scheme.webp"
+    "trailer": "GEuMnPl2WI4",
+    "accent": "#c98b4a"
   },
   {
     "id": "28-years-later",
@@ -35,7 +36,8 @@
     "summary": "Logged in the cinema archive as a two-star 2025 film.",
     "notes": "",
     "poster": "assets/images/cinema/28-years-later-poster.jpg",
-    "thumb": "assets/images/cinema/thumbs/28-years-later.webp"
+    "trailer": "dsMj9vf8W5o",
+    "accent": "#a8322a"
   },
   {
     "id": "ghost-elephants",
@@ -54,7 +56,8 @@
     "summary": "Logged in the cinema archive as a two-star 2025 documentary.",
     "notes": "",
     "poster": "assets/images/cinema/ghost-elephants-poster.jpg",
-    "thumb": "assets/images/cinema/thumbs/ghost-elephants.webp"
+    "trailer": "YoOD-2Wn7ik",
+    "accent": "#7d8b7a"
   },
   {
     "id": "marty-supreme",
@@ -74,7 +77,7 @@
     "notes": "",
     "poster": "assets/images/cinema/marty-supreme-poster.jpg",
     "accent": "#b5763f",
-    "thumb": "assets/images/cinema/thumbs/marty-supreme.webp"
+    "trailer": "s9gSuKaKcqM"
   },
   {
     "id": "how-to-make-a-killing",
@@ -94,7 +97,7 @@
     "notes": "",
     "poster": "assets/images/cinema/how-to-make-a-killing-poster.jpg",
     "accent": "#1f5d43",
-    "thumb": "assets/images/cinema/thumbs/how-to-make-a-killing.webp"
+    "trailer": "P9RCrxlv4vQ"
   },
   {
     "id": "you-can-see-everything",
@@ -114,7 +117,7 @@
     "notes": "",
     "poster": "assets/images/cinema/you-can-see-everything-poster.jpg",
     "accent": "#27576e",
-    "thumb": "assets/images/cinema/thumbs/you-can-see-everything.webp"
+    "trailer": "GGJSRFWALTI"
   },
   {
     "id": "parasite",
@@ -134,7 +137,7 @@
     "notes": "",
     "poster": "assets/images/cinema/parasite-poster.jpg",
     "accent": "#3b7648",
-    "thumb": "assets/images/cinema/thumbs/parasite.webp"
+    "trailer": "isOGD_7hNIY"
   },
   {
     "id": "oldboy",
@@ -154,7 +157,7 @@
     "notes": "",
     "poster": "assets/images/cinema/oldboy-poster.jpg",
     "accent": "#ca2e3b",
-    "thumb": "assets/images/cinema/thumbs/oldboy.webp"
+    "trailer": "tAaBkFChaRg"
   },
   {
     "id": "backrooms",
@@ -175,7 +178,7 @@
     "notes": "",
     "poster": "assets/images/cinema/backrooms-poster.jpg",
     "accent": "#a69334",
-    "thumb": "assets/images/cinema/thumbs/backrooms.webp"
+    "trailer": "kGN9Lu-EPiY"
   },
   {
     "id": "chinas-van-goghs",
@@ -197,7 +200,7 @@
     "notes": "Good.",
     "poster": "assets/images/cinema/chinas-van-goghs-poster.jpg",
     "accent": "#febd0b",
-    "thumb": "assets/images/cinema/thumbs/chinas-van-goghs.webp"
+    "trailer": "SROP3OjuvBQ"
   },
   {
     "id": "only-yesterday",
@@ -218,7 +221,7 @@
     "notes": "",
     "poster": "assets/images/cinema/only-yesterday-poster.jpg",
     "accent": "#e0593c",
-    "thumb": "assets/images/cinema/thumbs/only-yesterday.webp"
+    "trailer": "5gSKk-wwLsY"
   },
   {
     "id": "the-odyssey",
@@ -239,8 +242,7 @@
     "poster": "assets/images/cinema/odyssey-poster.jpg",
     "still": "assets/images/cinema/odyssey-still.webp",
     "trailer": "9Q6r0ax5CKE",
-    "accent": "#d16833",
-    "thumb": "assets/images/cinema/thumbs/the-odyssey.webp"
+    "accent": "#d16833"
   },
   {
     "id": "avatar",
@@ -261,7 +263,6 @@
     "poster": "assets/images/cinema/avatar-poster.jpg",
     "still": "assets/images/cinema/avatar-still.jpg",
     "trailer": "5PSNL1qE6VY",
-    "accent": "#1cb8d0",
-    "thumb": "assets/images/cinema/thumbs/avatar.webp"
+    "accent": "#1cb8d0"
   }
 ]

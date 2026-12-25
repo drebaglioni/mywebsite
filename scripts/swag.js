@@ -1,274 +1,506 @@
 (() => {
     const collection = document.getElementById('swag-collection');
     const template = document.getElementById('swag-spread-template');
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const FRAME_MS = 1000 / 30;
+    if (!collection || !template) return;
 
-    const seedFrom = (text) => {
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mathEntries = [];
+    let mathFrame = null;
+    let mathObserver = null;
+
+    const hashCode = (input) => {
         let hash = 0;
-        for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-        return Math.abs(hash) % 997;
+        for (let i = 0; i < input.length; i += 1) {
+            hash = ((hash << 5) - hash) + input.charCodeAt(i);
+            hash |= 0;
+        }
+        return Math.abs(hash);
     };
 
-    // The drifting knit pattern behind each piece.
-    const createKnit = (canvas, spread, hero, spec, seed) => {
-        const ctx = canvas.getContext('2d');
-        const cream = [[], [], []];
-        const accent = [[], []];
-        const blue = [];
+    const parseHexColor = (value) => {
+        const hex = (value || '').trim().replace('#', '');
+        if (/^[a-fA-F0-9]{3}$/.test(hex)) {
+            return {
+                r: parseInt(hex.charAt(0) + hex.charAt(0), 16),
+                g: parseInt(hex.charAt(1) + hex.charAt(1), 16),
+                b: parseInt(hex.charAt(2) + hex.charAt(2), 16)
+            };
+        }
+        if (/^[a-fA-F0-9]{6}$/.test(hex)) {
+            return {
+                r: parseInt(hex.slice(0, 2), 16),
+                g: parseInt(hex.slice(2, 4), 16),
+                b: parseInt(hex.slice(4, 6), 16)
+            };
+        }
+        return { r: 43, g: 38, b: 34 };
+    };
 
-        const noise = (ix, iy) => {
-            let h = (ix * 374761393) ^ (iy * 668265263) ^ (seed * 362437);
+    // Garment colours range from near-black to near-white, so choose text colours that stay readable.
+    const BLACK = '#080806';
+    const CREAM = '#f2ead7';
+    const MIN_CONTRAST = 4.5;
+
+    const luminance = (value) => {
+        const { r, g, b } = parseHexColor(value);
+        const [lr, lg, lb] = [r, g, b].map((channel) => {
+            const c = channel / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    };
+
+    const contrast = (a, b) => {
+        const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+        return (high + 0.05) / (low + 0.05);
+    };
+
+    const resizeMathCanvas = (entry) => {
+        const rect = entry.canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+        const pixelWidth = Math.round(width * dpr);
+        const pixelHeight = Math.round(height * dpr);
+
+        if (entry.canvas.width !== pixelWidth || entry.canvas.height !== pixelHeight) {
+            entry.canvas.width = pixelWidth;
+            entry.canvas.height = pixelHeight;
+            entry.width = width;
+            entry.height = height;
+            entry.dpr = dpr;
+            entry.needsStaticDraw = true;
+        }
+    };
+
+    const drawSwagMath = (entry, timestamp, isStatic = false) => {
+        resizeMathCanvas(entry);
+        if (entry.width <= 1 || entry.height <= 1) {
+            return;
+        }
+
+        const ctx = entry.ctx;
+        const width = entry.width;
+        const height = entry.height;
+        const dpr = entry.dpr;
+        const time = isStatic ? entry.seed * 0.013 : timestamp * 0.001;
+        const accent = parseHexColor(entry.canvas.dataset.mathAccent);
+        let ink = parseHexColor(entry.canvas.dataset.mathInk || '#f2ead7');
+        const inkLuminance = (ink.r * 0.299) + (ink.g * 0.587) + (ink.b * 0.114);
+        if (inkLuminance < 80) {
+            ink = { r: 242, g: 234, b: 215 };
+        }
+        const spreadRect = entry.spread.getBoundingClientRect();
+        const heroRect = entry.hero.getBoundingClientRect();
+        const specRect = entry.spec.getBoundingClientRect();
+        const heroCenterX = heroRect.left - spreadRect.left + heroRect.width * 0.5;
+        const heroCenterY = heroRect.top - spreadRect.top + heroRect.height * 0.5;
+        const specCenterX = specRect.left - spreadRect.left + specRect.width * 0.5;
+        const specCenterY = specRect.top - spreadRect.top + specRect.height * 0.5;
+        const cx = heroCenterX + Math.sin(time * 0.18 + entry.seed) * heroRect.width * 0.04;
+        const cy = heroCenterY + Math.cos(time * 0.14 + entry.seed * 0.7) * heroRect.height * 0.035;
+        const heroLeft = heroRect.left - spreadRect.left;
+        const heroTop = heroRect.top - spreadRect.top;
+        const heroRight = heroLeft + heroRect.width;
+        const heroBottom = heroTop + heroRect.height;
+        const specLeft = specRect.left - spreadRect.left;
+        const specTop = specRect.top - spreadRect.top;
+        const specRight = specLeft + specRect.width;
+        const specBottom = specTop + specRect.height;
+        const minDimension = Math.min(width, height);
+        const maxRadius = Math.max(heroRect.width, heroRect.height) * 0.82;
+        const grid = Math.max(5, Math.min(10, minDimension * 0.009));
+        const pixelSize = Math.max(3, grid * 0.86);
+        const phase = time * 0.72 + entry.seed * 0.029;
+        const driftX = Math.sin(time * 0.21 + entry.seed) * 0.24;
+        const driftY = Math.cos(time * 0.17 + entry.seed * 0.73) * 0.2;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, width, height);
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+
+        function hash2(ix, iy) {
+            let h = (ix * 374761393) ^ (iy * 668265263) ^ (entry.seed * 362437);
             h = (h ^ (h >>> 13)) >>> 0;
             h = Math.imul(h, 1274126177) >>> 0;
             return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-        };
+        }
 
-        const paint = (cells, color) => {
-            ctx.fillStyle = color;
-            for (let i = 0; i < cells.length; i += 3) ctx.fillRect(cells[i], cells[i + 1], cells[i + 2], cells[i + 2]);
-            cells.length = 0;
-        };
+        function insideRect(x, y, left, top, right, bottom, pad = 0) {
+            return x > left - pad && x < right + pad && y > top - pad && y < bottom + pad;
+        }
 
-        // Sine and cosine of a value for each row or column, looked up instead of recalculated per cell.
-        const waves = (count, value) => {
-            const sin = new Float32Array(count);
-            const cos = new Float32Array(count);
-            for (let i = 0; i < count; i += 1) {
-                sin[i] = Math.sin(value(i));
-                cos[i] = Math.cos(value(i));
+        const creamPixels = [[], [], []];
+        const accentPixels = [[], []];
+        const bluePixels = [];
+
+        for (let y = -grid; y <= height + grid; y += grid) {
+            const ny = (y - cy) / maxRadius;
+            for (let x = -grid; x <= width + grid; x += grid) {
+                const nx = (x - cx) / maxRadius;
+                const sx = (x - specCenterX) / Math.max(specRect.width, 1);
+                const sy = (y - specCenterY) / Math.max(specRect.height, 1);
+                const ellipse = Math.sqrt((nx * nx) / 1.22 + (ny * ny) / 0.72);
+                const angle = Math.atan2(ny * 1.24, nx * 0.82);
+                const orbit = ellipse
+                    + 0.18 * Math.sin(angle * 6 + phase)
+                    + 0.11 * Math.cos(angle * 10 - phase * 0.82);
+                const field = Math.sin((nx + driftX) * 16.5 + phase)
+                    + Math.cos((ny - driftY) * 18.2 - phase * 0.72)
+                    + Math.sin((nx * 0.82 + ny * 1.28) * 26.5 + phase * 1.12)
+                    + Math.cos((sx - sy) * 18.0 + phase * 0.62);
+                const band = Math.abs(field);
+                const ring = Math.abs(orbit - 0.88);
+                const diagonal = Math.abs(Math.sin((x + y) / (grid * 5.5) + phase));
+                const grain = hash2(Math.round(x / grid), Math.round(y / grid));
+                const nearHero = ellipse < 1.85 && ellipse > 0.16;
+                const nearSpec = insideRect(x, y, specLeft, specTop, specRight, specBottom, grid * 18);
+                const underProduct = insideRect(x, y, heroLeft, heroTop, heroRight, heroBottom, -grid * 2);
+
+                if (underProduct && grain < 0.88) {
+                    continue;
+                }
+
+                if (!nearHero && !nearSpec && diagonal > 0.2) {
+                    continue;
+                }
+
+                const jitterX = (grain - 0.5) * grid * 0.18;
+                const jitterY = (hash2(Math.round(y / grid), Math.round(x / grid)) - 0.5) * grid * 0.18;
+                const px = x + jitterX;
+                const py = y + jitterY;
+                const size = pixelSize * (0.72 + grain * 0.72);
+
+                if ((ring < 0.055 + grain * 0.02 || band < 0.38) && nearHero) {
+                    accentPixels[grain > 0.48 ? 1 : 0].push([px, py, size * 1.1]);
+                    continue;
+                }
+
+                if (nearSpec && diagonal < 0.13 && grain > 0.34) {
+                    bluePixels.push([px, py, size * 0.74]);
+                    continue;
+                }
+
+                if ((band < 1.18 + grain * 0.36 && nearHero) || (nearSpec && grain > 0.72)) {
+                    const bucket = Math.min(2, Math.floor((1 - Math.min(1, band / 2.4)) * 3));
+                    creamPixels[bucket].push([px, py, size * (nearSpec ? 0.6 : 0.82)]);
+                }
             }
-            return { sin, cos };
-        };
+        }
 
-        return (time) => {
-            const still = reducedMotion.matches;
-            const box = spread.getBoundingClientRect();
-            const width = Math.round(box.width);
-            const height = Math.round(box.height);
-            if (width <= 1 || height <= 1) return;
-            if (canvas.width !== width || canvas.height !== height) {
-                canvas.width = width;
-                canvas.height = height;
+        const creamAlpha = isStatic ? [0.08, 0.13, 0.2] : [0.1, 0.16, 0.24];
+        creamPixels.forEach((pixels, bucket) => {
+            ctx.fillStyle = `rgba(${ink.r}, ${ink.g}, ${ink.b}, ${creamAlpha[bucket]})`;
+            pixels.forEach(([x, y, size]) => {
+                ctx.fillRect(x, y, size, size);
+            });
+        });
+
+        accentPixels.forEach((pixels, bucket) => {
+            ctx.fillStyle = `rgba(${accent.r}, ${accent.g}, ${accent.b}, ${isStatic ? 0.36 + bucket * 0.12 : 0.44 + bucket * 0.14})`;
+            pixels.forEach(([x, y, size]) => {
+                ctx.fillRect(x, y, size, size);
+            });
+        });
+
+        ctx.fillStyle = `rgba(18, 56, 255, ${isStatic ? 0.18 : 0.26})`;
+        bluePixels.forEach(([x, y, size]) => {
+            ctx.fillRect(x, y, size, size);
+        });
+
+        ctx.strokeStyle = `rgba(${accent.r}, ${accent.g}, ${accent.b}, ${isStatic ? 0.42 : 0.56})`;
+        ctx.lineWidth = Math.max(2, grid * 0.35);
+        ctx.strokeRect(
+            Math.round(heroLeft - grid * 2),
+            Math.round(heroTop - grid * 2),
+            Math.round(heroRect.width + grid * 4),
+            Math.round(heroRect.height + grid * 4)
+        );
+
+        ctx.fillStyle = `rgba(${ink.r}, ${ink.g}, ${ink.b}, 0.44)`;
+        for (let i = 0; i < 6; i += 1) {
+            const x = Math.round((heroCenterX * 0.2 + specCenterX * 0.8) + i * grid * 2.2);
+            const y = Math.round(heroTop + grid * (2 + i));
+            ctx.fillRect(x, y, grid, grid);
+        }
+    };
+
+    const shouldAnimateMath = () => (
+        !document.hidden
+        && !reducedMotionQuery.matches
+        && mathEntries.some((entry) => entry.visible)
+    );
+
+    const renderMathFrame = (timestamp) => {
+        if (!shouldAnimateMath()) {
+            mathFrame = null;
+            return;
+        }
+
+        mathEntries.forEach((entry) => {
+            if (entry.visible) {
+                drawSwagMath(entry, timestamp, false);
+                entry.needsStaticDraw = true;
+            }
+        });
+
+        mathFrame = window.requestAnimationFrame(renderMathFrame);
+    };
+
+    const updateMathState = () => {
+        const animate = shouldAnimateMath();
+
+        if (!animate) {
+            if (mathFrame !== null) {
+                window.cancelAnimationFrame(mathFrame);
+                mathFrame = null;
             }
 
-            const local = (node) => {
-                const rect = node.getBoundingClientRect();
-                const left = rect.left - box.left;
-                const top = rect.top - box.top;
-                return {
-                    left, top, width: rect.width, height: rect.height,
-                    right: left + rect.width, bottom: top + rect.height,
-                    midX: left + rect.width / 2, midY: top + rect.height / 2
-                };
-            };
-            const h = local(hero);
-            const s = local(spec);
-            const cx = h.midX + Math.sin(time * 0.18 + seed) * h.width * 0.04;
-            const cy = h.midY + Math.cos(time * 0.14 + seed * 0.7) * h.height * 0.035;
-            const radius = Math.max(h.width, h.height) * 0.82;
-            const grid = Math.max(5, Math.min(10, Math.min(width, height) * 0.009));
-            const pixel = Math.max(3, grid * 0.86);
-            const phase = time * 0.72 + seed * 0.029;
-            const driftX = Math.sin(time * 0.21 + seed) * 0.24;
-            const driftY = Math.cos(time * 0.17 + seed * 0.73) * 0.2;
+            mathEntries.forEach((entry) => {
+                if (entry.needsStaticDraw) {
+                    drawSwagMath(entry, 0, true);
+                    entry.needsStaticDraw = false;
+                }
+            });
+            return;
+        }
 
-            const columns = Math.floor((width + grid * 2) / grid) + 1;
-            const rows = Math.floor((height + grid * 2) / grid) + 1;
-            const xAt = (i) => (i - 1) * grid;
-            const nxAt = (i) => (xAt(i) - cx) / radius;
-            const nyAt = (j) => (xAt(j) - cy) / radius;
-            const stripeX = waves(columns, (i) => (nxAt(i) + driftX) * 16.5 + phase).sin;
-            const stripeY = waves(rows, (j) => (nyAt(j) - driftY) * 18.2 - phase * 0.72).cos;
-            const slantX = waves(columns, (i) => nxAt(i) * 21.73 + phase * 1.12);
-            const slantY = waves(rows, (j) => nyAt(j) * 33.92);
-            const specX = waves(columns, (i) => ((xAt(i) - s.midX) / s.width) * 18 + phase * 0.62);
-            const specY = waves(rows, (j) => ((xAt(j) - s.midY) / s.height) * 18);
-            const diagonalX = waves(columns, (i) => xAt(i) / (grid * 5.5) + phase);
-            const diagonalY = waves(rows, (j) => xAt(j) / (grid * 5.5));
+        if (mathFrame === null) {
+            mathFrame = window.requestAnimationFrame(renderMathFrame);
+        }
+    };
 
-            for (let j = 0; j < rows; j += 1) {
-                const y = xAt(j);
-                const ny = nyAt(j);
-                const specRow = y > s.top - grid * 18 && y < s.bottom + grid * 18;
-                const heroRow = y > h.top + grid * 2 && y < h.bottom - grid * 2;
-                for (let i = 0; i < columns; i += 1) {
-                    const x = xAt(i);
-                    const nx = nxAt(i);
-                    const nearSpec = specRow && x > s.left - grid * 18 && x < s.right + grid * 18;
-                    const ellipse = Math.sqrt((nx * nx) / 1.22 + (ny * ny) / 0.72);
-                    const nearHero = ellipse < 1.85 && ellipse > 0.16;
-                    if (!nearHero && !nearSpec) continue;
+    const registerMathCanvas = (canvas, hero, spec, spread, item, index) => {
+        if (!canvas) {
+            return;
+        }
 
-                    const grain = noise(i - 1, j - 1);
-                    if (heroRow && x > h.left + grid * 2 && x < h.right - grid * 2 && grain < 0.88) continue;
+        const ctx = canvas.getContext('2d', { alpha: true });
+        if (!ctx) {
+            return;
+        }
 
-                    const band = Math.abs(stripeX[i] + stripeY[j]
-                        + slantX.sin[i] * slantY.cos[j] + slantX.cos[i] * slantY.sin[j]
-                        + specX.cos[i] * specY.cos[j] + specX.sin[i] * specY.sin[j]);
-                    let onRing = nearHero && band < 0.38;
-                    if (nearHero && !onRing) {
-                        const angle = Math.atan2(ny * 1.24, nx * 0.82);
-                        const orbit = ellipse + 0.18 * Math.sin(angle * 6 + phase) + 0.11 * Math.cos(angle * 10 - phase * 0.82);
-                        onRing = Math.abs(orbit - 0.88) < 0.055 + grain * 0.02;
-                    }
+        const entry = {
+            canvas,
+            hero,
+            spec,
+            spread,
+            ctx,
+            seed: hashCode(`${item.id || item.name}-${index}`) % 997,
+            width: 0,
+            height: 0,
+            dpr: 1,
+            visible: true,
+            needsStaticDraw: true
+        };
+        mathEntries.push(entry);
 
-                    const px = x + (grain - 0.5) * grid * 0.18;
-                    const py = y + (noise(j - 1, i - 1) - 0.5) * grid * 0.18;
-                    const size = pixel * (0.72 + grain * 0.72);
-                    if (onRing) {
-                        accent[grain > 0.48 ? 1 : 0].push(px, py, size * 1.1);
-                    } else if (nearSpec && grain > 0.34
-                        && Math.abs(diagonalX.sin[i] * diagonalY.cos[j] + diagonalX.cos[i] * diagonalY.sin[j]) < 0.13) {
-                        blue.push(px, py, size * 0.74);
-                    } else if ((nearHero && band < 1.18 + grain * 0.36) || (nearSpec && grain > 0.72)) {
-                        const shade = Math.min(2, Math.floor((1 - Math.min(1, band / 2.4)) * 3));
-                        cream[shade].push(px, py, size * (nearSpec ? 0.6 : 0.82));
-                    }
+        if ('IntersectionObserver' in window) {
+            if (!mathObserver) {
+                mathObserver = new IntersectionObserver((observerEntries) => {
+                    observerEntries.forEach((observerEntry) => {
+                        const match = mathEntries.find((candidate) => candidate.canvas === observerEntry.target);
+                        if (match) {
+                            match.visible = observerEntry.isIntersecting;
+                            match.needsStaticDraw = true;
+                        }
+                    });
+                    updateMathState();
+                }, { threshold: 0.08 });
+            }
+            entry.visible = false;
+            mathObserver.observe(canvas);
+        }
+    };
+
+    const bindMediaQuery = (query, handler) => {
+        if (typeof query.addEventListener === 'function') {
+            query.addEventListener('change', handler);
+            return;
+        }
+        if (typeof query.addListener === 'function') {
+            query.addListener(handler);
+        }
+    };
+
+    window.addEventListener('resize', () => {
+        mathEntries.forEach((entry) => {
+            entry.needsStaticDraw = true;
+            resizeMathCanvas(entry);
+        });
+        updateMathState();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', updateMathState, { passive: true });
+    bindMediaQuery(reducedMotionQuery, updateMathState);
+
+    const renderItem = (item, total, index) => {
+        const node = template.content.firstElementChild.cloneNode(true);
+
+        const editionLabel = String(item.edition || index + 1).padStart(2, '0');
+        const editionSmallLabel = `Object ${editionLabel} / ${String(total).padStart(2, '0')}`;
+        node.querySelector('[data-edition]').textContent = editionLabel;
+        node.querySelector('[data-edition-small]').textContent = editionSmallLabel;
+        node.querySelector('[data-status-label]').textContent = item.status || 'Sampling';
+        node.querySelector('[data-name]').textContent = item.name;
+        node.querySelector('[data-subtitle]').textContent = item.subtitle || '';
+        node.querySelector('[data-caption]').textContent = item.caption || '';
+        node.querySelector('[data-material]').textContent = item.material || '—';
+        node.querySelector('[data-construction]').textContent = item.construction || '—';
+        node.querySelector('[data-sizes]').textContent = (item.sizes || []).join(' · ') || '—';
+
+        const colorways = Array.isArray(item.colorways) ? item.colorways : [];
+        const swatchList = node.querySelector('[data-swatches]');
+        const activeLabel = node.querySelector('[data-active-colorway]');
+        const heroFrame = node.querySelector('[data-hero]');
+        const heroImg = node.querySelector('[data-hero-img]');
+        const specPanel = node.querySelector('.swag-spec');
+        const stageMath = node.querySelector('[data-stage-canvas]');
+        const viewToggle = node.querySelectorAll('.swag-view-toggle button');
+
+        const state = { colorIdx: 0, view: 'front' };
+        let emptyNote = null;
+
+        const sync = () => {
+            const cw = colorways[state.colorIdx];
+            if (!cw) return;
+            activeLabel.textContent = cw.name;
+
+            const src = cw[state.view];
+            const backdrop = cw[`${state.view}_backdrop`];
+            const altPiece = state.view === 'front' ? 'front view' : 'back view';
+
+            if (backdrop) {
+                heroFrame.style.setProperty('--hero-bg', backdrop);
+                node.style.setProperty('--piece-backdrop', backdrop);
+            } else {
+                heroFrame.style.removeProperty('--hero-bg');
+                node.style.removeProperty('--piece-backdrop');
+            }
+            if (cw.swatch) {
+                const accent = cw.swatch;
+                node.style.setProperty('--piece-accent', accent);
+                node.style.setProperty('--accent-on-black', contrast(accent, BLACK) >= MIN_CONTRAST ? accent : CREAM);
+                node.style.setProperty('--accent-on-cream', contrast(accent, CREAM) >= MIN_CONTRAST ? accent : BLACK);
+                node.style.setProperty('--text-on-accent', contrast(accent, BLACK) >= contrast(accent, CREAM) ? BLACK : CREAM);
+            } else {
+                ['--piece-accent', '--accent-on-black', '--accent-on-cream', '--text-on-accent']
+                    .forEach((name) => node.style.removeProperty(name));
+            }
+            if (stageMath) {
+                stageMath.dataset.mathAccent = cw.swatch || backdrop || '#2b2622';
+                stageMath.dataset.mathInk = '#f2ead7';
+                const matchingEntry = mathEntries.find((entry) => entry.canvas === stageMath);
+                if (matchingEntry) {
+                    matchingEntry.needsStaticDraw = true;
+                    updateMathState();
                 }
             }
 
-            ctx.clearRect(0, 0, width, height);
-            (still ? [0.08, 0.13, 0.2] : [0.1, 0.16, 0.24]).forEach((alpha, i) => paint(cream[i], `rgba(242, 234, 215, ${alpha})`));
-            ctx.globalAlpha = still ? 0.36 : 0.44;
-            paint(accent[0], canvas.dataset.accent);
-            ctx.globalAlpha = still ? 0.48 : 0.58;
-            paint(accent[1], canvas.dataset.accent);
-            ctx.globalAlpha = 1;
-            paint(blue, `rgba(18, 56, 255, ${still ? 0.18 : 0.26})`);
-
-            ctx.globalAlpha = still ? 0.42 : 0.56;
-            ctx.strokeStyle = canvas.dataset.accent;
-            ctx.lineWidth = Math.max(2, grid * 0.35);
-            ctx.strokeRect(
-                Math.round(h.left - grid * 2), Math.round(h.top - grid * 2),
-                Math.round(h.width + grid * 4), Math.round(h.height + grid * 4)
-            );
-            ctx.globalAlpha = 1;
-
-            ctx.fillStyle = 'rgba(242, 234, 215, 0.44)';
-            for (let i = 0; i < 6; i += 1) {
-                ctx.fillRect(Math.round(h.midX * 0.2 + s.midX * 0.8 + i * grid * 2.2), Math.round(h.top + grid * (2 + i)), grid, grid);
+            if (src) {
+                heroFrame.classList.remove('is-empty');
+                heroImg.style.display = '';
+                heroImg.src = src;
+                heroImg.alt = `${item.name} in ${cw.name}, ${altPiece}`;
+                if (emptyNote) emptyNote.style.display = 'none';
+            } else {
+                heroFrame.classList.add('is-empty');
+                heroImg.removeAttribute('src');
+                heroImg.style.display = 'none';
+                if (!emptyNote) {
+                    emptyNote = document.createElement('span');
+                    heroFrame.appendChild(emptyNote);
+                }
+                emptyNote.style.display = '';
+                emptyNote.textContent = `Sample shot pending — ${cw.name} / ${altPiece}`;
             }
+
+            const hasFront = !!cw.front;
+            const hasBack = !!cw.back;
+            viewToggle.forEach((btn) => {
+                const v = btn.dataset.view;
+                btn.setAttribute('aria-pressed', v === state.view ? 'true' : 'false');
+                if (v === 'back') btn.disabled = !hasBack;
+                if (v === 'front') btn.disabled = !hasFront;
+            });
+
+            swatchList.querySelectorAll('button').forEach((btn, i) => {
+                btn.setAttribute('aria-pressed', i === state.colorIdx ? 'true' : 'false');
+            });
         };
-    };
 
-    const knits = new Map();
-    const onScreen = new Set();
-    let frame = 0;
-    let last = 0;
-
-    const drawVisible = (time) => onScreen.forEach((canvas) => knits.get(canvas)(time));
-
-    const animate = (now) => {
-        frame = requestAnimationFrame(animate);
-        if (now - last < FRAME_MS - 2) return;
-        last = now;
-        drawVisible(now / 1000);
-    };
-
-    const refresh = () => {
-        cancelAnimationFrame(frame);
-        if (reducedMotion.matches) frame = requestAnimationFrame(() => drawVisible(0));
-        else if (onScreen.size) frame = requestAnimationFrame(animate);
-    };
-
-    const watcher = new IntersectionObserver((entries) => {
-        entries.forEach(({ target, isIntersecting }) => onScreen[isIntersecting ? 'add' : 'delete'](target));
-        refresh();
-    });
-
-    const renderItem = (item, index, total) => {
-        const node = template.content.firstElementChild.cloneNode(true);
-        const find = (name) => node.querySelector(`[data-${name}]`);
-        const edition = item.edition || String(index + 1).padStart(2, '0');
-
-        find('edition').textContent = edition;
-        find('edition-small').textContent = `${edition} / ${String(total).padStart(2, '0')}`;
-        find('status-label').textContent = item.status;
-        find('name').textContent = item.name;
-        find('subtitle').textContent = item.subtitle;
-        find('caption').textContent = item.caption;
-        find('material').textContent = item.material;
-        find('construction').textContent = item.construction;
-        find('sizes').textContent = item.sizes.join(' · ');
-
-        const photo = find('hero-img');
-        const canvas = find('stage-canvas');
-        const views = node.querySelectorAll('[data-view]');
-        if (index === 0) photo.fetchPriority = 'high';
-        else photo.loading = 'lazy';
-
-        let color = item.colorways[0];
-        let view = 'front';
-
-        const swatches = item.colorways.map((option) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'swag-swatch';
-            button.style.setProperty('--dot', option.swatch);
-            button.setAttribute('aria-label', `Show ${option.name}`);
-            button.title = option.print_color ? `${option.name} · ${option.print_color} print` : option.name;
-            button.addEventListener('click', () => {
-                color = option;
+        colorways.forEach((cw, i) => {
+            const li = document.createElement('li');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'swag-swatch';
+            btn.style.setProperty('--dot', cw.swatch || '#999');
+            btn.setAttribute('aria-label', `Show ${cw.name}`);
+            btn.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+            btn.setAttribute('role', 'option');
+            btn.title = cw.print_color ? `${cw.name} · ${cw.print_color} print` : cw.name;
+            btn.addEventListener('click', () => {
+                state.colorIdx = i;
+                if (state.view === 'back' && !colorways[i].back) state.view = 'front';
+                if (state.view === 'front' && !colorways[i].front) state.view = colorways[i].back ? 'back' : 'front';
                 sync();
             });
-            const li = document.createElement('li');
-            li.append(button);
-            find('swatches').append(li);
-            return button;
+            li.appendChild(btn);
+            swatchList.appendChild(li);
         });
 
-        const sync = () => {
-            node.style.setProperty('--piece-accent', color.swatch);
-            canvas.dataset.accent = color.swatch;
-            find('active-colorway').textContent = color.name;
-            photo.src = color[view];
-            photo.alt = `${item.name} in ${color.name}, ${view} view`;
-            views.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
-            swatches.forEach((button, i) => button.setAttribute('aria-pressed', String(item.colorways[i] === color)));
-            if (reducedMotion.matches) refresh();
-        };
+        viewToggle.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                state.view = btn.dataset.view;
+                sync();
+            });
+        });
 
-        views.forEach((button) => button.addEventListener('click', () => {
-            view = button.dataset.view;
-            sync();
-        }));
-
-        const cta = document.createElement(item.buy_url ? 'a' : 'span');
-        cta.className = item.buy_url ? 'swag-buy' : 'swag-status';
-        cta.textContent = item.buy_url ? `Buy${item.price_usd ? ` — $${item.price_usd}` : ''}` : 'Not yet for sale';
+        const cta = node.querySelector('[data-cta]');
         if (item.buy_url) {
-            cta.href = item.buy_url;
-            cta.target = '_blank';
-            cta.rel = 'noopener';
+            const a = document.createElement('a');
+            a.className = 'swag-buy';
+            a.href = item.buy_url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = item.price_usd ? `Acquire — $${item.price_usd} ↗` : 'Acquire ↗';
+            cta.appendChild(a);
+        } else {
+            const status = document.createElement('span');
+            status.className = 'swag-status';
+            status.textContent = item.status ? `${item.status} / Not yet for sale` : 'Not yet for sale';
+            cta.appendChild(status);
         }
-        find('cta').append(cta);
 
-        knits.set(canvas, createKnit(canvas, node, find('hero'), node.querySelector('.swag-spec'), seedFrom(`${item.id}-${index}`)));
-        photo.addEventListener('load', () => reducedMotion.matches && refresh());
         sync();
+        registerMathCanvas(stageMath, heroFrame, specPanel, node, item, index);
         return node;
     };
 
-    addEventListener('resize', () => reducedMotion.matches && refresh(), { passive: true });
-    reducedMotion.addEventListener('change', refresh);
+    const renderEmpty = (message) => {
+        const p = document.createElement('p');
+        p.style.cssText = 'padding: 80px 24px; text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(43,38,34,0.50);';
+        p.textContent = message;
+        collection.appendChild(p);
+    };
 
-    fetch('data/swag.json')
-        .then((response) => {
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.json();
+    fetch('data/swag.json', { cache: 'no-cache' })
+        .then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
         })
         .then((items) => {
-            collection.append(...items.map((item, index) => renderItem(item, index, items.length)));
-            document.documentElement.classList.add('is-ready');
-            knits.forEach((_, canvas) => watcher.observe(canvas));
+            if (!Array.isArray(items) || items.length === 0) {
+                renderEmpty('Coming soon');
+                return;
+            }
+            items.forEach((item, index) => collection.appendChild(renderItem(item, items.length, index)));
+            window.requestAnimationFrame(updateMathState);
         })
-        .catch((error) => {
-            console.error('Could not load data/swag.json', error);
-            const message = document.createElement('p');
-            message.className = 'swag-error';
-            message.textContent = 'The collection could not be loaded.';
-            collection.append(message);
+        .catch((err) => {
+            console.error('swag.json failed to load', err);
+            renderEmpty('Catalog unavailable');
         });
 })();

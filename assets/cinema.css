@@ -1,0 +1,198 @@
+/* Cinema: a dark room, a sharp television and a stack of tapes. The only room that speaks in Bungee. */
+@font-face {
+    font-family: "Bungee";
+    src: url("fonts/Bungee-Regular.woff2") format("woff2");
+    font-display: swap;
+}
+
+:root {
+    --room: #090908;
+    --room-ink: #f2f0e6;
+    --yellow: #f4d33f;
+    --scene: max(104vw, calc(100svh * 1.777));
+}
+
+[hidden] { display: none !important; }
+
+.cinema {
+    position: relative;
+    height: 100svh;
+    min-height: 680px;
+    overflow: hidden;
+}
+
+/* The photograph stays sharp. It slides left so the television and the stack share the room. */
+.set {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--scene);
+    aspect-ratio: 1672 / 941;
+    transform: translate(-21%, -50%);
+}
+
+.set-room {
+    width: 100%;
+    height: 100%;
+    -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent 99%);
+    mask-image: linear-gradient(90deg, #000 80%, transparent 99%);
+}
+
+.screen {
+    position: absolute;
+    top: 9.4%;
+    left: 29.2%;
+    display: grid;
+    place-items: center;
+    width: 45.4%;
+    height: 60.2%;
+    border-radius: 4.5% / 5%;
+    overflow: hidden;
+    container-type: size;
+}
+
+.screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.22) 2px 4px);
+    box-shadow: inset 0 0 6cqw 1cqw rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+}
+
+.screen h1 {
+    margin: 0;
+    color: var(--yellow);
+    font: 400 15cqw/0.94 "Bungee", var(--display);
+    text-align: center;
+    text-shadow: 0 0 3cqw rgba(244, 211, 63, 0.4);
+}
+
+.picture, .picture-fill, .static, .trailer:not(:empty), .trailer iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.picture { object-fit: contain; }
+.picture-fill { object-fit: cover; filter: blur(24px) brightness(0.45); transform: scale(1.15); }
+.static { object-fit: cover; visibility: hidden; }
+[data-state="static"] .static { visibility: visible; }
+.cinema:not([data-state="shelf"]) h1 { visibility: hidden; }
+.trailer:empty { display: none; }
+.trailer:not(:empty) { z-index: 2; background: #000; }
+
+.sound {
+    position: absolute;
+    bottom: calc(var(--gutter) - 10px);
+    left: var(--gutter);
+    z-index: 3;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: #090908;
+}
+
+.sound[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
+
+/* ---------- The stack ---------- */
+.tapes, .now {
+    position: absolute;
+    right: var(--gutter);
+    z-index: 2;
+    width: min(35vw, 540px);
+}
+
+.tapes {
+    bottom: var(--gutter);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100% - var(--header) - var(--gutter));
+    padding: 8px 10px 0 34px;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.tape {
+    flex: 0 1 60px;
+    display: flex;
+    min-height: 44px;
+    padding: 5px 34px 5px 14px;
+    border: 0;
+    border-radius: 3px;
+    background: linear-gradient(#2d2d30, #17171a 14%, #111113 82%, #050506);
+    transform: translateX(var(--nudge));
+    transition: transform 320ms var(--ease);
+}
+
+.tape:hover, .tape:focus-visible { transform: translateX(calc(var(--nudge) - 26px)); }
+.tape:focus-visible { outline: 3px solid var(--yellow); outline-offset: -1px; }
+
+.tape-label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 0 12px;
+    border-left: 12px solid var(--accent);
+    background: #ece5d2;
+    color: #14130f;
+    text-align: left;
+}
+
+.tape-label strong { font: 400 clamp(13px, 1.2vw, 18px)/1.02 "Bungee", var(--display); }
+.tape-stars { flex: none; font-size: 14px; letter-spacing: 0.02em; }
+
+/* ---------- Now playing ---------- */
+.now {
+    top: calc(var(--header) + 5vh);
+    bottom: var(--gutter);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px;
+    background: rgba(9, 9, 8, 0.9);
+    container-type: inline-size;
+    overflow-y: auto;
+}
+
+.now h2 {
+    margin: 0;
+    color: var(--yellow);
+    font: 400 min(12.6cqi, 68px)/0.96 "Bungee", var(--display);
+    outline: none;
+}
+
+.now p { margin: 18px 0 0; font-size: 19px; }
+.now .film-rating { color: var(--yellow); font-size: 40px; line-height: 1; letter-spacing: 0.04em; }
+.now .film-note { font-size: 26px; line-height: 1.3; }
+
+.now-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; margin-top: auto; padding-top: 32px; }
+.now-actions .play { width: 100%; min-height: 60px; border: 0; background: var(--yellow); color: var(--ink); font-weight: 700; }
+.now-actions .play:hover { background: #fff; }
+.now-actions a, .now-actions .eject { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.24em; }
+
+/* ---------- The tape goes in ---------- */
+.insert { position: absolute; inset: 0; z-index: 4; background: #000; }
+.insert video { width: 100%; height: 100%; object-fit: cover; }
+.insert button { position: absolute; right: var(--gutter); bottom: var(--gutter); min-height: 48px; padding: 0 20px; border: 0; background: #090908; }
+
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+    :root { --scene: 184vw; --header-bg: #090908; }
+    .cinema { height: auto; min-height: 100svh; padding-top: var(--header); }
+    .set { position: relative; top: auto; transform: translateX(-26%); }
+    .set-room { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+    .sound { position: relative; bottom: auto; display: block; margin-top: -58px; }
+    .tapes, .now { position: relative; right: auto; bottom: auto; top: auto; width: auto; max-height: none; }
+    .tapes { gap: 3px; margin-top: 24px; padding: 0 20px 40px; }
+    .tape { flex: none; min-height: 56px; }
+    .tape:hover, .tape:focus-visible { transform: translateX(var(--nudge)); }
+    .tape-label strong { font-size: 15px; }
+    .now { padding: 28px var(--gutter) 40px; }
+    .insert { position: fixed; z-index: 120; }
+}
