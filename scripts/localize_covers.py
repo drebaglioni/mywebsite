@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -28,15 +27,6 @@ MAX_WIDTH = 464
 MIN_WIDTH = 60
 
 
-def isbn10(isbn: str) -> str:
-    """Convert a 978 ISBN to the older ten-character form used in Amazon image addresses."""
-    if len(isbn) != 13 or not isbn.startswith("978"):
-        return isbn if len(isbn) == 10 else ""
-    digits = isbn[3:12]
-    check = (11 - sum(int(digit) * (10 - place) for place, digit in enumerate(digits)) % 11) % 11
-    return digits + ("X" if check == 10 else str(check))
-
-
 def source(item: dict) -> str:
     """The address the page would otherwise load. scripts/library.js works it out the same way."""
     if item.get("cover_image"):
@@ -45,16 +35,9 @@ def source(item: dict) -> str:
 
 
 def addresses(item: dict) -> list[str]:
-    found = []
-    cover = (item.get("cover_image") or "").strip()
-    if cover.startswith("http"):
-        found.append(cover)
-    isbn = re.sub(r"[^0-9X]", "", (item.get("isbn") or "").upper())
-    if isbn:
-        found.append(f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false")
-        if isbn10(isbn):
-            found.append(f"https://m.media-amazon.com/images/P/{isbn10(isbn)}.01._SCLZZZZZZZ_.jpg")
-    return list(dict.fromkeys(found))
+    """Only the item's own cover. Another source could return a different edition."""
+    address = source(item).strip()
+    return [address] if address.startswith("http") else []
 
 
 def save(item: dict) -> tuple[str, str | None, str]:
