@@ -1,4 +1,4 @@
-/* Home: the dotted sculpture and the name are one object. Dots pass behind and in front of the letters. */
+/* Home: the dotted sculpture crumbles onto the name. scripts/home.js needs to know if the lettering changes. */
 :root { --room: #f2f0e6; }
 
 body {
@@ -16,8 +16,10 @@ body {
 .sculpture {
     position: absolute;
     inset: 0;
+    z-index: 2;
     width: 100%;
     height: 100%;
+    touch-action: none;
 }
 
 /* The dots thin out behind the menu so its letters stay readable. */
@@ -26,18 +28,16 @@ body {
     mask-image: linear-gradient(rgba(0, 0, 0, 0.12) 52px, #000 130px);
 }
 
-.sculpture-back { z-index: 1; touch-action: none; }
-.sculpture-front { z-index: 3; pointer-events: none; }
 
-.is-grabbable .sculpture-back { cursor: grab; }
-.is-dragging .sculpture-back { cursor: grabbing; }
+.is-grabbable .sculpture { cursor: grab; }
+.is-dragging .sculpture { cursor: grabbing; }
 
 .name {
     position: absolute;
     left: var(--gutter);
     right: var(--gutter);
     bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
-    z-index: 2;
+    z-index: 1;
     color: var(--orange);
     font-size: 12.7vw;
     letter-spacing: -0.03em;
