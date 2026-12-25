@@ -4,6 +4,9 @@
     const count = byId('result-count');
     const empty = byId('empty-state');
     const detail = byId('detail-content');
+    const panel = byId('library-detail');
+    const overlay = matchMedia('(max-width: 860px)');
+    let clearTimer;
 
     const STATUS = { 'completed': 'Completed', 'in-progress': 'In progress', 'to-read': 'To read' };
     const EAGER_COVERS = 6;
@@ -151,11 +154,15 @@
     function select(item) {
         if (selected) cards.get(selected.id).classList.remove('selected');
         selected = item;
+        panel.classList.toggle('is-open', Boolean(item));
+        clearTimeout(clearTimer);
         if (!item) {
-            detail.textContent = 'Select an entry to see details.';
+            // As an overlay it fades out first, so its words should not change on the way.
+            clearTimer = setTimeout(() => { detail.textContent = 'Select an entry to see details.'; }, overlay.matches ? 320 : 0);
             return;
         }
         cards.get(item.id).classList.add('selected');
+        panel.scrollTop = 0;
 
         const rows = [
             ['Author', item.author],
@@ -206,13 +213,16 @@
         if (!card) return;
         const item = items.find(({ id }) => id === card.dataset.id);
         select(item === selected ? null : item);
-        if (selected && matchMedia('(max-width: 860px)').matches) {
-            byId('library-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
     });
 
     document.addEventListener('click', (event) => {
         if (selected && !event.target.closest('.cover-item, .library-detail')) select(null);
+    });
+
+    byId('detail-close').addEventListener('click', () => {
+        const card = selected && cards.get(selected.id);
+        select(null);
+        if (card) card.focus({ preventScroll: true });
     });
 
     document.addEventListener('keydown', (event) => {
