@@ -87,7 +87,7 @@
             ];
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             // Typing speed: 1 is the original pace, smaller is faster.
-            const PACE = 0.65;
+            const PACE = 0.32;
             const wait = (ms) => new Promise(r => setTimeout(r, reduced ? 0 : ms * PACE));
             const keyDelay = (ch) => {
                 let d = 70 + Math.random() * 90;
