@@ -15,6 +15,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/Anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/Bungee-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/site.css">
     <link rel="stylesheet" href="assets/cinema.css">
     <link rel="stylesheet" href="assets/transitions.css">
@@ -46,12 +47,12 @@
 
     <main class="cinema" id="cinema" data-state="shelf">
         <div class="set">
-            <img class="set-room" src="assets/images/cinema/crt-room.png" width="1672" height="941" alt="">
+            <img class="set-room" src="assets/images/cinema/crt-room.webp" width="1672" height="941" alt="" fetchpriority="high">
             <div class="screen" id="screen">
                 <h1>Andrea’s Video Library</h1>
                 <img class="picture-fill" id="picture-fill" alt="" hidden>
                 <img class="picture" id="picture" alt="" hidden>
-                <video class="static" id="static" src="assets/video/cinema/tv-static.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+                <canvas class="static" id="static" width="320" height="238" aria-hidden="true"></canvas>
                 <div class="trailer" id="trailer"></div>
             </div>
         </div>
@@ -73,7 +74,7 @@
         </section>
 
         <div class="insert" id="insert" hidden>
-            <video id="insert-video" src="assets/video/cinema/vhs-insert.mp4" muted playsinline preload="metadata"></video>
+            <video id="insert-video" src="assets/video/cinema/vhs-load.mp4" muted playsinline preload="none"></video>
             <button type="button" id="skip">Skip</button>
         </div>
     </main>

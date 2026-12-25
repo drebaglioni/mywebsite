@@ -81,3 +81,13 @@ git push origin main
 ```
 
 GitHub Pages will rebuild and publish automatically.
+
+## Store covers in the site
+
+After syncing, run this so covers load from this site instead of other websites:
+
+```bash
+python3 scripts/localize_covers.py
+```
+
+It needs Pillow (`python3 -m pip install Pillow`). It only downloads covers that are new or were changed. Any it cannot download keep loading from their original address.

@@ -27,11 +27,11 @@ class ProjectsPageTests(unittest.TestCase):
             r'class="project-node cinema"[^>]+href="cinema\.html"',
         )
         self.assertIn(
-            'url("assets/images/projects/preview-cinema.jpg")',
+            'url("assets/images/projects/preview-cinema.webp")',
             self.html,
         )
         self.assertTrue(
-            (self.repository / "assets/images/projects/preview-cinema.jpg").is_file()
+            (self.repository / "assets/images/projects/preview-cinema.webp").is_file()
         )
 
     def test_fly_gambit_links_to_page_and_uses_real_screenshot(self):
@@ -40,11 +40,11 @@ class ProjectsPageTests(unittest.TestCase):
             r'class="project-node gambit"[^>]+href="fly-gambit\.html"',
         )
         self.assertIn(
-            'url("assets/images/projects/preview-fly-gambit.png")',
+            'url("assets/images/projects/preview-fly-gambit.webp")',
             self.html,
         )
         self.assertTrue(
-            (self.repository / "assets/images/projects/preview-fly-gambit.png").is_file()
+            (self.repository / "assets/images/projects/preview-fly-gambit.webp").is_file()
         )
 
 

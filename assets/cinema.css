@@ -1,7 +1,7 @@
 /* Cinema: a dark room, a sharp television and a stack of tapes. The only room that speaks in Bungee. */
 @font-face {
     font-family: "Bungee";
-    src: url("fonts/Bungee-Regular.ttf") format("truetype");
+    src: url("fonts/Bungee-Regular.woff2") format("woff2");
     font-display: swap;
 }
 

@@ -6,7 +6,6 @@
     const now = byId('now');
     const insert = byId('insert');
     const insertVideo = byId('insert-video');
-    const staticVideo = byId('static');
     const picture = byId('picture');
     const fill = byId('picture-fill');
     const trailer = byId('trailer');
@@ -97,7 +96,37 @@
         soundButton.textContent = sound.on ? 'Sound on' : 'Sound off';
     });
 
+    /* ---------- Static: fresh grey noise, about 25 times a second ---------- */
+    const tvStatic = (() => {
+        const canvas = byId('static');
+        const context = canvas.getContext('2d', { alpha: false });
+        const frame = context.createImageData(canvas.width, canvas.height);
+        const pixels = new Uint32Array(frame.data.buffer);
+        let timer = null;
+
+        function draw() {
+            for (let i = 0; i < pixels.length; i += 1) {
+                pixels[i] = 0xff000000 | Math.floor(90 + Math.random() * 60) * 0x010101;
+            }
+            context.putImageData(frame, 0, 0);
+        }
+
+        return {
+            start() {
+                clearInterval(timer);
+                draw();
+                timer = setInterval(draw, 40);
+            },
+            stop() { clearInterval(timer); }
+        };
+    })();
+
     /* ---------- The stack ---------- */
+    // The tape video is only fetched once someone reaches for a film.
+    const fetchVideo = () => { insertVideo.preload = 'auto'; };
+    tapes.addEventListener('pointerover', fetchVideo, { once: true });
+    tapes.addEventListener('focusin', fetchVideo, { once: true });
+
     function renderTapes() {
         tapes.replaceChildren(...films.map((item, index) => {
             const tape = document.createElement('button');
@@ -149,7 +178,7 @@
         }
         setState('inserting');
         sound.clunk(0.9);
-        insertVideo.currentTime = 1.2;
+        insertVideo.currentTime = 0;
         insertVideo.playbackRate = 1.45;
         insertVideo.play().catch(() => showStatic(token));
     }
@@ -158,14 +187,14 @@
         if (token !== run || cinema.dataset.state === 'static') return;
         insertVideo.pause();
         setState('static');
-        staticVideo.play().catch(() => {});
+        tvStatic.start();
         sound.hiss(1.1);
         staticTimer = setTimeout(() => showFilm(token), 1100);
     }
 
     function showFilm(token) {
         if (token !== run) return;
-        staticVideo.pause();
+        tvStatic.stop();
         picture.hidden = false;
         fill.hidden = false;
         byId('film-title').textContent = film.title;
@@ -186,7 +215,7 @@
         run += 1;
         clearTimeout(staticTimer);
         insertVideo.pause();
-        staticVideo.pause();
+        tvStatic.stop();
         closeTrailer();
         sound.hiss(0);
         sound.clunk();
