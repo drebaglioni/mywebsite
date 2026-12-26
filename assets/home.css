@@ -1,7 +1,4 @@
-/* Home: the dotted sculpture crumbles onto the name, and scrolling turns it into each room.
-   scripts/home.js needs to know if the lettering changes. */
-:root { --room: #f2f0e6; }
-
+/* Home: the name, the menu and one shape adrift (scripts/home.js). Nothing else. */
 body {
     position: fixed;
     inset: 0;
@@ -13,123 +10,33 @@ body {
     inset: 0 0 auto;
     height: 100vh;
     height: 100svh;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 /* Taller than the page on phones, so the dots reach the edge when the browser bar slides away. */
-.sculpture {
+.shape {
     position: absolute;
     top: 0;
     left: 0;
-    z-index: 2;
     width: 100%;
     height: 100vh;
     height: 100lvh;
-    touch-action: pan-y;
+    touch-action: pinch-zoom;
 }
 
-.sculpture.is-door { cursor: pointer; }
+.is-grabbable .shape { cursor: grab; }
+.is-dragging .shape { cursor: grabbing; }
 
-/* Added by home.js once the dots are running. Without them the page is just the name. */
-.has-rooms body { position: static; overflow: visible; }
-
-.journey i {
-    display: block;
-    height: 150vh;
-    height: 150svh;
-}
-
-.journey i:last-child {
-    height: 100vh;
-    height: 100svh;
-}
-
-.rooms {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-}
-
-/* home.js sets the size and height of each name so it fills the width. */
-.room-name {
-    position: absolute;
-    left: var(--gutter);
-    color: var(--name);
-    line-height: 0.8;
-    letter-spacing: -0.03em;
-    text-decoration: none;
-    text-transform: uppercase;
-    white-space: nowrap;
-    visibility: hidden;
-    pointer-events: auto;
-}
-
-.room-name span { display: inline-block; }
-
-/* The names are measured as they are sized, so nothing may ease in between. */
-.room-name,
-.room-name span { transition-property: none; }
-
-.room-name span:first-child { margin-left: -0.045em; }
-.room-name:nth-child(1) { --name: #f2f0e6; }
-.room-name:nth-child(2) { --name: var(--blue); }
-.room-name:nth-child(3) { --name: #0b0b0c; }
-.room-name:nth-child(4) { --name: #f4d33f; }
-.room-name:nth-child(5) { --name: #0b0b0c; }
-
-/* Where you are: the current dot grows, like the dots in the pictures. */
-.markers {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    translate: 0 -50%;
-    color: var(--header-ink);
-}
-
-.markers button {
-    display: grid;
-    place-items: center;
-    width: max(var(--gutter), 28px);
-    height: 28px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-    pointer-events: auto;
-}
-
-.markers button::before {
-    content: "";
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: currentColor;
-    scale: 0.34;
-    transition: scale 500ms var(--ease);
-}
-
-.markers button:hover::before { scale: 0.7; }
-.markers button[aria-current]::before { scale: 1; }
-
-/* The dots thin out behind the menu so its letters stay readable. */
-.sculpture {
-    -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.12) 52px, #000 130px);
-    mask-image: linear-gradient(rgba(0, 0, 0, 0.12) 52px, #000 130px);
-}
-
-
-.is-grabbable .sculpture { cursor: grab; }
-.is-dragging .sculpture { cursor: grabbing; }
-
+/* Always in front of the shape. */
 .name {
     position: absolute;
     left: var(--gutter);
-    right: var(--gutter);
     bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
     z-index: 1;
     color: var(--orange);
-    font-size: 12.7vw;
+    font-size: 6.4vw;
     letter-spacing: -0.03em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -148,7 +55,7 @@ body {
 /* The name is already the page, so the menu stands alone on the right. */
 .site-header { justify-content: flex-end; }
 
-/* The menu is eaten away like the sculpture. It arrives whole, melts, and heals when touched. */
+/* The menu arrives whole, melts, and heals when touched. */
 @font-face {
     font-family: "Climate Crisis";
     src: url("fonts/ClimateCrisis-latin.woff2") format("woff2");
@@ -209,35 +116,11 @@ body {
     from { font-stretch: var(--name-from, 50%); }
 }
 
-@media (max-width: 760px) {
-    /* Upright screens get tall letters instead of small wide ones. */
-    .name {
-        --name-from: 100%;
-        font-size: 28.4vw;
-        font-stretch: 62%;
-        letter-spacing: -0.005em;
-    }
-
-    .name span { line-height: 0.78; margin-left: -0.02em; }
-
-    .room-name {
-        font-stretch: 62%;
-        letter-spacing: -0.005em;
-    }
-
-    .room-name span:first-child { margin-left: -0.02em; }
-    .name span:first-child { font-size: 1.13em; }
-}
-
+/* Upright screens: the same letters, from margin to margin on a phone. */
 @media (max-aspect-ratio: 1/1) {
-    /* Keep the dots clear of the menu. */
-    .sculpture {
-        -webkit-mask-image: linear-gradient(transparent 56px, #000 150px);
-        mask-image: linear-gradient(transparent 56px, #000 150px);
-    }
+    .name { font-size: 9vw; }
 }
 
-/* Upright tablets: a width between the phone and laptop letters. */
-@media (min-width: 761px) and (max-aspect-ratio: 1/1) {
-    .name { font-stretch: 100%; font-size: 17.5vw; }
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+    .name { font-size: calc((100vw - 2 * var(--gutter)) * 0.1376); }
 }
