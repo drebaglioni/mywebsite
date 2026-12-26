@@ -1,8 +1,12 @@
-// The home sculpture: a dotted gyroid that crumbles onto the name. Dots leave its underside,
-// fall, heap up on the letters, pour through the gaps between them and scatter when touched.
+// Home: one cloud of dots. It starts as the sculpture, which crumbles onto the name. Scrolling takes it
+// apart and rebuilds it as something from each room, standing on that room's name.
 (() => {
+    const root = document.documentElement;
     const canvas = document.getElementById('sculpture');
+    const stage = document.querySelector('.stage');
     const name = document.querySelector('.name');
+    const nav = document.querySelector('.rooms');
+    const themeColor = document.querySelector('meta[name="theme-color"]');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const isPhone = () => innerWidth <= 760;
 
@@ -10,6 +14,19 @@
     const CAMERA_Z = 22.5;
     const REST = { x: 0, y: 0.4, z: -0.62 };
     const FLOATS = 8; // per dot: position, normal, two random seeds
+    const TRAIL = 18; // how many recent pointer positions smear the dots
+
+    // One entry per stop. "at" is where the shape stands along the name on a wide screen, 0 to 1.
+    // Pictures are dot maps: red is the size of a dot, green makes it flicker, alpha is where dots go.
+    const ROOMS = [
+        { ground: '#f2f0e6', ink: '#0047ff', dark: false },
+        { picture: 'about', at: 0.5, ground: '#0047ff', ink: '#f2f0e6', dark: true },
+        { picture: 'projects', at: 0.7, ground: '#fffdf5', ink: '#0b0b10', dark: false },
+        { picture: 'library', at: 0.32, ground: '#ff1f8e', ink: '#0b0b0c', dark: false },
+        { picture: 'cinema', at: 0.64, ground: '#090908', ink: '#f2f0e6', dark: true },
+        { picture: 'studio', at: 0.5, ground: '#ff4f00', ink: '#0b0b0c', dark: false }
+    ];
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
     // Outlines of the two lines of the name, in the font's own units, at the three widths home.css uses.
     // If the lettering in home.css changes, these need redrawing from assets/fonts/Anybody-latin.woff2.
@@ -30,42 +47,136 @@
         ],
     };
 
+    const CAP = 1350 / EM; // height of a capital letter
+
     const vertexShader = `
         uniform mat3 uRotation;
         uniform vec3 uOffset;
         uniform vec2 uLens;
+        uniform vec2 uView;    // the canvas, in pixels
+        uniform float uStage;  // height the page is laid out in, in pixels
         uniform vec2 uPointer;
         uniform float uTime;
         uniform float uIntro;
         uniform float uPixel;
+        uniform float uRatio;
         uniform float uEdge;
         uniform float uCrumble;
+        uniform float uTurn;      // 0 = the shape being left, 1 = the next one
+        uniform float uSculpture; // 1 while the shape being left is the sculpture
+        uniform float uSpread;    // size of the cloud in between, in pixels
+        uniform vec3 uInkFrom;
+        uniform vec3 uInkTo;
+        uniform vec4 uTrail[${TRAIL}]; // x, y, strength, radius squared
         attribute vec3 aPosition;
         attribute vec3 aNormal;
         attribute vec2 aSeed;
-        varying float vSeed;
-        varying float vDepth;
+        attribute vec4 aFrom; // x, y, size, kind: 0 plain, 1 flickers, 2 drifts off, 3 spare
+        attribute vec4 aTo;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vCrisp;
+        varying float vSize;
+
+        // A dot at rest in one of the pictures.
+        vec3 rest(vec4 dot) {
+            vec3 at = dot.xyz;
+            if (dot.w < 0.5) {
+                at.z *= 1.0 + 0.1 * sin(uTime * 1.3 + at.x * 0.017 - at.y * 0.023);
+            } else if (dot.w < 1.5) {
+                float tick = floor(mod(uTime, 60.0) * 13.0);
+                float snow = fract(sin(at.x * 12.9898 + at.y * 78.233 + tick * 3.17) * 43758.5453);
+                float bar = smoothstep(0.0, 26.0, abs(mod(at.y + uTime * 46.0, 230.0) - 26.0));
+                at.z *= (0.12 + 0.95 * snow) * (0.55 + 0.45 * bar);
+            } else if (dot.w < 2.5) {
+                float life = fract(uTime * (0.03 + aSeed.x * 0.06) + aSeed.y * 9.0);
+                at.xy += vec2(at.z * (0.15 + aSeed.x), aSeed.y * 0.9 - 0.8) * life * (0.07 + aSeed.y * 0.2) * uSpread;
+                at.z = 2.0 * sin(life * 3.1416);
+            } else {
+                at.z = 0.0;
+            }
+            return at;
+        }
 
         void main() {
-            float pulse = sin(uTime * 0.58 + aSeed.x * 6.2831 + aPosition.y * 0.08);
-            float shimmer = cos(uTime * 0.81 + aSeed.x * 4.9 + aPosition.x * 0.05);
-            // Dots drift in from a loose cloud and settle into the form.
-            float gather = pow(1.0 - uIntro, 3.0) * (3.0 + aSeed.x * 9.0);
-            vec3 at = aPosition + aNormal * (pulse * 0.07 + shimmer * 0.03 + gather);
-            at.x += uPointer.x * (0.14 + aSeed.x * 0.12);
-            at.y += uPointer.y * (0.11 + (1.0 - aSeed.x) * 0.10);
+            vec3 from;
+            float depth = 5.0;
+            vec3 sculptureInk = uInkFrom;
+            if (uSculpture > 0.5) {
+                float pulse = sin(uTime * 0.58 + aSeed.x * 6.2831 + aPosition.y * 0.08);
+                float shimmer = cos(uTime * 0.81 + aSeed.x * 4.9 + aPosition.x * 0.05);
+                // Dots drift in from a loose cloud and settle into the form.
+                float gather = pow(1.0 - uIntro, 3.0) * (3.0 + aSeed.x * 9.0);
+                vec3 at = aPosition + aNormal * (pulse * 0.07 + shimmer * 0.03 + gather);
+                at.x += uPointer.x * (0.14 + aSeed.x * 0.12);
+                at.y += uPointer.y * (0.11 + (1.0 - aSeed.x) * 0.10);
+                vec3 view = uRotation * at + uOffset;
+                depth = 36.0 / -view.z;
+                float size = (0.68 + aSeed.y * 2.2 + sin(uTime * 1.08 + aSeed.x * 8.0) * 0.18) * depth;
+                vec2 clip = view.xy * uLens / -view.z;
+                // The underside thins out towards the name. Falling grains take over from these dots.
+                float height = clip.y - uEdge;
+                size = clamp(size, 0.65, 4.2) * uPixel / uRatio;
+                if (height < uCrumble * (0.16 + 0.84 * pow(aSeed.x, 1.3))) size = 0.0;
+                from = vec3((clip.x + 1.0) * 0.5 * uView.x, (1.0 - clip.y) * 0.5 * uStage, size);
+                float blend = clamp(aSeed.x * 0.64 + clamp(depth / 7.0, 0.0, 1.0) * 0.58, 0.0, 1.0);
+                sculptureInk = mix(vec3(0.0, 0.09, 0.42), vec3(0.0, 0.24, 0.86), blend);
+            } else {
+                from = rest(aFrom);
+            }
 
-            vec3 view = uRotation * at + uOffset;
-            float depth = 36.0 / -view.z;
-            float size = (0.68 + aSeed.y * 2.2 + sin(uTime * 1.08 + aSeed.x * 8.0) * 0.18) * depth;
-            gl_PointSize = clamp(size, 0.65, 4.2) * uPixel;
-            gl_Position = vec4(view.xy * uLens, 0.0, -view.z);
-            // The underside thins out towards the name. Falling grains take over from these dots.
-            float height = gl_Position.y / gl_Position.w - uEdge;
-            if (height < uCrumble * (0.16 + 0.84 * pow(aSeed.x, 1.3))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            vec3 at = from;
+            float k = 0.0;
+            vec2 drift = vec2(sin(from.y * 0.012 + uTime * 0.55 + aSeed.x * 6.0), cos(from.x * 0.010 - uTime * 0.45 + aSeed.y * 6.0));
+            if (uTurn > 0.0) {
+                vec3 to = rest(aTo);
+                // It comes apart in patches rather than all at once.
+                float patch = 0.5 + 0.27 * sin(from.x * 0.0125 + from.y * 0.006 + 1.7) + 0.23 * sin(from.y * 0.016 - from.x * 0.009);
+                float late = clamp(patch * 0.62 + aSeed.x * 0.38, 0.0, 1.0);
+                k = clamp(uTurn * 1.75 - late * 0.75, 0.0, 1.0);
+                float loose = sin(k * 3.1416);
+                loose *= 0.35 + 0.65 * loose;
+                float dust = 1.3 + aSeed.y * aSeed.y * 3.4;
+                // Dots with no place in either picture only thicken the cloud a little.
+                if (aFrom.w > 2.5 && aTo.w > 2.5 && aSeed.x > 0.45) dust = 0.0;
+                at.xy = mix(from.xy, to.xy, smoothstep(0.0, 1.0, k));
+                at.xy += loose * uSpread * (drift * 0.4 + (vec2(aSeed.x, aSeed.y) - 0.5) * vec2(0.8, 0.7) - vec2(0.0, 0.14));
+                at.z = mix(mix(from.z, dust, smoothstep(0.0, 0.22, k)), to.z, smoothstep(0.74, 1.0, k));
+            }
+            if (uSculpture < 0.5) at.xy += (vec2(aSeed.y, aSeed.x) - 0.5) * pow(1.0 - uIntro, 3.0) * uSpread * 2.0;
 
-            vSeed = aSeed.x;
-            vDepth = clamp(depth / 7.0, 0.0, 1.0);
+            float smear = 0.0;
+            for (int i = 0; i < ${TRAIL}; i += 1) {
+                vec2 gap = at.xy - uTrail[i].xy;
+                smear += uTrail[i].z * exp(-(gap.x * gap.x + gap.y * gap.y) / uTrail[i].w);
+            }
+            smear = min(smear, 1.0) * (1.0 - 0.55 * uSculpture * (1.0 - k));
+            vec2 scatter = vec2(fract(aSeed.x * 17.31 + aSeed.y), fract(aSeed.y * 23.7 + aSeed.x)) - 0.5;
+            at.xy += smear * (scatter * vec2(74.0, 62.0) + drift * 9.0 + vec2(0.0, 7.0));
+
+            vCrisp = 1.0 - uSculpture * (1.0 - smoothstep(0.55, 1.0, k));
+            vColor = mix(sculptureInk, uInkTo, smoothstep(0.42, 0.52, k));
+            vAlpha = mix(0.72 + clamp(depth / 7.0, 0.0, 1.0) * 0.28, 1.0, vCrisp) * uIntro;
+            vSize = at.z * uRatio;
+            gl_PointSize = mix(vSize, vSize + 1.0, vCrisp);
+            gl_Position = vec4(at.x / uView.x * 2.0 - 1.0, 1.0 - at.y / uView.y * 2.0, 0.0, 1.0);
+            if (vSize < 0.3) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        }
+    `;
+
+    const fragmentShader = `
+        precision mediump float;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vCrisp;
+        varying float vSize;
+
+        void main() {
+            float dist = length(gl_PointCoord - 0.5);
+            float soft = 1.0 - smoothstep(0.12, 0.5, dist);
+            float crisp = clamp(vSize * 0.5 - dist * (vSize + 1.0) + 0.5, 0.0, 1.0);
+            float alpha = mix(soft, crisp, vCrisp) * vAlpha;
+            gl_FragColor = vec4(vColor * alpha, alpha);
         }
     `;
 
@@ -74,28 +185,25 @@
         uniform float uPixel;
         attribute vec4 aGrain; // x and y in pixels, size, seed
         varying float vSeed;
-        varying float vDepth;
 
         void main() {
             gl_Position = vec4(aGrain.x / uView.x * 2.0 - 1.0, 1.0 - aGrain.y / uView.y * 2.0, 0.0, 1.0);
             gl_PointSize = aGrain.z * uPixel;
             vSeed = aGrain.w;
-            vDepth = 0.24;
         }
     `;
 
-    const fragmentShader = `
+    const grainFragment = `
         precision mediump float;
         uniform float uFade;
         varying float vSeed;
-        varying float vDepth;
 
         void main() {
             float dist = length(gl_PointCoord - 0.5);
             if (dist > 0.5) discard;
-            float blend = clamp(vSeed * 0.64 + vDepth * 0.58, 0.0, 1.0);
+            float blend = clamp(vSeed * 0.64 + 0.14, 0.0, 1.0);
             vec3 color = mix(vec3(0.0, 0.09, 0.42), vec3(0.0, 0.24, 0.86), blend);
-            float alpha = (1.0 - smoothstep(0.12, 0.5, dist)) * (0.72 + vDepth * 0.28) * uFade;
+            float alpha = (1.0 - smoothstep(0.12, 0.5, dist)) * 0.79 * uFade;
             gl_FragColor = vec4(color * alpha, alpha);
         }
     `;
@@ -142,7 +250,7 @@
         }
 
         const keep = Math.min(1, target / (found.length / 7));
-        const dots = new Float32Array((found.length / 7) * FLOATS);
+        const dots = new Float32Array((found.length / 7) * FLOATS); // runs left to right
         let n = 0;
         for (let i = 0; i < found.length; i += 7) {
             if (found[i + 6] > keep) continue;
@@ -159,11 +267,11 @@
     }
 
     const gl = canvas.getContext('webgl', { antialias: false, depth: false, powerPreference: 'high-performance' });
-    if (!gl) return; // No 3D support: the name stands on its own.
+    if (!gl) return; // No 3D support: the name stands on its own, and the page does not scroll.
 
-    function link(vertexSource) {
+    function link(vertexSource, fragmentSource) {
         const program = gl.createProgram();
-        [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentShader]].forEach(([type, source]) => {
+        [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]].forEach(([type, source]) => {
             const shader = gl.createShader(type);
             gl.shaderSource(shader, source);
             gl.compileShader(shader);
@@ -172,29 +280,36 @@
         gl.linkProgram(program);
         return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
     }
-    const program = link(vertexShader);
-    const grainProgram = link(grainShader);
+    const program = link(vertexShader, fragmentShader);
+    const grainProgram = link(grainShader, grainFragment);
     if (!program || !grainProgram) return;
 
     const dots = buildDots(isPhone() ? 34000 : 85000);
+    const COUNT = dots.length / FLOATS;
     const dotBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, dotBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, dots, gl.STATIC_DRAW);
     const dotAttributes = [['aPosition', 3, 0], ['aNormal', 3, 12], ['aSeed', 2, 24]]
         .map(([key, size, offset]) => [gl.getAttribLocation(program, key), size, offset]);
+    const fromAttribute = gl.getAttribLocation(program, 'aFrom');
+    const toAttribute = gl.getAttribLocation(program, 'aTo');
     const grainAttribute = gl.getAttribLocation(grainProgram, 'aGrain');
     const grainBuffer = gl.createBuffer();
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     const locate = (owner, names) => Object.fromEntries(names.map((key) => [key, gl.getUniformLocation(owner, key)]));
-    const uniform = locate(program, ['uRotation', 'uOffset', 'uLens', 'uPointer', 'uTime', 'uIntro', 'uFade', 'uPixel', 'uEdge', 'uCrumble']);
+    const uniform = locate(program, ['uRotation', 'uOffset', 'uLens', 'uView', 'uStage', 'uPointer', 'uTime', 'uIntro', 'uPixel', 'uRatio',
+        'uEdge', 'uCrumble', 'uTurn', 'uSculpture', 'uSpread', 'uInkFrom', 'uInkTo', 'uTrail']);
     const grainUniform = locate(grainProgram, ['uView', 'uPixel', 'uFade']);
 
     const spin = { x: 0.1, y: 0.33, z: -0.08 };
     const pointer = { x: 0, y: 0 };
     const look = { x: 0, y: 0 };
     const pull = { x: 0, y: 0, toX: 0, toY: 0 };
+    let width = 0;  // the page is laid out in the smallest height a phone's browser bar leaves,
+    let height = 0; // so nothing jumps when that bar slides away
+    let ratio = 1;
     let drag = null;
     let frame = 0;
     let last = 0;
@@ -204,6 +319,245 @@
     let owed = 0; // grain steps still to run, 60 a second
 
     const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
+    const between = (value, a, b) => Math.max(0, Math.min(1, (value - a) / (b - a)));
+    const smooth = (value) => value * value * (3 - 2 * value);
+
+    // --- Rooms ---------------------------------------------------------------
+
+    let place = 0;  // which stop we are at: 1.5 is halfway between the second and the third
+    let step = 1;   // pixels of scrolling from one stop to the next
+    let shown = -1; // the stop the menu and the dots on the right are set for
+    let feet = 0;   // bottom of the lettering, in pixels
+    let ground = '';
+    const lines = [...name.children];
+    const words = [...nav.querySelectorAll('a')];
+    words.forEach((word) => {
+        const text = word.textContent.trim();
+        word.setAttribute('aria-label', text);
+        word.replaceChildren(...[...text].map((letter) => {
+            const span = document.createElement('span');
+            span.textContent = letter;
+            span.setAttribute('aria-hidden', 'true');
+            return span;
+        }));
+    });
+
+    const journey = document.createElement('div');
+    journey.className = 'journey';
+    journey.setAttribute('aria-hidden', 'true');
+    journey.append(...ROOMS.map(() => document.createElement('i')));
+    document.body.append(journey);
+    const markers = [...nav.querySelectorAll('button')];
+    markers.forEach((marker, i) => marker.addEventListener('click', () => {
+        scrollTo({ top: i * step, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    }));
+    nav.hidden = false;
+    root.classList.add('has-rooms');
+
+    // Each room's name fills the width of the screen, so its shape has something solid to stand on.
+    function fitWords() {
+        words.forEach((word, i) => {
+            const letters = [...word.children];
+            letters.forEach((letter) => { letter.style.transform = ''; });
+            word.style.fontSize = '100px';
+            const wide = letters.at(-1).getBoundingClientRect().right - letters[0].getBoundingClientRect().left;
+            const first = getComputedStyle(letters[0]);
+            const inked = wide + parseFloat(first.marginLeft) - parseFloat(first.letterSpacing);
+            const size = Math.min((100 * (width - 2 * parseFloat(getComputedStyle(name).left))) / inked, height * 0.3);
+            word.style.fontSize = `${size}px`;
+            word.style.top = `${feet - (0.4 + BASELINE) * size}px`; // a line is 0.8 high
+            ROOMS[i + 1].top = feet - CAP * size;
+            ROOMS[i + 1].wide = (wide * size) / 100;
+        });
+    }
+
+    // Turn a picture into a regular grid of dots, sized for this screen.
+    function buildPicture(room) {
+        const { data, w, h } = room.pixels;
+        const margin = parseFloat(getComputedStyle(name).left);
+        const free = room.top - 70;
+        const scale = Math.min(free / h, (width - margin * 2) / w);
+        const pitch = Math.max(2, Math.round(Math.max(2.6, Math.min(7, (h * scale) / 168)) * ratio)) / ratio;
+        const columns = Math.floor((w * scale) / pitch), rows = Math.floor((h * scale) / pitch);
+        const span = columns * pitch;
+        const share = width > height ? room.at : 0.5;
+        const left = Math.round((margin + Math.max(0, room.wide - span) * share) * ratio) / ratio;
+        const top = Math.round((room.top - rows * pitch) * ratio) / ratio;
+        room.box = { left, top, right: left + span, bottom: height };
+
+        const cells = [];
+        const rim = []; // the outermost dots of each row, where dust comes off
+        for (let row = 0; row < rows; row += 1) {
+            const start = cells.length;
+            for (let column = 0; column < columns; column += 1) {
+                const x0 = Math.floor((column / columns) * w), x1 = Math.max(x0 + 1, Math.floor(((column + 1) / columns) * w));
+                const y0 = Math.floor((row / rows) * h), y1 = Math.max(y0 + 1, Math.floor(((row + 1) / rows) * h));
+                let tone = 0, flicker = 0, solid = 0;
+                for (let y = y0; y < y1; y += 1) {
+                    for (let x = x0; x < x1; x += 1) {
+                        const i = (y * w + x) * 4;
+                        if (data[i + 3] < 128) continue;
+                        solid += 1;
+                        tone += data[i];
+                        flicker += data[i + 1];
+                    }
+                }
+                const area = (x1 - x0) * (y1 - y0) * 255;
+                if (solid / ((x1 - x0) * (y1 - y0)) < 0.4 || tone / area < 0.05) continue;
+                cells.push([left + (column + 0.5) * pitch, top + (row + 0.5) * pitch, pitch * 1.24 * (tone / area), flicker / area > 0.5 ? 1 : 0]);
+            }
+            if (cells.length > start) rim.push([start, -1], [cells.length - 1, 1]);
+        }
+
+        // The sculpture's dots run left to right. Keep the same rough order here, so dots drift across
+        // to their new place instead of all crossing in the middle. Spare dots double up on a cell.
+        const picked = new Uint32Array(COUNT).map((_, i) => (i < cells.length ? i : Math.floor(Math.random() * cells.length)));
+        const order = new Float64Array(COUNT).map((_, i) => {
+            const across = (cells[picked[i]][0] - left) / span + (Math.random() - 0.5) * 0.7 + 1;
+            return Math.floor(across * 1e6) * COUNT + i;
+        }).sort();
+        const out = new Float32Array(COUNT * 4);
+        order.forEach((code, n) => {
+            const i = code % COUNT;
+            let cell = cells[picked[i]];
+            let kind = i < cells.length ? cell[3] : 3;
+            let size = kind === 3 ? 0 : cell[2];
+            if (kind === 3 && i - cells.length < COUNT * 0.003) {
+                kind = 2;
+                const [edgeCell, side] = rim[Math.floor(Math.random() * rim.length)];
+                cell = cells[edgeCell];
+                size = side; // dust has no size of its own, so this says which way it blows
+            }
+            out[n * 4] = cell[0];
+            out[n * 4 + 1] = cell[1];
+            out[n * 4 + 2] = size;
+            out[n * 4 + 3] = kind;
+        });
+        room.buffer ||= gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, room.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
+        room.built = true;
+    }
+
+    // Until a picture has arrived its dots stay a cloud.
+    const spare = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, spare);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(COUNT * 4).map((_, i) => [width / 2, height / 2, 0, 3][i % 4]), gl.STATIC_DRAW);
+
+    async function fetchPicture(room) {
+        const image = new Image();
+        image.src = `assets/images/home/${room.picture}.webp`;
+        await image.decode();
+        const pad = document.createElement('canvas');
+        pad.width = image.naturalWidth;
+        pad.height = image.naturalHeight;
+        const pen = pad.getContext('2d', { willReadFrequently: true });
+        pen.drawImage(image, 0, 0);
+        room.pixels = { data: pen.getImageData(0, 0, pad.width, pad.height).data, w: pad.width, h: pad.height };
+        if (reducedMotion.matches) drawStill();
+    }
+
+    // Building a picture takes a few milliseconds, so do one at a time, nearest first.
+    function buildNext() {
+        const waiting = ROOMS.map((room, i) => [Math.abs(i - place), room])
+            .filter(([, room]) => room.pixels && !room.built)
+            .sort((a, b) => a[0] - b[0]);
+        // The first few seconds are busy enough, so only the next stop is built then.
+        if (waiting.length && (waiting[0][0] <= 1 || intro === 1)) buildPicture(waiting[0][1]);
+    }
+
+    // Letters drop out of the bottom of the page and the next ones come up.
+    function moveWords() {
+        const depth = canvas.clientHeight;
+        const move = (parts, away, top) => parts.forEach((part, i) => {
+            const late = (parts.length > 1 ? i / (parts.length - 1) : 0) * 0.45;
+            const k = smooth(between(away, late * 0.5, 0.55 + late));
+            part.style.transform = k ? `translateY(${(k * (depth - top + 30)).toFixed(1)}px)` : '';
+        });
+        move(lines, between(place, 0.16, 0.5), edge);
+        words.forEach((word, i) => {
+            const gap = Math.abs(place - i - 1);
+            word.style.visibility = gap < 0.5 ? 'visible' : 'hidden';
+            if (gap < 0.5) move([...word.children], between(gap, 0.16, 0.5), ROOMS[i + 1].top);
+        });
+    }
+
+    // Nothing is left half made: once scrolling stops between two stops, it carries on to the next one.
+    let scrolled = scrollY;
+    let heading = 1;
+    let touching = false;
+    let idle = 0;
+
+    function carryOn() {
+        const at = scrollY / step;
+        if (touching || reducedMotion.matches || Math.abs(at - Math.round(at)) < 0.12) return;
+        scrollTo({ top: (heading > 0 ? Math.ceil(at) : Math.floor(at)) * step, behavior: 'smooth' });
+    }
+
+    function onScroll() {
+        if (scrollY !== scrolled) heading = scrollY - scrolled;
+        scrolled = scrollY;
+        clearTimeout(idle);
+        idle = setTimeout(carryOn, 180);
+        if (reducedMotion.matches && place !== Math.round(scrollY / step)) drawStill();
+    }
+
+    // How far the dots are from the shape at stop "from" to the next. They rest for a while around each stop.
+    const turnAt = (from) => between(place - from, 0.14, 0.86);
+
+    function paintRoom() {
+        const from = Math.min(ROOMS.length - 2, Math.floor(place));
+        const k = smooth(between(turnAt(from), 0.45, 0.55));
+        const a = rgb(ROOMS[from].ground), b = rgb(ROOMS[from + 1].ground);
+        const next = `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(' ')})`;
+        if (next !== ground) {
+            ground = next;
+            root.style.setProperty('--room', next);
+        }
+        const now = Math.round(place);
+        if (now === shown) return;
+        shown = now;
+        root.style.setProperty('--header-ink', ROOMS[now].dark ? '#f2f0e6' : '#0b0b0c');
+        themeColor.content = ROOMS[now].ground;
+        markers.forEach((marker, i) => marker.toggleAttribute('aria-current', i === now));
+    }
+
+    // Shapes are doors too.
+    function doorAt(event) {
+        const now = Math.round(place);
+        const box = ROOMS[now].box;
+        if (!box || Math.abs(place - now) > 0.2) return null;
+        const inside = event.clientX > box.left && event.clientX < box.right && event.clientY > box.top && event.clientY < box.bottom;
+        return inside ? words[now - 1] : null;
+    }
+
+    // --- Smear ---------------------------------------------------------------
+
+    const trail = Array.from({ length: TRAIL }, () => ({ x: 0, y: 0, age: 9 }));
+    const trailData = new Float32Array(TRAIL * 4).fill(1);
+    let trailAt = 0;
+    let trailLast = null;
+
+    function smearTo(x, y) {
+        const from = trailLast || { x, y };
+        const far = Math.hypot(x - from.x, y - from.y);
+        if (trailLast && far < 14) return;
+        const pieces = Math.min(6, Math.ceil(far / 34)) || 1;
+        for (let i = 1; i <= pieces; i += 1) {
+            trail[trailAt] = { x: from.x + ((x - from.x) * i) / pieces, y: from.y + ((y - from.y) * i) / pieces, age: 0 };
+            trailAt = (trailAt + 1) % TRAIL;
+        }
+        trailLast = { x, y };
+    }
+
+    function ageTrail(seconds) {
+        const radius = (isPhone() ? 34 : 46) ** 2;
+        trail.forEach((mark, i) => {
+            mark.age += seconds;
+            const strength = mark.age < 0.12 ? mark.age / 0.12 : Math.exp(-(((mark.age - 0.12) / 1.25) ** 2));
+            trailData.set([mark.x, mark.y, strength < 0.004 ? 0 : strength, radius], i * 4);
+        });
+    }
 
     // --- Grains --------------------------------------------------------------
     // The page is a grid of small cells. A cell is empty, part of a letter, or holds a resting grain.
@@ -218,6 +572,8 @@
     const drawn = new Float32Array(MOST * 4);
     const brush = { x: 0, y: 0, dx: 0, dy: 0, force: 0 };
     let grid = new Uint8Array(0);
+    let letters = null; // the same grid with only the name in it
+    let standing = false;
     let columns = 0;
     let rows = 0;
     let edge = 0;    // top of the name, in pixels
@@ -226,53 +582,69 @@
     let offset = [];
 
     function layLetters() {
-        columns = Math.ceil(innerWidth / CELL);
-        rows = Math.ceil(innerHeight / CELL) + 4;
-        grid = new Uint8Array(columns * rows);
+        columns = Math.ceil(width / CELL);
+        rows = Math.ceil(height / CELL) + 4;
+        letters = new Uint8Array(columns * rows);
         grains.forEach((grain) => { grain.state = 0; });
+        lines.forEach((line) => { line.style.transform = ''; });
 
         const plan = document.createElement('canvas');
         plan.width = columns;
         plan.height = rows;
         const pen = plan.getContext('2d', { willReadFrequently: true });
-        const outlines = OUTLINES[isPhone() ? 'phone' : innerWidth <= innerHeight ? 'upright' : 'wide'];
-        [...name.children].forEach((line, i) => {
+        const outlines = OUTLINES[isPhone() ? 'phone' : width <= height ? 'upright' : 'wide'];
+        lines.forEach((line, i) => {
             const box = line.getBoundingClientRect();
             const size = parseFloat(getComputedStyle(line).fontSize);
             const scale = size / EM / CELL;
-            pen.setTransform(scale, 0, 0, scale, box.left / CELL, (box.top + box.height / 2 + BASELINE * size) / CELL);
+            feet = box.top + box.height / 2 + BASELINE * size;
+            pen.setTransform(scale, 0, 0, scale, box.left / CELL, feet / CELL);
             pen.fill(new Path2D(outlines[i]));
         });
         const pixels = pen.getImageData(0, 0, columns, rows).data;
         let top = rows;
-        for (let i = 0; i < grid.length; i += 1) {
+        for (let i = 0; i < letters.length; i += 1) {
             if (pixels[i * 4 + 3] < 110) continue;
-            grid[i] = LETTER;
+            letters[i] = LETTER;
             top = Math.min(top, Math.floor(i / columns));
         }
         edge = top * CELL;
-        crumble = Math.min(innerHeight * 0.28, 260);
+        crumble = Math.min(height * 0.28, 260);
+        grid = letters.slice();
+        standing = true;
+    }
+
+    // When the name leaves, whatever was resting on it falls.
+    function standName(stand) {
+        if (stand === standing) return;
+        standing = stand;
+        for (let i = 0; i < grid.length; i += 1) {
+            if (letters[i]) grid[i] = stand ? LETTER : EMPTY;
+        }
+        if (stand) grains.forEach((grain) => {
+            if (grain.state && letters[Math.floor(grain.y / CELL) * columns + Math.floor(grain.x / CELL)]) grain.state = 0;
+        });
     }
 
     // Pick dots at random. Any that the crumbling edge has just hidden starts to fall from where it was.
     function shed(count) {
         let next = 0;
-        const zone = (crumble / innerHeight) * 2;
-        const line = 1 - (edge / innerHeight) * 2;
+        const zone = (crumble / height) * 2;
+        const line = 1 - (edge / height) * 2;
         for (let tries = count * 14; tries > 0 && count > 0; tries -= 1) {
             const i = Math.floor(Math.random() * (dots.length / FLOATS)) * FLOATS;
             const x = dots[i], y = dots[i + 1], z = dots[i + 2];
             const depth = -(rotation[2] * x + rotation[5] * y + rotation[8] * z + offset[2]) * LENS;
             const up = (rotation[1] * x + rotation[4] * y + rotation[7] * z + offset[1]) / depth - line;
             if (up < zone * 0.1 || up > zone * (0.16 + 0.84 * dots[i + 6] ** 1.3)) continue;
-            const across = (rotation[0] * x + rotation[3] * y + rotation[6] * z + offset[0]) / depth * innerHeight / innerWidth;
+            const across = (rotation[0] * x + rotation[3] * y + rotation[6] * z + offset[0]) / depth * height / width;
             if (Math.abs(across) > 1) continue;
             while (next < MOST && grains[next].state) next += 1;
             if (next === MOST) return;
             Object.assign(grains[next], {
                 state: FALLING,
-                x: (across + 1) / 2 * innerWidth,
-                y: (1 - up - line) / 2 * innerHeight,
+                x: (across + 1) / 2 * width,
+                y: (1 - up - line) / 2 * height,
                 vx: (Math.random() - 0.5) * 0.3,
                 vy: 0,
                 age: 0,
@@ -367,23 +739,24 @@
 
     // --- Drawing -------------------------------------------------------------
 
-    function drawGrains() {
+    function drawGrains(fade) {
         let count = 0;
         for (const grain of grains) {
             if (!grain.state) continue;
-            const fade = Math.min(1, (grain.life - grain.age) / 60);
+            const left = Math.min(1, (grain.life - grain.age) / 60);
             drawn[count * 4] = grain.x + (grain.seed - 0.5) * CELL * 1.2;
             drawn[count * 4 + 1] = grain.y + ((grain.seed * 7.3) % 1 - 0.5) * CELL * 1.2;
-            drawn[count * 4 + 2] = (1.3 + ((grain.seed * 13.7) % 1) * 3) * fade;
+            drawn[count * 4 + 2] = (1.3 + ((grain.seed * 13.7) % 1) * 3) * left;
             drawn[count * 4 + 3] = grain.seed;
             count += 1;
         }
+        if (!count) return;
         gl.useProgram(grainProgram);
         gl.bindBuffer(gl.ARRAY_BUFFER, grainBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, drawn.subarray(0, count * 4), gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(grainAttribute);
         gl.vertexAttribPointer(grainAttribute, 4, gl.FLOAT, false, 16, 0);
-        gl.uniform1f(grainUniform.uFade, 1);
+        gl.uniform1f(grainUniform.uFade, fade);
         gl.drawArrays(gl.POINTS, 0, count);
     }
 
@@ -400,6 +773,8 @@
     }
 
     function render() {
+        const from = Math.min(ROOMS.length - 2, Math.floor(place));
+        const turn = turnAt(from);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(program);
         gl.bindBuffer(gl.ARRAY_BUFFER, dotBuffer);
@@ -407,24 +782,41 @@
             gl.enableVertexAttribArray(location);
             gl.vertexAttribPointer(location, size, gl.FLOAT, false, FLOATS * 4, start);
         });
+        [[fromAttribute, ROOMS[from]], [toAttribute, ROOMS[from + 1]]].forEach(([location, room]) => {
+            gl.bindBuffer(gl.ARRAY_BUFFER, room.built ? room.buffer : spare);
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, 4, gl.FLOAT, false, 16, 0);
+        });
         gl.uniformMatrix3fv(uniform.uRotation, false, rotation);
         gl.uniform3fv(uniform.uOffset, offset);
         gl.uniform2f(uniform.uPointer, look.x, look.y);
         gl.uniform1f(uniform.uTime, time);
         gl.uniform1f(uniform.uIntro, intro);
-        gl.uniform1f(uniform.uFade, intro);
-        gl.drawArrays(gl.POINTS, 0, dots.length / FLOATS);
-        drawGrains();
+        gl.uniform1f(uniform.uTurn, turn);
+        gl.uniform1f(uniform.uSculpture, from === 0 ? 1 : 0);
+        gl.uniform3fv(uniform.uInkFrom, rgb(ROOMS[from].ink).map((v) => v / 255));
+        gl.uniform3fv(uniform.uInkTo, rgb(ROOMS[from + 1].ink).map((v) => v / 255));
+        gl.uniform4fv(uniform.uTrail, trailData);
+        gl.drawArrays(gl.POINTS, 0, COUNT);
+        dotAttributes.concat([[fromAttribute], [toAttribute]]).forEach(([location]) => gl.disableVertexAttribArray(location));
+        if (from === 0) drawGrains(1 - between(turn, 0.2, 0.42));
     }
 
+    // Without motion: each stop is a still picture.
     function drawStill() {
         Object.assign(spin, { x: -0.08, y: 0.36, z: -0.08 });
         intro = 1;
+        place = Math.round(scrollY / step);
+        ROOMS.forEach((room) => { if (room.pixels && !room.built) buildPicture(room); });
         pose();
-        for (let i = 0; i < 700; i += 1) {
-            shed(SHED);
-            moveGrains();
+        if (place === 0 && !grains.some((grain) => grain.state)) {
+            for (let i = 0; i < 700; i += 1) {
+                shed(SHED);
+                moveGrains();
+            }
         }
+        moveWords();
+        paintRoom();
         render();
     }
 
@@ -436,7 +828,15 @@
         const ease = (rate) => 1 - (1 - rate) ** ticks;
         last = now;
         time += elapsed / 1000;
+
+        // Follow the scrolling, but never so fast that the dots skip the journey.
+        const goal = Math.max(0, Math.min(ROOMS.length - 1, scrollY / step));
+        const most = Math.max(0.95, Math.abs(goal - place) * 1.7) * (elapsed / 1000);
+        place = intro < 0.06 ? goal : place + clamp((goal - place) * ease(0.11), most);
+        if (Math.abs(goal - place) < 0.0004) place = goal;
         intro = Math.min(1, intro + elapsed / 1800);
+        buildNext();
+        ageTrail(elapsed / 1000);
 
         look.x += (pointer.x - look.x) * ease(0.03);
         look.y += (pointer.y - look.y) * ease(0.03);
@@ -446,30 +846,51 @@
         spin.y += (0.36 + look.x * 0.52 - spin.y) * ease(0.048);
         spin.z += 0.0009 * ticks;
         pose();
-        if (intro > 0.7) {
+        standName(place < 0.18);
+        if (place >= 1) {
+            grains.forEach((grain) => { if (grain.state === RESTING) lift(grain); grain.state = 0; });
+        } else if (intro > 0.7) {
             for (owed = Math.min(owed + ticks, 4); owed >= 1; owed -= 1) {
-                shed(SHED);
+                if (standing) shed(SHED);
                 moveGrains();
             }
         }
+        moveWords();
+        paintRoom();
         render();
     }
 
     function resize() {
+        // Phones resize the window whenever the browser bar slides, so only act on a real change.
+        if (width === stage.clientWidth && height === stage.clientHeight && ratio === Math.min(devicePixelRatio || 1, 3)) return;
         const phone = isPhone();
-        const ratio = Math.min(devicePixelRatio || 1, phone ? 2 : 1.75);
-        canvas.width = Math.floor(innerWidth * ratio);
-        canvas.height = Math.floor(innerHeight * ratio);
+        width = stage.clientWidth;
+        height = stage.clientHeight;
+        ratio = Math.min(devicePixelRatio || 1, 3);
+        const before = step;
+        step = journey.firstElementChild.offsetHeight;
+        if (before > 1 && before !== step) { // stay at the same stop when the window changes shape
+            place = Math.round(place);
+            scrollTo({ top: place * step, behavior: 'instant' });
+        }
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(canvas.clientHeight * ratio);
         gl.viewport(0, 0, canvas.width, canvas.height);
         layLetters();
-        const pixel = phone ? 1.25 : Math.max(1, ratio * 0.8);
+        fitWords();
+        ROOMS.forEach((room) => { room.built = false; });
+        const pixel = phone ? 0.625 * ratio : Math.max(1, ratio * 0.8);
         gl.useProgram(program);
-        gl.uniform2f(uniform.uLens, innerHeight / (innerWidth * LENS), 1 / LENS);
+        gl.uniform2f(uniform.uLens, height / (width * LENS), 1 / LENS);
+        gl.uniform2f(uniform.uView, width, canvas.clientHeight);
+        gl.uniform1f(uniform.uStage, height);
+        gl.uniform1f(uniform.uSpread, Math.min(width * 0.62, height * 0.5));
         gl.uniform1f(uniform.uPixel, pixel);
-        gl.uniform1f(uniform.uEdge, 1 - (edge / innerHeight) * 2);
-        gl.uniform1f(uniform.uCrumble, (crumble / innerHeight) * 2);
+        gl.uniform1f(uniform.uRatio, ratio);
+        gl.uniform1f(uniform.uEdge, 1 - (edge / height) * 2);
+        gl.uniform1f(uniform.uCrumble, (crumble / height) * 2);
         gl.useProgram(grainProgram);
-        gl.uniform2f(grainUniform.uView, innerWidth, innerHeight);
+        gl.uniform2f(grainUniform.uView, width, canvas.clientHeight);
         gl.uniform1f(grainUniform.uPixel, pixel);
         if (reducedMotion.matches) {
             // Settling the grains takes a moment, so wait until the window stops changing size.
@@ -489,8 +910,9 @@
     }
 
     function overSculpture(event) {
-        const dx = (event.clientX / innerWidth - 0.5) / 0.4;
-        const dy = (event.clientY / innerHeight - 0.5) / 0.46;
+        if (place > 0.2) return false;
+        const dx = (event.clientX / width - 0.5) / 0.4;
+        const dy = (event.clientY / height - 0.5) / 0.46;
         return dx * dx + dy * dy <= 1;
     }
 
@@ -506,19 +928,23 @@
         brush.x = event.clientX;
         brush.y = event.clientY;
         brush.force = Math.min(1, Math.hypot(brush.dx, brush.dy) / 24);
-        pointer.x = (event.clientX / innerWidth - 0.5) * 2;
-        pointer.y = (event.clientY / innerHeight - 0.5) * 2;
+        pointer.x = (event.clientX / width - 0.5) * 2;
+        pointer.y = (event.clientY / height - 0.5) * 2;
         if (event.pointerId === drag?.id) {
-            const unit = (2 * LENS * CAMERA_Z) / innerHeight;
+            const unit = (2 * LENS * CAMERA_Z) / height;
             pull.toX = clamp(drag.fromX + (event.clientX - drag.x) * unit, 5.8);
             pull.toY = clamp(drag.fromY + (drag.y - event.clientY) * unit, 3.8);
         } else {
+            smearTo(event.clientX, event.clientY);
             document.body.classList.toggle('is-grabbable', overSculpture(event));
+            canvas.classList.toggle('is-door', Boolean(doorAt(event)));
         }
     }, { passive: true });
 
     canvas.addEventListener('pointerdown', (event) => {
         Object.assign(brush, { x: event.clientX, y: event.clientY, dx: 0, dy: 0, force: 1.6 });
+        trailLast = null;
+        smearTo(event.clientX, event.clientY);
         if (!overSculpture(event)) return;
         drag = { id: event.pointerId, x: event.clientX, y: event.clientY, fromX: pull.toX, fromY: pull.toY };
         document.body.classList.add('is-dragging');
@@ -526,11 +952,26 @@
     });
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('click', (event) => doorAt(event)?.click());
 
     addEventListener('resize', resize, { passive: true });
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach((type) => addEventListener(type, (event) => {
+        touching = event.touches.length > 0;
+        onScroll();
+    }, { passive: true }));
     document.addEventListener('visibilitychange', updateMotion);
     reducedMotion.addEventListener('change', updateMotion);
 
     resize();
     updateMotion();
+    // The words are measured, so do it again once their typeface is in.
+    document.fonts.load('900 100px "Anybody"').then(() => {
+        width = 0;
+        resize();
+    }).catch(() => { /* keep the size for the stand-in typeface */ });
+    const fetchAll = () => ROOMS.slice(1).forEach((room) => fetchPicture(room).catch(() => { /* stays a cloud */ }));
+    if (document.readyState === 'complete') fetchAll();
+    else addEventListener('load', fetchAll, { once: true });
 })();

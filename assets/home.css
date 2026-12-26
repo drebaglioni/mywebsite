@@ -1,4 +1,5 @@
-/* Home: the dotted sculpture crumbles onto the name. scripts/home.js needs to know if the lettering changes. */
+/* Home: the dotted sculpture crumbles onto the name, and scrolling turns it into each room.
+   scripts/home.js needs to know if the lettering changes. */
 :root { --room: #f2f0e6; }
 
 body {
@@ -8,19 +9,108 @@ body {
 }
 
 .stage {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100svh;
 }
 
+/* Taller than the page on phones, so the dots reach the edge when the browser bar slides away. */
 .sculpture {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     z-index: 2;
     width: 100%;
-    height: 100%;
-    touch-action: none;
+    height: 100vh;
+    height: 100lvh;
+    touch-action: pan-y;
 }
+
+.sculpture.is-door { cursor: pointer; }
+
+/* Added by home.js once the dots are running. Without them the page is just the name. */
+.has-rooms body { position: static; overflow: visible; }
+
+.journey i {
+    display: block;
+    height: 150vh;
+    height: 150svh;
+}
+
+.journey i:last-child {
+    height: 100vh;
+    height: 100svh;
+}
+
+.rooms {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* home.js sets the size and height of each name so it fills the width. */
+.room-name {
+    position: absolute;
+    left: var(--gutter);
+    color: var(--name);
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+    visibility: hidden;
+    pointer-events: auto;
+}
+
+.room-name span { display: inline-block; }
+
+/* The names are measured as they are sized, so nothing may ease in between. */
+.room-name,
+.room-name span { transition-property: none; }
+
+.room-name span:first-child { margin-left: -0.045em; }
+.room-name:nth-child(1) { --name: #f2f0e6; }
+.room-name:nth-child(2) { --name: var(--blue); }
+.room-name:nth-child(3) { --name: #0b0b0c; }
+.room-name:nth-child(4) { --name: #f4d33f; }
+.room-name:nth-child(5) { --name: #0b0b0c; }
+
+/* Where you are: the current dot grows, like the dots in the pictures. */
+.markers {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+    color: var(--header-ink);
+}
+
+.markers button {
+    display: grid;
+    place-items: center;
+    width: max(var(--gutter), 28px);
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.markers button::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: currentColor;
+    scale: 0.34;
+    transition: scale 500ms var(--ease);
+}
+
+.markers button:hover::before { scale: 0.7; }
+.markers button[aria-current]::before { scale: 1; }
 
 /* The dots thin out behind the menu so its letters stay readable. */
 .sculpture {
@@ -129,6 +219,13 @@ body {
     }
 
     .name span { line-height: 0.78; margin-left: -0.02em; }
+
+    .room-name {
+        font-stretch: 62%;
+        letter-spacing: -0.005em;
+    }
+
+    .room-name span:first-child { margin-left: -0.02em; }
     .name span:first-child { font-size: 1.13em; }
 }
 
