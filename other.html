@@ -55,18 +55,22 @@
             background: #afbec8;
         }
 
+        /* Clear glass, so the chrome shows through. It only frosts over while it is in use. */
         .library-sidebar {
+            --frost: 0;
             grid-column: 1;
-            border-right: 1px solid rgba(255, 255, 255, 0.78);
+            border-right: 1px solid rgba(255, 255, 255, calc(0.78 * var(--frost)));
             padding: 2.1rem 1.45rem 1.8rem;
             display: flex;
             flex-direction: column;
             gap: 1.15rem;
-            background: rgba(255, 255, 255, 0.3);
-            backdrop-filter: blur(12px) saturate(1.02);
+            background: rgba(255, 255, 255, calc(0.07 + 0.23 * var(--frost))); /* at rest, the same faint veil as the shelf side */
             box-shadow:
-                inset -1px 0 0 rgba(255, 255, 255, 0.94),
-                18px 0 48px var(--silver-shadow);
+                inset -1px 0 0 rgba(255, 255, 255, calc(0.94 * var(--frost))),
+                18px 0 48px rgba(6, 12, 18, calc(0.2 * var(--frost)));
+            transition:
+                background-color 320ms ease, border-color 320ms ease, box-shadow 320ms ease,
+                -webkit-backdrop-filter 320ms ease, backdrop-filter 320ms ease;
             position: sticky;
             z-index: 1;
             top: 0;
@@ -75,6 +79,20 @@
             overflow-y: auto;
             overscroll-behavior: contain;
             animation: library-panel-rise 500ms cubic-bezier(0.18, 0.88, 0.3, 1) both;
+        }
+
+        .library-sidebar:has(:focus-visible, .library-filters[open]) {
+            --frost: 1;
+            -webkit-backdrop-filter: blur(12px) saturate(1.02);
+            backdrop-filter: blur(12px) saturate(1.02);
+        }
+
+        @media (hover: hover) {
+            .library-sidebar:hover {
+                --frost: 1;
+                -webkit-backdrop-filter: blur(12px) saturate(1.02);
+                backdrop-filter: blur(12px) saturate(1.02);
+            }
         }
 
         .library-nav {
@@ -126,7 +144,8 @@
         }
 
         .library-header {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.74);
+            border-bottom: 1px solid rgba(255, 255, 255, calc(0.74 * var(--frost)));
+            transition: border-color 320ms ease;
             padding: 0.72rem 0 1.18rem;
             position: relative;
         }
@@ -740,7 +759,7 @@
 
             .library-sidebar {
                 border-right: none;
-                border-bottom: 1px solid var(--rule);
+                border-bottom: 1px solid rgba(18, 24, 28, calc(0.16 * var(--frost)));
                 padding: 1.2rem;
                 position: relative;
                 top: auto;
