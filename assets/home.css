@@ -1,4 +1,4 @@
-/* Home: the name, the menu and one shape adrift (scripts/home.js). Nothing else. */
+/* Home: the name, the menu and giant chess pieces adrift (scripts/home.js). Nothing else. */
 body {
     position: fixed;
     inset: 0;
@@ -29,7 +29,7 @@ body {
 .is-grabbable .shape { cursor: grab; }
 .is-dragging .shape { cursor: grabbing; }
 
-/* Always in front of the shape. */
+/* Always in front of the pieces. */
 .name {
     position: absolute;
     left: var(--gutter);
@@ -101,7 +101,7 @@ body {
     .site-menu nav a:hover { color: var(--orange); }
 }
 
-/* A word folds and opens when touched, like the shape. */
+/* A word folds and opens when touched. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .site-links a:hover { animation: fold 700ms var(--ease); }
 }

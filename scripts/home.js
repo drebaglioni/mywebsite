@@ -1,6 +1,6 @@
-// Home: one shape, adrift. It is a slice of a Calabi-Yau manifold, the form string theory gives to the
-// hidden dimensions of space. The slice lives in four dimensions, so as it turns it folds through itself.
-// Stir it with the pointer, or pick it up and throw it.
+// Home: giant chess pieces adrift. Each is a surface woven from dots (scripts/pieces.js), and the dots do not
+// quite hold. They lift off in veils and break away when stirred, and every few seconds one of the pieces
+// comes apart and gathers as another. Pick a piece up and throw it, or click it to break it.
 (() => {
     const canvas = document.getElementById('shape');
     const stage = document.querySelector('.stage');
@@ -8,38 +8,89 @@
     const links = document.querySelectorAll('.site-links, .site-header .menu-button');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-    const FLOATS = 6; // per dot: a point in four dimensions, two random seeds
-    const MARKS = 14; // how many recent pointer movements are still stirring the dots
+    const MARKS = 16; // how many recent pointer movements are still stirring the dots
+    const [ROWS, LINES] = innerWidth <= 760 ? [480, 120] : [520, 140]; // dots on each line, lines on each piece
+    const DOTS = ROWS * LINES;
 
     const vertexShader = `
-        uniform vec4 uAcross;   // how it is turned: two complex numbers for each half of the shape
-        uniform vec4 uUp;
-        uniform vec2 uView;     // the canvas, in pixels
-        uniform vec2 uCentre;
-        uniform float uRadius;
-        uniform vec2 uWake;     // how far the dots trail when it moves quickly
-        uniform float uArrive;  // 0 = loose dust, 1 = the shape
+        uniform vec2 uView;            // the canvas, in pixels
+        uniform float uTime;
         uniform float uPixel;
-        uniform vec4 uMenu;     // left, top, right, bottom
-        uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
         uniform float uReach;
-        attribute vec4 aPoint;
-        attribute vec2 aSeed;
+        uniform vec4 uMenu;            // left, top, right, bottom
+        uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
+
+        uniform mat3 uTurned;
+        uniform vec2 uYaw;             // of the piece it is, and of the one it is becoming
+        uniform vec2 uCentre;
+        uniform float uSize;
+        uniform float uOwn;            // so no two pieces wear away in the same places
+        uniform float uArrive;         // 0 = loose dust, 1 = the piece
+        uniform float uChange;         // 0 = the piece it is, 1 = the next one
+        uniform float uShed;           // how freely the dots lift off
+        uniform vec2 uWake;            // how far they trail when it moves quickly
+
+        attribute vec3 aFrom;
+        attribute vec3 aFromFacing;
+        attribute vec3 aTo;
+        attribute vec3 aToFacing;
+        attribute vec3 aSeed;
         varying float vNear;
         varying float vSeed;
         varying float vAlpha;
 
-        vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+        const vec3 WIND = vec3(-0.9, 0.23, 0.09);
+
+        float patches(vec3 p) {
+            return 0.5 + 0.25 * sin(p.x * 5.1 + p.y * 3.7 + 1.3) * cos(p.y * 6.3 - p.z * 4.1)
+                + 0.25 * sin(p.z * 7.3 + p.x * 2.9 - p.y * 5.2);
+        }
+
+        vec3 current(vec3 p) {
+            return vec3(sin(p.y * 7.0 + p.z * 3.0) + 0.5 * sin(p.y * 17.0 + 1.0),
+                sin(p.x * 6.0 - p.z * 5.0 + 2.0) + 0.5 * cos(p.x * 15.0),
+                cos(p.x * 5.0 + p.y * 4.0) + 0.5 * sin(p.z * 13.0));
+        }
+
+        vec3 spun(vec3 p, float angle) {
+            float c = cos(angle);
+            float s = sin(angle);
+            return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+        }
 
         void main() {
-            vec2 across = times(uAcross.xy, aPoint.xy) + times(uAcross.zw, aPoint.zw);
-            vec2 up = times(uUp.xy, aPoint.xy) + times(uUp.zw, aPoint.zw);
-            vec3 at = vec3(across.x, up.x, (across.y + up.y) * 0.7071) / 1.57;
-            float lens = 3.4 / (3.4 - at.z);
-            vec2 spot = uCentre + vec2(at.x, -at.y) * uRadius * lens;
+            // A change blows through the piece from the lee side, taking it in patches.
+            float late = (0.5 + aFrom.x * 0.9 - aFrom.y * 0.25) * 0.5 + patches(aFrom * 1.3 + uOwn) * 0.35 + aSeed.x * 0.15;
+            float k = clamp(uChange * 1.8 - clamp(late, 0.0, 1.0) * 0.8, 0.0, 1.0);
+            float loose = sin(k * 3.1416);
+            float over = smoothstep(0.2, 0.8, k);
+            float wring = loose * 1.1 * aFrom.y;
+            vec3 body = mix(spun(aFrom, uYaw.x + wring), spun(aTo, uYaw.y + wring), over);
+            vec3 facing = uTurned * mix(spun(aFromFacing, uYaw.x + wring), spun(aToFacing, uYaw.y + wring), over);
+            vec3 at = uTurned * body;
+            facing = normalize(facing + 0.0001);
 
-            vec2 loose = vec2(fract(aSeed.x * 17.31 + aSeed.y), fract(aSeed.y * 23.7 + aSeed.x)) - 0.5;
-            spot += loose * uRadius * 1.5 * pow(1.0 - uArrive, 3.0);
+            // On the lee side the surface lifts off in veils: whole lines at first, then loose dust.
+            vec3 downwind = normalize(WIND);
+            float lee = smoothstep(-0.3, 0.75, dot(facing, downwind));
+            float worn = smoothstep(0.42, 0.9, patches(body * 1.55 + uOwn + uTime * vec3(0.05, -0.07, 0.04)));
+            float want = uShed * lee * worn * mix(1.0, 0.18, smoothstep(0.24, 0.38, body.y)); // crowns stay mostly whole
+            float pull = want * (1.0 + (aSeed.x - 0.5) * 0.5 * want);
+            vec3 scatter = aSeed - 0.5;
+            at += WIND * pow(pull, 1.9) + current(at * 0.75 + downwind * pull * 0.5 + uTime * 0.03) * 0.13 * pull * pull
+                + scatter * 0.2 * pull * pull * pull;
+
+            // A few dots leave for good. They drift off, fade, and start again from the surface.
+            float life = fract(uTime * 0.06 * (0.7 + 0.6 * aSeed.z) + aSeed.y);
+            float leaves = step(aSeed.x, want * 0.2);
+            at += leaves * (WIND * pow(life, 1.2) * (0.4 + aSeed.z * 0.9) + current(at * 0.8 + downwind * life) * 0.15 * life);
+
+            float adrift = pow(1.0 - uArrive, 2.0);
+            at += loose * loose * (current(at * 0.55 + uTime * 0.06) * 0.2 + WIND * (0.12 + aSeed.z * 0.3) + scatter * 0.16);
+            at += adrift * (current(body * 0.5) * 0.5 + WIND * (aSeed.z * 0.7 - 0.25) + scatter * 0.24);
+
+            float lens = 2.6 / (2.6 - min(at.z, 1.6));
+            vec2 spot = uCentre + vec2(at.x, -at.y) * uSize * lens;
             spot -= uWake * (0.25 + aSeed.x * aSeed.x * 1.5);
 
             vec2 stir = vec2(0.0);
@@ -47,15 +98,23 @@
                 vec2 gap = spot - uMarks[i].xy;
                 stir += uMarks[i].zw * exp(-dot(gap, gap) / uReach);
             }
-            stir *= min(1.0, 60.0 / (length(stir) + 0.001));
-            spot += stir * (0.35 + aSeed.y * 1.1) + loose * length(stir) * 1.1;
+            float push = length(stir);
+            stir *= min(1.0, 80.0 / (push + 0.001));
+            push = min(push, 80.0);
+            spot += stir * (0.3 + aSeed.y * 1.2) + scatter.xy * push * 1.7;
 
-            vNear = clamp(at.z * 0.5 + 0.5, 0.0, 1.0);
+            float free = max(max(pull, leaves), max(loose, min(1.0, push / 60.0)));
+            vNear = clamp(at.z * 1.5 + 0.5, 0.0, 1.0);
             vSeed = aSeed.x;
+            // Light falls from the upper left. The shaded side is drawn with heavier dots, like an engraving.
+            float shade = mix(1.0 - smoothstep(-0.35, 0.95, dot(facing, vec3(-0.451, 0.621, 0.641))), 0.5, free);
+            float front = mix(smoothstep(-0.3, 0.35, facing.z), 0.7, free);
             // The dots thin out behind the menu so its letters stay readable.
             vec2 off = max(max(uMenu.xy - spot, spot - uMenu.zw), 0.0);
-            vAlpha = mix(0.42, 1.0, vNear) * uArrive * mix(0.2, 1.0, smoothstep(0.0, 40.0, length(off)));
-            gl_PointSize = uPixel * mix(0.9, 2.62, vNear * vNear) * (0.72 + aSeed.y * 0.62) * lens;
+            vAlpha = mix(0.2, 1.0, front) * mix(0.62, 1.0, vNear) * mix(1.0, 0.55, pull)
+                * mix(1.0, smoothstep(0.0, 0.05, life) * (1.0 - life * life), leaves)
+                * smoothstep(0.0, 0.6, uArrive) * mix(0.16, 1.0, smoothstep(0.0, 40.0, length(off)));
+            gl_PointSize = uPixel * mix(0.95, 2.45, front * (0.3 + 0.7 * vNear)) * mix(0.74, 1.42, shade) * (0.78 + aSeed.y * 0.5) * lens;
             gl_Position = vec4(spot.x / uView.x * 2.0 - 1.0, 1.0 - spot.y / uView.y * 2.0, 0.0, 1.0);
         }
     `;
@@ -75,40 +134,14 @@
         }
     `;
 
-    // The surface is every pair of complex numbers with a^5 + b^5 = 1, laid out as 25 patches.
-    function buildDots(across, down) {
-        const N = 5;
-        const dots = new Float32Array(N * N * across * down * FLOATS);
-        const root = (re, im, turn) => {
-            const size = Math.hypot(re, im) ** (2 / N);
-            const angle = (Math.atan2(im, re) * 2 + turn * 2 * Math.PI) / N;
-            return [size * Math.cos(angle), size * Math.sin(angle)];
-        };
-        let n = 0;
-        for (let i = 0; i < across; i += 1) {
-            for (let j = 0; j < down; j += 1) {
-                const x = ((i + 0.5) / across) * 2 - 1;
-                const y = ((j + 0.5) / down) * (Math.PI / 2);
-                for (let a = 0; a < N; a += 1) {
-                    for (let b = 0; b < N; b += 1) {
-                        dots.set([
-                            ...root(Math.cosh(x) * Math.cos(y), Math.sinh(x) * Math.sin(y), a),
-                            ...root(Math.sinh(x) * Math.cos(y), Math.cosh(x) * Math.sin(y), b),
-                            Math.random(), Math.random()
-                        ], n);
-                        n += FLOATS;
-                    }
-                }
-            }
-        }
-        return dots;
-    }
-
     const gl = canvas.getContext('webgl', { antialias: false, depth: false, powerPreference: 'high-performance' });
     if (!gl) return; // No 3D support: the name stands on its own.
 
-    const dots = innerWidth <= 760 ? buildDots(46, 40) : buildDots(64, 56);
+    const seeds = Float32Array.from({ length: DOTS * 3 }, Math.random);
     let uniform = null;
+    let place = null;
+    let seedBuffer = null;
+    let woven = {};
 
     function setUp() {
         const program = gl.createProgram();
@@ -121,38 +154,57 @@
         gl.linkProgram(program);
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
         gl.useProgram(program);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, dots, gl.STATIC_DRAW);
-        [['aPoint', 4, 0], ['aSeed', 2, 16]].forEach(([key, size, offset]) => {
-            const location = gl.getAttribLocation(program, key);
-            gl.enableVertexAttribArray(location);
-            gl.vertexAttribPointer(location, size, gl.FLOAT, false, FLOATS * 4, offset);
-        });
+        const list = (source, word) => [...source.matchAll(new RegExp(`${word} \\w+ (\\w+)`, 'g'))].map((match) => match[1]);
+        uniform = Object.fromEntries(list(vertexShader, 'uniform').map((key) => [key, gl.getUniformLocation(program, key)]));
+        place = Object.fromEntries(list(vertexShader, 'attribute').map((key) => [key, gl.getAttribLocation(program, key)]));
+        Object.values(place).forEach((location) => gl.enableVertexAttribArray(location));
+        woven = {};
+        seedBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, seedBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+        gl.vertexAttribPointer(place.aSeed, 3, gl.FLOAT, false, 0, 0);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        uniform = Object.fromEntries(['uAcross', 'uUp', 'uView', 'uCentre', 'uRadius', 'uWake', 'uArrive', 'uPixel', 'uMenu',
-            'uMarks', 'uReach'].map((key) => [key, gl.getUniformLocation(program, key)]));
         return true;
     }
+
+    function weave(kind) {
+        if (!woven[kind]) {
+            woven[kind] = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, woven[kind]);
+            gl.bufferData(gl.ARRAY_BUFFER, chessPieces.build(kind, ROWS, LINES), gl.STATIC_DRAW);
+        }
+        return woven[kind];
+    }
+
     if (!setUp()) return;
+
+    const CHANGE = 3.4; // seconds for a piece to come apart and gather as the next
+    const REST = 5.2;   // and between one change and the next
 
     let width = 0;
     let height = 0;
     let ratio = 1;
-    let radius = 1;                   // of the shape, in pixels
-    const home = { x: 0, y: 0 };      // the spot it drifts around
-
-    // Distances below are measured in radii, so it moves the same way on every screen.
-    const at = { x: 0, y: 0 };
-    const speed = { x: 0, y: 0 };
-    const spin = { x: 0.5, y: 1.4 };  // it arrives turning, then settles into a slow tumble
-    const turned = { x: 0.9, y: 0.7 };
-    let arrive = 0;
     let time = 0;
     let last = 0;
     let frame = 0;
     let grip = null;
     let pointer = null;
+    let untilChange = 4.2;
+    let slow = 0;
+    let thin = 1; // 2 = every other line, for machines that cannot keep up
+    let turn = 0;
+
+    // Each piece drifts about its own station and leans its own way. Upright screens have room for one.
+    const makePiece = (kind) => ({ kind, yaw: Math.random() * 6, spin: 0 });
+    const bodies = ['knight', 'king'].map((kind, i) => ({
+        now: makePiece(kind), next: null, change: 0, own: i * 2.7 + 0.4, arrive: -i * 0.22,
+        home: { x: 0, y: 0 }, size: 1, lean: 0, nod: 0, looks: 1, aside: 0,
+        at: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, // measured in heights of the piece
+        roll: 0, pitch: 0, rolling: 0, pitching: 0
+    }));
+    const waiting = ['queen', 'rook', 'bishop', 'pawn'];
+    let shown = bodies;
 
     const marks = Array.from({ length: MARKS }, () => ({ x: 0, y: 0, dx: 0, dy: 0, age: 9 }));
     const markData = new Float32Array(MARKS * 4);
@@ -160,64 +212,119 @@
 
     const between = (value, low, high) => Math.max(low, Math.min(high, value));
 
+    // Most pieces turn on the spot for ever. The knight keeps its profile to the room and only looks about.
+    const gaze = (body) => (body.looks > 0 ? -0.42 : -2.72) + 0.4 * Math.sin(time * 0.23 + body.own);
+
+    function turnPiece(piece, body, seconds) {
+        if (piece.kind === 'knight') piece.spin += ((gaze(body) - piece.yaw) * 1.5 - piece.spin * 1.6) * seconds;
+        else piece.spin += (0.2 - piece.spin) * (1 - Math.exp(-seconds / 1.7));
+        piece.yaw += piece.spin * seconds;
+    }
+
+    function breakUp(body) {
+        if (body.next || body.arrive < 1) return;
+        body.next = makePiece(waiting.shift());
+        if (body.next.kind === 'knight') body.next.yaw = gaze(body);
+        waiting.push(body.now.kind);
+        untilChange = Math.max(untilChange, CHANGE + 1.2);
+    }
+
     function move(seconds) {
         time += seconds;
-        arrive = Math.min(1, arrive + seconds / 1.9);
+        untilChange -= seconds;
+        if (untilChange <= 0) {
+            const body = shown[(turn += 1) % shown.length];
+            untilChange = 1;
+            if (body !== grip?.body && !body.next) {
+                breakUp(body);
+                untilChange = CHANGE + REST;
+            }
+        }
 
-        // The room is never quite still: a slow current carries the shape about.
-        const current = {
-            x: 0.27 * Math.sin(time * 0.17) + 0.08 * Math.sin(time * 0.41 + 1.3),
-            y: 0.11 * Math.sin(time * 0.21 + 0.6) + 0.05 * Math.sin(time * 0.47)
-        };
-        const goal = grip ? { x: (pointer.x - grip.x - home.x) / radius, y: (pointer.y - grip.y - home.y) / radius } : current;
-        // Thrown, it glides. The further out it gets, the harder it is drawn back, so it never leaves.
-        const pull = grip ? 90 : 0.9 + 4 * Math.max(0, Math.hypot(at.x, at.y) - 0.35);
-        const drag = Math.exp(-(grip ? 13 : 0.62 + 1.1 * Math.hypot(speed.x, speed.y)) * seconds);
-        ['x', 'y'].forEach((key) => {
-            speed[key] = between((speed[key] + (goal[key] - at[key]) * pull * seconds) * drag, -4, 4);
-            at[key] += speed[key] * seconds;
+        shown.forEach((body) => {
+            const { at, speed, own } = body;
+            const held = grip?.body === body;
+            body.arrive = Math.min(1, body.arrive + seconds / 1.8);
+            if (body.next) {
+                body.change += seconds / CHANGE;
+                if (body.change >= 1) [body.now, body.next, body.change] = [body.next, null, 0];
+            }
+
+            // The room is never quite still: a slow current carries the pieces about.
+            const goal = held ? { x: at.x + (pointer.x - grip.x - centreOf(body).x) / body.size, y: at.y + (pointer.y - grip.y - centreOf(body).y) / body.size } : {
+                x: 0.075 * Math.sin(time * 0.17 + own) + 0.03 * Math.sin(time * 0.41 + own * 2),
+                y: 0.028 * Math.sin(time * 0.23 + own * 1.7) + 0.012 * Math.sin(time * 0.47 + own)
+            };
+            // Thrown, a piece glides. The further out it gets, the harder it is drawn back, so it never leaves.
+            const pull = held ? 90 : 0.9 + 6 * Math.max(0, Math.hypot(at.x, at.y) - 0.2);
+            const drag = Math.exp(-(held ? 13 : 0.62 + 1.3 * Math.hypot(speed.x, speed.y)) * seconds);
+            ['x', 'y'].forEach((key) => {
+                speed[key] = between((speed[key] + (goal[key] - at[key]) * pull * seconds) * drag, -3, 3);
+                at[key] += speed[key] * seconds;
+            });
+
+            // It rights itself like a buoy, however far it has tumbled.
+            const lean = body.lean + 0.13 * Math.sin(time * 0.21 + own * 1.3);
+            const nod = body.nod + 0.12 * Math.sin(time * 0.19 + own * 2.1);
+            body.rolling = (body.rolling + Math.sin(lean - body.roll) * (held ? 0.4 : 1.3) * seconds) * Math.exp(-0.55 * seconds);
+            body.pitching = (body.pitching + Math.sin(nod - body.pitch) * 1.6 * seconds) * Math.exp(-0.8 * seconds);
+            body.roll += body.rolling * seconds;
+            body.pitch += body.pitching * seconds;
+            turnPiece(body.now, body, seconds);
+            if (body.next) turnPiece(body.next, body, seconds);
         });
-
-        const settle = 1 - Math.exp(-seconds / 1.7);
-        spin.x += (0.07 + 0.05 * Math.sin(time * 0.13) - spin.x) * settle;
-        spin.y += (0.13 - spin.y) * settle;
-        turned.x += spin.x * seconds;
-        turned.y += spin.y * seconds;
 
         marks.forEach((mark, i) => {
             mark.age += seconds;
-            const strength = mark.age < 0.1 ? mark.age / 0.1 : Math.exp(-(((mark.age - 0.1) / 0.95) ** 2));
+            const strength = mark.age < 0.1 ? mark.age / 0.1 : Math.exp(-(((mark.age - 0.1) / 1.25) ** 2));
             markData.set([mark.x, mark.y, mark.dx * strength, mark.dy * strength], i * 4);
         });
     }
 
+    function centreOf(body) {
+        // A knight's nose reaches further than the other pieces, so on a narrow screen it stands to one side.
+        const aside = (piece) => (piece?.kind === 'knight' ? body.aside : 0);
+        const k = body.next ? body.change * body.change * (3 - 2 * body.change) : 0;
+        const x = body.home.x + aside(body.now) * (1 - k) + aside(body.next) * k;
+        return { x: x + body.at.x * body.size, y: body.home.y + body.at.y * body.size };
+    }
+
     function render() {
-        // Two halves, each a complex number: blend them, turn each one, then tilt the result. Turning
-        // it only in these ways avoids the few directions from which it would look like a plain ball.
-        const blend = 0.62 + 0.36 * Math.sin(time * 0.083 - 0.6);
-        const tilt = 0.3 * Math.sin(time * 0.057 + 0.4);
-        const [c, d] = [Math.cos(blend), Math.sin(blend)];
-        const [ax, ay] = [Math.cos(turned.y), -Math.sin(turned.y)];
-        const [bx, by] = [Math.cos(turned.x), Math.sin(turned.x)];
-        const across = [ax * c, ay * c, -ay * d, ax * d];
-        const up = [-by * d, bx * d, bx * c, by * c];
-        const [e, f] = [Math.cos(tilt), Math.sin(tilt)];
-        gl.uniform4fv(uniform.uAcross, across.map((value, i) => value * e - up[i] * f));
-        gl.uniform4fv(uniform.uUp, across.map((value, i) => value * f + up[i] * e));
-        gl.uniform2f(uniform.uCentre, home.x + at.x * radius, home.y + at.y * radius);
-        // Only a real throw shakes the dots loose, so the lines stay fine while it drifts.
-        const wake = radius * 0.05 * Math.min(1, Math.hypot(speed.x, speed.y) / 1.4);
-        gl.uniform2f(uniform.uWake, speed.x * wake, speed.y * wake);
-        gl.uniform1f(uniform.uArrive, arrive);
+        gl.uniform1f(uniform.uTime, time);
         gl.uniform4fv(uniform.uMarks, markData);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.drawArrays(gl.POINTS, 0, dots.length / FLOATS);
+        shown.forEach((body) => {
+            const centre = centreOf(body);
+            const [c, s] = [Math.cos(body.roll), Math.sin(body.roll)];
+            const [d, t] = [Math.cos(body.pitch), Math.sin(body.pitch)];
+            const next = body.next || body.now;
+            const pace = Math.hypot(body.speed.x, body.speed.y);
+            const wake = body.size * 0.07 * Math.min(1, pace);
+            gl.uniformMatrix3fv(uniform.uTurned, false, [c, s, 0, -s * d, c * d, t, s * t, -c * t, d]);
+            gl.uniform2f(uniform.uYaw, body.now.yaw, next.yaw);
+            gl.uniform2f(uniform.uCentre, centre.x, centre.y);
+            gl.uniform1f(uniform.uSize, body.size);
+            gl.uniform1f(uniform.uPixel, ratio * between(body.size / 880, 0.72, 1.6) * (thin > 1 ? 1.25 : 1));
+            gl.uniform1f(uniform.uOwn, body.own);
+            gl.uniform1f(uniform.uArrive, Math.max(0, body.arrive));
+            gl.uniform1f(uniform.uChange, body.change);
+            gl.uniform1f(uniform.uShed, Math.min(1, 0.66 + 0.24 * Math.sin(time * 0.31 + body.own * 3) + pace * 0.5));
+            gl.uniform2f(uniform.uWake, body.speed.x * wake, body.speed.y * wake);
+            [[body.now, 'aFrom'], [next, 'aTo']].forEach(([piece, key]) => {
+                gl.bindBuffer(gl.ARRAY_BUFFER, weave(piece.kind));
+                gl.vertexAttribPointer(place[key], 3, gl.FLOAT, false, 24 * thin, 0);
+                gl.vertexAttribPointer(place[`${key}Facing`], 3, gl.FLOAT, false, 24 * thin, 12);
+            });
+            gl.drawArrays(gl.POINTS, 0, DOTS / thin);
+        });
     }
 
     function animate(now) {
         frame = requestAnimationFrame(animate);
         const seconds = between((now - last) / 1000, 0, 0.1);
         last = now;
+        slow = seconds > 0.04 ? slow + 1 : Math.max(0, slow - 1);
+        if (slow > 40) thin = 2;
         // Small steps keep the physics steady when the screen is slow.
         const steps = Math.ceil(seconds / 0.02) || 1;
         for (let i = 0; i < steps; i += 1) move(seconds / steps);
@@ -225,26 +332,38 @@
     }
 
     function drawStill() {
-        arrive = 1;
+        shown.forEach((body) => {
+            body.arrive = 1;
+            [body.roll, body.pitch] = [body.lean, body.nod];
+            if (body.now.kind === 'knight') body.now.yaw = gaze(body);
+        });
         render();
     }
 
+    // Where each piece belongs: across, down, height of the piece, lean, nod, and which way a knight looks.
     function resize() {
-        const phone = innerWidth <= 760;
         width = stage.clientWidth;
         height = stage.clientHeight;
         ratio = Math.min(devicePixelRatio || 1, 2);
         const upright = height > width;
-        radius = upright ? Math.min(width * 0.64, height * 0.42) : Math.min(height * 0.64, width * 0.44);
-        home.x = width * (upright ? 0.52 : 0.57);
-        home.y = name.offsetTop * (upright ? 0.54 : 0.76); // its heart stays clear of the name
+        const above = name.offsetTop; // the room over the name
+        const full = upright ? Math.min(above * 1.18, width * 1.62) : between(above * 1.8, height * 0.95, width * 0.72);
+        const middle = 70 + full / 2; // the crowns stay clear of the menu
+        const stations = upright
+            ? [[0.5, Math.max(middle, above * 0.56), 1, 0.04, 0.1, 1]]
+            : [[0.7, middle, 1, 0.02, 0.1, 1], [0.27, middle * 1.05, 1.02, 0.25, 0.26, 1]];
+        shown = bodies.slice(0, stations.length);
+        stations.forEach(([x, y, size, lean, nod, looks], i) => {
+            const body = bodies[i];
+            if (body.size === 1) [body.roll, body.pitch, body.now.yaw] = [lean, nod, body.now.kind === 'knight' ? (looks > 0 ? -0.42 : -2.72) : body.now.yaw];
+            Object.assign(body, { home: { x: x * width, y }, size: size * full, lean, nod, looks, aside: upright ? -0.075 * width * looks : 0 });
+        });
+
         const pixels = [width, canvas.clientHeight].map((length) => Math.round(length * ratio));
         if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels; // this also wipes it
         gl.viewport(0, 0, ...pixels);
         gl.uniform2f(uniform.uView, width, canvas.clientHeight);
-        gl.uniform1f(uniform.uRadius, radius);
-        gl.uniform1f(uniform.uReach, (phone ? 40 : 58) ** 2);
-        gl.uniform1f(uniform.uPixel, ratio * between(radius / 460, 0.72, 1.3));
+        gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 44 : 64) ** 2);
         const menu = [...links].map((link) => link.getBoundingClientRect()).find((box) => box.width) || { left: 0, top: -99, right: 0, bottom: -99 };
         gl.uniform4f(uniform.uMenu, menu.left - 4, menu.top + 8, menu.right + 4, menu.bottom - 8);
         if (reducedMotion.matches) drawStill();
@@ -260,16 +379,35 @@
         }
     }
 
-    // 0 away from the shape, 1 at its heart.
-    function closeness(event) {
-        const away = Math.hypot(event.clientX - home.x - at.x * radius, event.clientY - home.y - at.y * radius) / radius;
-        return between((1.05 - away) / 0.6, 0, 1);
+    // How deep inside a piece a point is: 0 outside, 1 on its middle line.
+    function depth(body, x, y) {
+        const centre = centreOf(body);
+        const [c, s] = [Math.cos(body.roll), Math.sin(body.roll)];
+        const [dx, dy] = [(x - centre.x) / body.size, (centre.y - y) / body.size];
+        const [px, py] = [dx * c + dy * s, dy * c - dx * s]; // as if it stood straight
+        let away = Math.hypot(px, py - between(py, -0.4, 0.4));
+        if (body.now.kind === 'knight') {
+            const k = between((px * body.looks + 0.02) / 0.4, 0, 1);
+            away = Math.min(away, Math.hypot(px * body.looks - k * 0.36, py - 0.28 + k * 0.26));
+        }
+        return between((0.25 - away) / 0.12, 0, 1);
+    }
+
+    function under(event) {
+        let found = null;
+        shown.forEach((body) => {
+            const deep = depth(body, event.clientX, event.clientY);
+            if (deep > (found?.deep || 0)) found = { body, deep };
+        });
+        return found;
     }
 
     function letGo(event) {
         if (event.pointerId !== grip?.id) return;
+        const { body, moved } = grip;
         grip = null;
         document.body.classList.remove('is-dragging');
+        if (event.type === 'pointerup' && moved < 8) breakUp(body);
     }
 
     document.addEventListener('pointermove', (event) => {
@@ -280,21 +418,32 @@
         pointer = { x: event.clientX, y: event.clientY };
         if (reducedMotion.matches) return;
 
-        const touch = grip ? 1 : closeness(event);
-        const hold = grip ? 1.3 : 0.22 * touch;
-        spin.x = between(spin.x + (dy / radius) * hold, -3, 3);
-        spin.y = between(spin.y + (dx / radius) * hold, -3, 3);
+        const found = grip ? { body: grip.body, deep: 1 } : under(event);
+        if (found) {
+            const { body, deep } = found;
+            const centre = centreOf(body);
+            const hold = (grip ? 5 : 0.5) * deep;
+            const [sx, sy] = [dx / body.size, dy / body.size];
+            const [rx, ry] = [(pointer.x - centre.x) / body.size, (pointer.y - centre.y) / body.size];
+            // Pushed off centre, it swings; pushed across, it turns.
+            body.rolling = between(body.rolling - (rx * sy - ry * sx) * hold, -4, 4);
+            body.pitching = between(body.pitching + sy * hold * 0.35, -2, 2);
+            body.now.spin = between(body.now.spin + sx * hold, -4, 4);
+            if (grip) {
+                grip.moved += Math.hypot(dx, dy);
+            } else {
+                body.speed.x += sx * 0.12 * deep;
+                body.speed.y += sy * 0.12 * deep;
+            }
+        }
         if (!grip) {
-            // Passing through it stirs the dots and gives the whole thing a nudge.
-            speed.x += (dx / radius) * 0.09 * touch;
-            speed.y += (dy / radius) * 0.09 * touch;
             const length = Math.hypot(dx, dy);
             if (length > 1) {
-                const push = Math.min(46, length * 1.6) / length;
+                const push = Math.min(54, length * 1.9) / length;
                 marks[markAt] = { x: event.clientX, y: event.clientY, dx: dx * push, dy: dy * push, age: 0 };
                 markAt = (markAt + 1) % MARKS;
             }
-            document.body.classList.toggle('is-grabbable', touch > 0);
+            document.body.classList.toggle('is-grabbable', Boolean(found));
         }
     }, { passive: true });
 
@@ -304,9 +453,11 @@
     document.documentElement.addEventListener('pointerleave', lose);
 
     canvas.addEventListener('pointerdown', (event) => {
-        if (reducedMotion.matches || grip || !closeness(event)) return;
+        const found = !reducedMotion.matches && !grip && under(event);
+        if (!found) return;
+        const centre = centreOf(found.body);
         pointer = { x: event.clientX, y: event.clientY };
-        grip = { id: event.pointerId, x: event.clientX - home.x - at.x * radius, y: event.clientY - home.y - at.y * radius };
+        grip = { id: event.pointerId, body: found.body, x: event.clientX - centre.x, y: event.clientY - centre.y, moved: 0 };
         document.body.classList.add('is-dragging');
         canvas.setPointerCapture(event.pointerId);
     });
@@ -330,4 +481,13 @@
 
     resize();
     updateMotion();
+
+    // Weave the pieces still to come one at a time, between frames, so none of them holds up a change.
+    const ahead = [...waiting];
+    const weaveAhead = () => {
+        if (!ahead.length || reducedMotion.matches) return;
+        weave(ahead.shift());
+        setTimeout(weaveAhead, 250);
+    };
+    setTimeout(weaveAhead, 2600);
 })();
