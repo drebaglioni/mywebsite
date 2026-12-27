@@ -250,13 +250,17 @@
                 if (body.change >= 1) [body.now, body.next, body.change] = [body.next, null, 0];
             }
 
-            // The room is never quite still: a slow current carries the pieces about.
+            // The room is never quite still: a slow current carries the pieces about. On a narrow screen a knight
+            // keeps nearer its spot, or its nose would leave the page.
+            const sway = body.aside && [body.now, body.next].some((piece) => piece?.kind === 'knight') ? 0.45 : 1;
             const goal = held ? { x: at.x + (pointer.x - grip.x - centreOf(body).x) / body.size, y: at.y + (pointer.y - grip.y - centreOf(body).y) / body.size } : {
-                x: 0.075 * Math.sin(time * 0.17 + own) + 0.03 * Math.sin(time * 0.41 + own * 2),
+                x: sway * (0.075 * Math.sin(time * 0.17 + own) + 0.03 * Math.sin(time * 0.41 + own * 2)),
                 y: 0.028 * Math.sin(time * 0.23 + own * 1.7) + 0.012 * Math.sin(time * 0.47 + own)
             };
             // Thrown, a piece glides. The further out it gets, the harder it is drawn back, so it never leaves.
-            const pull = held ? 90 : 0.9 + 6 * Math.max(0, Math.hypot(at.x, at.y) - 0.2);
+            // A narrow screen gives it less room.
+            const room = Math.min(1, width / (1.5 * body.size));
+            const pull = held ? 90 : 0.9 + (6 / room) * Math.max(0, Math.hypot(at.x, at.y) - 0.2 * room);
             const drag = Math.exp(-(held ? 13 : 0.62 + 1.3 * Math.hypot(speed.x, speed.y)) * seconds);
             ['x', 'y'].forEach((key) => {
                 speed[key] = between((speed[key] + (goal[key] - at[key]) * pull * seconds) * drag, -3, 3);
@@ -356,7 +360,7 @@
         stations.forEach(([x, y, size, lean, nod, looks], i) => {
             const body = bodies[i];
             if (body.size === 1) [body.roll, body.pitch, body.now.yaw] = [lean, nod, body.now.kind === 'knight' ? (looks > 0 ? -0.42 : -2.72) : body.now.yaw];
-            Object.assign(body, { home: { x: x * width, y }, size: size * full, lean, nod, looks, aside: upright ? -0.075 * width * looks : 0 });
+            Object.assign(body, { home: { x: x * width, y }, size: size * full, lean, nod, looks, aside: upright ? -0.1 * width * looks : 0 });
         });
 
         const pixels = [width, canvas.clientHeight].map((length) => Math.round(length * ratio));
