@@ -34,13 +34,22 @@
             position: relative;
             isolation: isolate;
             overflow: hidden;
-            touch-action: pan-y pinch-zoom; /* a finger drawn sideways stirs the swirl */
+            touch-action: pan-y pinch-zoom; /* a finger drawn sideways stirs the dots */
             background:
                 linear-gradient(90deg, var(--blue-faint) 1px, transparent 1px),
                 linear-gradient(var(--blue-faint) 1px, transparent 1px),
                 radial-gradient(circle at 46% 43%, rgba(0, 71, 255, 0.13) 0 1px, transparent 1.25px) 0 0 / 8px 8px,
                 var(--paper);
             background-size: 4.8vw 4.8vw, 4.8vw 4.8vw, 8px 8px, auto;
+        }
+
+        .is-grabbable .specimen-sheet { cursor: grab; }
+
+        .is-dragging .specimen-sheet,
+        .is-dragging .specimen-sheet a {
+            cursor: grabbing;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         .specimen-sheet::before {
@@ -741,37 +750,55 @@
         let active = "vault";
         let hovering = false;
 
-        // The swirl. Dots circle on stretched rings, and every ring is turned a little further than the
-        // one inside it. Where the rings crowd together they make arms, as they do in a spiral galaxy.
+        // The shape. It is a slice of a Calabi-Yau manifold, the form string theory gives to the hidden
+        // dimensions of space. The slice lives in four dimensions, so as it turns it folds through itself.
+        // Stir it with the pointer, or pick it up and throw it.
+        const FLOATS = 6; // per dot: a point in four dimensions, which patch of the surface it is on, a random seed
+        const MARKS = 14; // how many recent pointer movements are still stirring the dots
+
         const vertexShader = `
+            uniform vec4 uAcross;   // how it is turned: two complex numbers for each half of the shape
+            uniform vec4 uUp;
             uniform vec2 uView;     // the page, in pixels
-            uniform vec2 uEye;      // what everything turns around
-            uniform vec2 uReach;    // how far the outermost ring goes, across and down
-            uniform vec4 uForm;     // winding, two-armed stretch, three-armed stretch, how far it has turned
-            uniform float uFlow;    // how far the dots have travelled along their rings
-            uniform vec4 uWhirl;    // the pointer's own small whirlpool: place, twist, size
-            uniform vec2 uBand;     // the rings that turn red while a project is pointed at, and how red
-            uniform float uShow;
+            uniform vec2 uCentre;
+            uniform float uRadius;
+            uniform vec2 uWake;     // how far the dots trail when it moves quickly
+            uniform float uArrive;  // 0 = loose dust, 1 = the shape
             uniform float uPixel;
-            attribute vec2 aDot;    // which ring, and where along it
+            uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
+            uniform float uReach;
+            uniform vec2 uRed;      // which patches turn red while a project is pointed at, and how red
+            attribute vec4 aPoint;
+            attribute vec2 aSeed;
             varying vec4 vInk;
 
+            vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+
             void main() {
-                float ring = aDot.x;
-                float lean = uForm.w - uForm.x * 6.2832 * ring;
-                float way = aDot.y + uFlow * (1.5 - ring);
-                vec2 two = vec2(cos(2.0 * lean - way), sin(2.0 * lean - way)) * uForm.y;
-                vec2 three = vec2(cos(3.0 * lean - 2.0 * way), sin(3.0 * lean - 2.0 * way)) * uForm.z;
-                vec2 spot = uEye + (vec2(cos(way), sin(way)) + two + three) * uReach * pow(ring, 0.9);
+                vec2 across = times(uAcross.xy, aPoint.xy) + times(uAcross.zw, aPoint.zw);
+                vec2 up = times(uUp.xy, aPoint.xy) + times(uUp.zw, aPoint.zw);
+                vec3 at = vec3(across.x, up.x, (across.y + up.y) * 0.7071) / 1.57;
+                float lens = 3.4 / (3.4 - at.z);
+                vec2 spot = uCentre + vec2(at.x, -at.y) * uRadius * lens;
 
-                vec2 gap = spot - uWhirl.xy;
-                float twist = uWhirl.z * exp(-dot(gap, gap) / uWhirl.w);
-                spot = uWhirl.xy + mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * gap;
+                float seed = fract(aSeed.x);
+                vec2 loose = vec2(fract(seed * 17.31 + aSeed.y), fract(aSeed.y * 23.7 + seed)) - 0.5;
+                spot += loose * uRadius * 1.5 * pow(1.0 - uArrive, 3.0);
+                spot -= uWake * (0.25 + seed * seed * 1.5);
 
-                float near = 0.5 + 0.5 * sin(way + lean);
-                float red = uBand.y * smoothstep(0.045, 0.03, abs(ring - uBand.x));
-                vInk = vec4(mix(vec3(0.024, 0.27, 0.62), vec3(1.0, 0.2, 0.12), red), mix(mix(0.3, 1.0, near), 1.0, red) * uShow);
-                gl_PointSize = max(1.0, floor(uPixel * (mix(1.0, 2.7, near * near) + red * 0.7) + 0.5));
+                vec2 stir = vec2(0.0);
+                for (int i = 0; i < ${MARKS}; i += 1) {
+                    vec2 gap = spot - uMarks[i].xy;
+                    stir += uMarks[i].zw * exp(-dot(gap, gap) / uReach);
+                }
+                stir *= min(1.0, 60.0 / (length(stir) + 0.001));
+                spot += stir * (0.35 + aSeed.y * 1.1) + loose * length(stir) * 1.1;
+
+                float near = clamp(at.z * 0.5 + 0.5, 0.0, 1.0);
+                float red = uRed.y * step(abs(mod(floor(aSeed.x), 7.0) - uRed.x), 0.5);
+                vec3 ink = mix(vec3(0.14, 0.40, 0.86), vec3(0.0, 0.17, 0.60), clamp(near * 0.9 + seed * 0.25 - 0.1, 0.0, 1.0));
+                vInk = vec4(mix(ink, vec3(1.0, 0.2, 0.12), red), mix(mix(0.42, 1.0, near), 1.0, red * 0.7) * uArrive);
+                gl_PointSize = uPixel * mix(0.9, 2.62, near * near) * (0.72 + aSeed.y * 0.62) * lens * (1.0 + red * 0.25);
                 gl_Position = vec4(spot.x / uView.x * 2.0 - 1.0, 1.0 - spot.y / uView.y * 2.0, 0.0, 1.0);
             }
         `;
@@ -782,24 +809,45 @@
             #else
             precision mediump float;
             #endif
-            uniform sampler2D uCutouts; // the man and the drawings: the swirl passes behind them
+            uniform sampler2D uCutouts; // the man and the drawings: the shape passes behind them
             uniform vec2 uPixels;
             varying vec4 vInk;
 
             void main() {
-                float alpha = vInk.a * (1.0 - texture2D(uCutouts, gl_FragCoord.xy / uPixels).a);
+                float far = length(gl_PointCoord - 0.5);
+                if (far > 0.5) discard;
+                float alpha = vInk.a * (1.0 - smoothstep(0.28, 0.5, far)) * (1.0 - texture2D(uCutouts, gl_FragCoord.xy / uPixels).a);
                 gl_FragColor = vec4(vInk.rgb * alpha, alpha);
             }
         `;
 
-        // Longer rings carry more dots, so they stay evenly spaced and read as fine lines.
-        function buildDots(rings, longest) {
-            const dots = [];
-            for (let i = 1; i <= rings; i += 1) {
-                const around = Math.round(longest * (0.12 + 0.88 * i / rings));
-                for (let j = 0; j < around; j += 1) dots.push(i / rings, (j / around) * Math.PI * 2 + i * 0.37);
+        // The surface is every pair of complex numbers with a^5 + b^5 = 1, laid out as 25 patches.
+        function buildDots(across, down) {
+            const N = 5;
+            const dots = new Float32Array(N * N * across * down * FLOATS);
+            const root = (re, im, turn) => {
+                const size = Math.hypot(re, im) ** (2 / N);
+                const angle = (Math.atan2(im, re) * 2 + turn * 2 * Math.PI) / N;
+                return [size * Math.cos(angle), size * Math.sin(angle)];
+            };
+            let n = 0;
+            for (let i = 0; i < across; i += 1) {
+                for (let j = 0; j < down; j += 1) {
+                    const x = ((i + 0.5) / across) * 2 - 1;
+                    const y = ((j + 0.5) / down) * (Math.PI / 2);
+                    for (let a = 0; a < N; a += 1) {
+                        for (let b = 0; b < N; b += 1) {
+                            dots.set([
+                                ...root(Math.cosh(x) * Math.cos(y), Math.sinh(x) * Math.sin(y), a),
+                                ...root(Math.sinh(x) * Math.cos(y), Math.cosh(x) * Math.sin(y), b),
+                                a * N + b + Math.random() * 0.999, Math.random()
+                            ], n);
+                            n += FLOATS;
+                        }
+                    }
+                }
             }
-            return new Float32Array(dots);
+            return dots;
         }
 
         (() => {
@@ -813,7 +861,7 @@
                 image.src = `assets/images/projects/${name}-cutout.webp`;
                 return [name, image];
             }));
-            const dots = innerWidth <= 620 ? buildDots(110, 960) : buildDots(150, 1440);
+            const dots = innerWidth <= 620 ? buildDots(52, 46) : buildDots(68, 60);
             let uniform = null;
 
             function setUp() {
@@ -829,17 +877,19 @@
                 gl.useProgram(program);
                 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
                 gl.bufferData(gl.ARRAY_BUFFER, dots, gl.STATIC_DRAW);
-                const place = gl.getAttribLocation(program, "aDot");
-                gl.enableVertexAttribArray(place);
-                gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
+                [["aPoint", 4, 0], ["aSeed", 2, 16]].forEach(([key, size, offset]) => {
+                    const place = gl.getAttribLocation(program, key);
+                    gl.enableVertexAttribArray(place);
+                    gl.vertexAttribPointer(place, size, gl.FLOAT, false, FLOATS * 4, offset);
+                });
                 gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
                 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
                 [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((side) => gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE));
                 [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((side) => gl.texParameteri(gl.TEXTURE_2D, side, gl.LINEAR));
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-                uniform = Object.fromEntries(["uView", "uEye", "uReach", "uForm", "uFlow", "uWhirl", "uBand", "uShow", "uPixel",
-                    "uPixels"].map((key) => [key, gl.getUniformLocation(program, key)]));
+                uniform = Object.fromEntries(["uAcross", "uUp", "uView", "uCentre", "uRadius", "uWake", "uArrive", "uPixel", "uMarks",
+                    "uReach", "uRed", "uPixels"].map((key) => [key, gl.getUniformLocation(program, key)]));
                 return true;
             }
             if (!setUp()) return;
@@ -847,63 +897,96 @@
             let width = 1;
             let height = 1;
             let ratio = 1;
+            let radius = 1;                  // of the shape, in pixels
+            const home = { x: 0, y: 0 };     // the spot it drifts around: the man
+
+            // Distances below are measured in radii, so it moves the same way on every screen.
+            const at = { x: 0, y: 0 };
+            const speed = { x: 0, y: 0 };
+            const spin = { x: 0.5, y: 1.4 }; // it arrives turning, then settles into a slow tumble
+            const turned = { x: 0.9, y: 0.7 };
+            let arrive = 0;
             let time = 0;
-            let turn = 0.6;
-            let flow = 0;
             let lit = 0;
-            let band = 0.6;
             let last = 0;
             let frame = 0;
+            let grip = null;
             let pointer = null;
-            const rest = { x: 0, y: 0 };                    // the eye's own place: the man
-            const eye = { x: 0, y: 0, dx: 0, dy: 0 };       // how far a project has drawn it from there
-            const whirl = { x: 0, y: 0, twist: 0 };
+
+            const marks = Array.from({ length: MARKS }, () => ({ x: 0, y: 0, dx: 0, dy: 0, age: 9 }));
+            const markData = new Float32Array(MARKS * 4);
+            let markAt = 0;
+
+            const between = (value, low, high) => Math.max(low, Math.min(high, value));
 
             function move(seconds) {
                 time += seconds;
-                lit += ((hovering ? 1 : 0) - lit) * (1 - Math.exp(-seconds / 0.35));
-                band += (0.35 + 0.07 * Number(projects[active].index) - band) * (1 - Math.exp(-seconds / 0.3)); // each project has its own rings
-                turn += (0.085 + 0.1 * lit) * seconds;
-                flow += (0.1 + 0.34 * lit) * seconds;
+                arrive = Math.min(1, arrive + seconds / 1.9);
+                lit += ((hovering ? 1 : 0) - lit) * (1 - Math.exp(-seconds / 0.3));
 
-                // A project that is pointed at draws the whole swirl towards it.
-                const box = hovering && nodes.find((node) => node.dataset.project === active).getBoundingClientRect();
-                const goal = box
-                    ? { x: (box.left + box.width / 2 + scrollX - rest.x) * 0.5, y: (box.top + box.height / 2 + scrollY - rest.y) * 0.5 }
-                    : { x: 0, y: 0 };
-                [["x", "dx"], ["y", "dy"]].forEach(([side, speed]) => {
-                    eye[speed] += ((goal[side] - eye[side]) * 9 - eye[speed] * 5) * seconds;
-                    eye[side] += eye[speed] * seconds;
+                // The room is never quite still: a slow current carries the shape about. A project that is
+                // pointed at draws it that way.
+                const goal = {
+                    x: 0.12 * Math.sin(time * 0.17) + 0.05 * Math.sin(time * 0.41 + 1.3),
+                    y: 0.07 * Math.sin(time * 0.21 + 0.6) + 0.04 * Math.sin(time * 0.47)
+                };
+                if (grip) {
+                    Object.assign(goal, { x: (pointer.x - grip.x - home.x) / radius, y: (pointer.y - grip.y - home.y) / radius });
+                } else if (hovering) {
+                    const box = nodes.find((node) => node.dataset.project === active).getBoundingClientRect();
+                    goal.x += ((box.left + box.width / 2 + scrollX - home.x) / radius) * 0.4;
+                    goal.y += ((box.top + box.height / 2 + scrollY - home.y) / radius) * 0.4;
+                }
+                // Thrown, it glides. The further out it gets, the harder it is drawn back, so it never leaves.
+                const pull = grip ? 90 : (hovering ? 5 : 0.9) + 4 * Math.max(0, Math.hypot(at.x, at.y) - 0.35);
+                const drag = Math.exp(-(grip ? 13 : (hovering ? 3 : 0.62) + 1.1 * Math.hypot(speed.x, speed.y)) * seconds);
+                ["x", "y"].forEach((side) => {
+                    speed[side] = between((speed[side] + (goal[side] - at[side]) * pull * seconds) * drag, -4, 4);
+                    at[side] += speed[side] * seconds;
                 });
 
-                whirl.twist *= Math.exp(-seconds / 1.1);
-                if (pointer) {
-                    const follow = 1 - Math.exp(-seconds * 11);
-                    whirl.x += (pointer.x - whirl.x) * follow;
-                    whirl.y += (pointer.y - whirl.y) * follow;
-                }
+                const settle = 1 - Math.exp(-seconds / 1.7);
+                spin.x += (0.07 + 0.05 * Math.sin(time * 0.13) + 0.16 * lit - spin.x) * settle;
+                spin.y += (0.13 + 0.3 * lit - spin.y) * settle;
+                turned.x += spin.x * seconds;
+                turned.y += spin.y * seconds;
+
+                marks.forEach((mark, i) => {
+                    mark.age += seconds;
+                    const strength = mark.age < 0.1 ? mark.age / 0.1 : Math.exp(-(((mark.age - 0.1) / 0.95) ** 2));
+                    markData.set([mark.x, mark.y, mark.dx * strength, mark.dy * strength], i * 4);
+                });
             }
 
             function render() {
-                const arrive = 1 - (1 - Math.min(1, time / 2.6)) ** 3;
-                gl.uniform4f(uniform.uForm,
-                    (0.92 + 0.1 * Math.sin(time * 0.087 + 1.1) + 0.3 * lit) * arrive,
-                    0.55 + 0.07 * Math.sin(time * 0.11),
-                    0.1 * Math.sin(time * 0.073 + 0.5),
-                    turn);
-                gl.uniform1f(uniform.uFlow, flow);
-                gl.uniform2f(uniform.uEye, rest.x + eye.x, rest.y + eye.y);
-                gl.uniform4f(uniform.uWhirl, whirl.x, whirl.y, whirl.twist, Math.min(width, 900) ** 2 * 0.035);
-                gl.uniform2f(uniform.uBand, band, lit);
-                gl.uniform1f(uniform.uShow, Math.min(1, time / 0.5));
+                // Two halves, each a complex number: blend them, turn each one, then tilt the result. Turning
+                // it only in these ways avoids the few directions from which it would look like a plain ball.
+                const blend = 0.62 + 0.36 * Math.sin(time * 0.083 - 0.6);
+                const tilt = 0.3 * Math.sin(time * 0.057 + 0.4);
+                const [c, d] = [Math.cos(blend), Math.sin(blend)];
+                const [ax, ay] = [Math.cos(turned.y), -Math.sin(turned.y)];
+                const [bx, by] = [Math.cos(turned.x), Math.sin(turned.x)];
+                const across = [ax * c, ay * c, -ay * d, ax * d];
+                const up = [-by * d, bx * d, bx * c, by * c];
+                const [e, f] = [Math.cos(tilt), Math.sin(tilt)];
+                gl.uniform4fv(uniform.uAcross, across.map((value, i) => value * e - up[i] * f));
+                gl.uniform4fv(uniform.uUp, across.map((value, i) => value * f + up[i] * e));
+                gl.uniform2f(uniform.uCentre, home.x + at.x * radius, home.y + at.y * radius);
+                // Only a real throw shakes the dots loose, so the lines stay fine while it drifts.
+                const wake = radius * 0.05 * Math.min(1, Math.hypot(speed.x, speed.y) / 1.4);
+                gl.uniform2f(uniform.uWake, speed.x * wake, speed.y * wake);
+                gl.uniform1f(uniform.uArrive, arrive);
+                gl.uniform2f(uniform.uRed, Number(projects[active].index) - 1, lit);
+                gl.uniform4fv(uniform.uMarks, markData);
                 gl.clear(gl.COLOR_BUFFER_BIT);
-                gl.drawArrays(gl.POINTS, 0, dots.length / 2);
+                gl.drawArrays(gl.POINTS, 0, dots.length / FLOATS);
             }
 
             function animate(now) {
                 frame = requestAnimationFrame(animate);
-                const seconds = Math.max(0, Math.min(0.1, (now - last) / 1000));
+                const seconds = between((now - last) / 1000, 0, 0.1);
                 last = now;
+                // Small steps keep the physics steady when the screen is slow.
                 const steps = Math.ceil(seconds / 0.02) || 1;
                 for (let i = 0; i < steps; i += 1) move(seconds / steps);
                 render();
@@ -934,6 +1017,12 @@
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flat);
             }
 
+            function drawStill() {
+                arrive = 1;
+                lit = hovering ? 1 : 0;
+                render();
+            }
+
             function resize() {
                 width = sheet.clientWidth;
                 height = sheet.clientHeight;
@@ -941,40 +1030,76 @@
                 const pixels = [width, height].map((length) => Math.round(length * ratio));
                 if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels; // this also wipes it
                 const man = document.querySelector(".subject").getBoundingClientRect();
-                rest.x = man.left + man.width / 2 + scrollX;
-                rest.y = man.top + man.height / 2 + scrollY;
-                const size = Math.hypot(width, height) * 0.56;
+                home.x = man.left + man.width / 2 + scrollX;
+                home.y = man.top + man.height / 2 + scrollY;
+                radius = height > width ? Math.min(width * 1.1, height * 0.46) : Math.min(height * 0.86, width * 0.5);
                 gl.viewport(0, 0, ...pixels);
                 gl.uniform2f(uniform.uView, width, height);
                 gl.uniform2f(uniform.uPixels, ...pixels);
-                gl.uniform2f(uniform.uReach, size * (width > height ? 1 : 0.62), size * (width > height ? 0.62 : 1));
-                gl.uniform1f(uniform.uPixel, ratio * Math.max(0.62, Math.min(1.7, size / 948)));
+                gl.uniform1f(uniform.uRadius, radius);
+                gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 40 : 58) ** 2);
+                gl.uniform1f(uniform.uPixel, ratio * between(radius / 520, 0.72, 1.3));
                 drawCutouts();
-                if (reducedMotion.matches) render();
+                if (reducedMotion.matches) drawStill();
             }
 
             function updateMotion() {
                 cancelAnimationFrame(frame);
                 if (reducedMotion.matches) {
-                    time = Math.max(time, 3);
-                    render();
+                    drawStill();
                 } else if (!document.hidden) {
                     last = performance.now();
                     frame = requestAnimationFrame(animate);
                 }
             }
 
+            // 0 away from the shape, 1 at its heart.
+            const closeness = (event) =>
+                between((1.05 - Math.hypot(event.pageX - home.x - at.x * radius, event.pageY - home.y - at.y * radius) / radius) / 0.6, 0, 1);
+
             document.addEventListener("pointermove", (event) => {
+                if (grip && event.pointerId !== grip.id) return; // a second finger
+                const from = pointer || { x: event.pageX, y: event.pageY };
+                const dx = event.pageX - from.x;
+                const dy = event.pageY - from.y;
+                pointer = { x: event.pageX, y: event.pageY };
                 if (reducedMotion.matches) return;
-                const at = { x: event.pageX, y: event.pageY };
-                if (pointer) whirl.twist = Math.min(2.4, whirl.twist + Math.hypot(at.x - pointer.x, at.y - pointer.y) / 170);
-                else if (whirl.twist < 0.1) [whirl.x, whirl.y] = [at.x, at.y];
-                pointer = at;
+
+                const touch = grip ? 1 : closeness(event);
+                const hold = grip ? 1.3 : 0.22 * touch;
+                spin.x = between(spin.x + (dy / radius) * hold, -3, 3);
+                spin.y = between(spin.y + (dx / radius) * hold, -3, 3);
+                if (grip) return;
+                // Passing through it stirs the dots and gives the whole thing a nudge.
+                speed.x += (dx / radius) * 0.09 * touch;
+                speed.y += (dy / radius) * 0.09 * touch;
+                const length = Math.hypot(dx, dy);
+                if (length > 1) {
+                    const push = Math.min(46, length * 1.6) / length;
+                    marks[markAt] = { x: event.pageX, y: event.pageY, dx: dx * push, dy: dy * push, age: 0 };
+                    markAt = (markAt + 1) % MARKS;
+                }
+                document.body.classList.toggle("is-grabbable", touch > 0);
             }, { passive: true });
-            // A new touch, or the mouse coming back from elsewhere, is not a sweep across the page.
-            const lose = (event) => { if (event.type !== "pointerdown" || event.pointerType !== "mouse") pointer = null; };
-            document.addEventListener("pointerdown", lose, { passive: true, capture: true });
-            document.documentElement.addEventListener("pointerleave", lose);
+
+            // With a mouse it can be picked up anywhere between the names. A finger stirs it, and scrolls the page.
+            document.addEventListener("pointerdown", (event) => {
+                if (event.pointerType !== "mouse") pointer = null; // a new touch is not a sweep across the page
+                if (event.pointerType === "touch" || event.button || grip || reducedMotion.matches) return;
+                if (event.target.closest("a") || !closeness(event)) return;
+                event.preventDefault();
+                pointer = { x: event.pageX, y: event.pageY };
+                grip = { id: event.pointerId, x: event.pageX - home.x - at.x * radius, y: event.pageY - home.y - at.y * radius };
+                document.body.classList.add("is-dragging");
+            });
+            const letGo = (event) => {
+                if (event.pointerId !== grip?.id) return;
+                grip = null;
+                document.body.classList.remove("is-dragging");
+            };
+            document.addEventListener("pointerup", letGo);
+            document.addEventListener("pointercancel", letGo);
+            document.documentElement.addEventListener("pointerleave", () => { if (!grip) pointer = null; });
 
             canvas.addEventListener("webglcontextlost", (event) => {
                 event.preventDefault();
@@ -1214,7 +1339,7 @@
             pointing = { x, y };
             const open = papers.find((paper) => paper.open);
             if (open) wake(open);
-            if (event.pointerType === "touch") return;
+            if (event.pointerType === "touch" || document.body.classList.contains("is-dragging")) return;
             // Names answer even under an open leaflet, only a little later, so none is ever out of reach.
             const inside = ({ box }) => x > box.left && x < box.right && y > box.top && y < box.bottom;
             const onOpen = open && open.node.contains(event.target);
