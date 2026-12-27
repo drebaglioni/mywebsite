@@ -114,7 +114,7 @@ class FlyGambitTests(unittest.TestCase):
 
     def test_project_preview_is_a_full_size_webp_screenshot(self):
         self.assertEqual(self.preview[:4] + self.preview[8:16], b"RIFFWEBPVP8 ")
-        self.assertEqual(struct.unpack("<HH", self.preview[26:30]), (1200, 800))
+        self.assertEqual(struct.unpack("<HH", self.preview[26:30]), (1920, 1280))
 
     def test_fly_uses_anatomical_specimen_details(self):
         self.assertIn('class="fly-legs"', self.page)

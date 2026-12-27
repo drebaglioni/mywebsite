@@ -52,6 +52,12 @@
             -webkit-user-select: none;
         }
 
+        .has-backdrop .specimen-sheet {
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
         .specimen-sheet::before {
             content: "";
             position: absolute;
@@ -69,6 +75,15 @@
             height: 100%;
             pointer-events: none;
         }
+
+        /* Without 3D support there is no shape, and a project's picture simply fades in. */
+        .pixel-field.is-plain {
+            background: center / cover no-repeat;
+            opacity: 0;
+            transition: opacity 260ms ease;
+        }
+
+        .has-backdrop .pixel-field.is-plain { opacity: 1; }
 
         .site-nav {
             position: relative;
@@ -172,16 +187,6 @@
             opacity: 0.16;
         }
 
-        .figure-field.has-hover .diagram-lines .primary-curve {
-            opacity: 0.72;
-            stroke: var(--signal-red);
-            stroke-width: 2;
-        }
-
-        .figure-field.has-hover .diagram-lines .soft-curve {
-            opacity: 0.28;
-        }
-
         .greiman-layer {
             position: absolute;
             inset: 0;
@@ -246,97 +251,6 @@
             inset: 7% 14%;
             border: 1px solid rgba(255, 61, 51, 0.42);
             transform: rotate(-3deg);
-        }
-
-        /* Each name is a folded leaflet. Point at it, or tap it, and it drops open. */
-        .leaflet {
-            position: absolute;
-            z-index: -2;
-            left: var(--leaflet-left);
-            top: var(--leaflet-top);
-            width: var(--leaflet-width);
-            perspective: 900px;
-            filter: drop-shadow(12px 12px 0 rgba(255, 50, 31, 0.32)) drop-shadow(12px 12px 0 rgba(0, 71, 255, 0.16));
-            pointer-events: none;
-            visibility: hidden;
-        }
-
-        .project-node.is-active .leaflet {
-            pointer-events: auto;
-        }
-
-        .leaflet-spine {
-            display: block;
-            height: 0;
-            transform-style: preserve-3d;
-        }
-
-        .leaflet-fold {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: calc(var(--fold) + 0.6px);
-            overflow: hidden;
-            background: var(--paper);
-            transform-origin: 50% 0;
-        }
-
-        .leaflet.opens-up .leaflet-fold {
-            top: auto;
-            bottom: 0;
-            transform-origin: 50% 100%;
-        }
-
-        /* Every fold carries the whole picture and shows its own strip of it. */
-        .leaflet-print,
-        .leaflet-shade {
-            position: absolute;
-            left: 0;
-            right: 0;
-        }
-
-        .leaflet-print {
-            top: calc(var(--slice) * var(--fold) * -1);
-            height: calc(var(--fold) * 5);
-            box-shadow: inset 0 0 0 3px var(--blue);
-        }
-
-        .leaflet.is-printed .leaflet-print {
-            background: var(--picture) var(--crop, center / cover) no-repeat;
-        }
-
-        .leaflet-shade {
-            top: 0;
-            bottom: 0;
-            background: var(--signal-ink);
-            opacity: 0;
-        }
-
-        .leaflet-caption {
-            position: absolute;
-            left: 14px;
-            bottom: 14px;
-            padding: 5px 7px;
-            background: var(--signal-ink);
-            color: var(--paper);
-            font-family: "Courier New", Courier, monospace;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.07em;
-            line-height: 1.1;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        .leaflet-caption b {
-            margin-right: 0.6em;
-            color: #ff5a45;
-        }
-
-        .leaflet.opens-up .leaflet-caption {
-            top: 14px;
-            bottom: auto;
         }
 
         .project-node {
@@ -433,13 +347,30 @@
             outline: none;
         }
 
-        /* While one is open, the other names empty out. */
-        .figure-field.has-hover .project-node:not(.is-active) .node-title {
-            color: transparent;
-            -webkit-text-stroke: 1.5px var(--blue);
+        /* While a project's picture is up, the drawings make way for it. The man stays in front. */
+        .greiman-layer,
+        .fold-fragment,
+        .diagram-lines,
+        .subject {
+            transition: opacity 260ms ease;
         }
 
-        .figure-field.has-hover .project-node.is-active {
+        .node-label {
+            transition: opacity 160ms ease;
+        }
+
+        .has-backdrop .greiman-layer,
+        .has-backdrop .fold-fragment,
+        .has-backdrop .diagram-lines,
+        .has-backdrop .project-node:not(.is-active) .node-label {
+            opacity: 0;
+        }
+
+        .has-backdrop .subject {
+            opacity: 1;
+        }
+
+        .project-node.is-active {
             z-index: 16;
         }
 
@@ -472,13 +403,11 @@
         .project-node.vault {
             --label-tilt: -1.5deg;
             --picture: url("assets/images/projects/preview-vault.webp");
-            --crop: center / 175%;
         }
 
         .project-node.library {
             --label-tilt: 1.25deg;
             --picture: url("assets/images/projects/preview-library.webp");
-            --crop: center / 112%;
         }
 
         .project-node.cinema {
@@ -489,7 +418,6 @@
         .project-node.mind {
             --label-tilt: -0.35deg;
             --picture: url("assets/images/projects/preview-mind.webp");
-            --crop: 100% 100% / auto 116%;
         }
 
         .project-node.mind .node-title {
@@ -505,7 +433,6 @@
         .project-node.half {
             --label-tilt: 1deg;
             --picture: url("assets/images/projects/preview-half.webp");
-            --crop: 100% 100% / auto 112%;
         }
 
         .project-node.half .node-title {
@@ -732,28 +659,36 @@
 
     <script>
         const nodes = [...document.querySelectorAll(".project-node")];
+        const nodeOf = (key) => nodes.find((node) => node.dataset.project === key);
         const figureField = document.querySelector(".figure-field");
         const canvas = document.getElementById("pixelField");
         const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
         const curves = ["primaryCurve", "secondaryCurve", "tertiaryCurve"].map((id) => document.getElementById(id));
 
+        // x, y and phase shape the thin lines. Wide and tall say which part of a project's picture to show on a
+        // computer and on a phone: its middle, across and down, and how far to zoom in.
         const projects = {
-            vault: { x: 0.18, y: 0.18, phase: 0, index: "01", meta: "private archive" },
-            library: { x: 0.82, y: 0.2, phase: Math.PI * 0.62, index: "02", meta: "books and articles" },
-            cinema: { x: 0.8, y: 0.43, phase: Math.PI * 0.9, index: "03", meta: "video library" },
-            mind: { x: 0.82, y: 0.78, phase: Math.PI * 1.58, index: "04", meta: "private search" },
-            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, index: "05", meta: "clothes" },
-            half: { x: 0.5, y: 0.74, phase: Math.PI * 1.86, index: "06", meta: "half marathon map" },
-            gambit: { x: 0.18, y: 0.47, phase: Math.PI * 0.34, index: "07", meta: "a simulated fly on a chessboard" }
+            vault: { x: 0.18, y: 0.18, phase: 0, wide: [0.5, 0.5, 1.04], tall: [0.76, 0.5, 1] },
+            library: { x: 0.82, y: 0.2, phase: Math.PI * 0.62, wide: [0.5, 0.4, 1.04], tall: [0.2, 0.4, 1] },
+            cinema: { x: 0.8, y: 0.43, phase: Math.PI * 0.9, wide: [0.524, 0.46, 1.04], tall: [0.524, 0.4, 1] },
+            mind: { x: 0.82, y: 0.78, phase: Math.PI * 1.58, wide: [0.5, 0.5, 1.04], tall: [0.68, 0.5, 1] },
+            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, wide: [0.5, 0.42, 1.04], tall: [0.5, 0.42, 1] },
+            half: { x: 0.5, y: 0.74, phase: Math.PI * 1.86, wide: [0.5, 0.4, 1.04], tall: [0.5, 0.5, 1] },
+            gambit: { x: 0.18, y: 0.47, phase: Math.PI * 0.34, wide: [0.5, 0.5, 1.04], tall: [0.55, 0.45, 1] }
         };
 
         let active = "vault";
         let hovering = false;
+        let dragged = false;           // whether the mouse has just carried the shape about
+        let onBackdrop = () => false;  // whether a tap is on a picture, rather than beside it
+        let redraw = () => {};         // called whenever a project is picked or let go
 
         // The shape. It is a slice of a Calabi-Yau manifold, the form string theory gives to the hidden
         // dimensions of space. The slice lives in four dimensions, so as it turns it folds through itself.
         // Stir it with the pointer, or pick it up and throw it.
-        const FLOATS = 6; // per dot: a point in four dimensions, which patch of the surface it is on, a random seed
+        // Point at a project and its 25 patches unfold flat, edge to edge, into that project's picture. Every
+        // dot carries its own small piece of it.
+        const FLOATS = 8; // per dot: a point in four dimensions, two random seeds, its place in the pictures
         const MARKS = 14; // how many recent pointer movements are still stirring the dots
 
         const vertexShader = `
@@ -767,10 +702,18 @@
             uniform float uPixel;
             uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
             uniform float uReach;
-            uniform vec2 uRed;      // which patches turn red while a project is pointed at, and how red
+            uniform float uOpen;    // 0 = the shape, 1 = a picture
+            uniform float uFlip;    // 0 = the picture before, 1 = the picture now
+            uniform vec4 uFrame;    // where the picture is: left, top, width, height
+            uniform vec2 uOrigin;   // the name it spreads from
+            uniform vec2 uFrom;     // the name a change of picture starts from
+            uniform vec2 uTile;     // the size of one dot in the picture, and how many pixels go into one
             attribute vec4 aPoint;
             attribute vec2 aSeed;
+            attribute vec2 aPlace;
             varying vec4 vInk;
+            varying vec4 vPiece;    // which piece of the picture this dot carries: middle and size
+            varying vec2 vTurn;     // how far it has turned into picture, and whether it shows the new one yet
 
             vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 
@@ -781,10 +724,20 @@
                 float lens = 3.4 / (3.4 - at.z);
                 vec2 spot = uCentre + vec2(at.x, -at.y) * uRadius * lens;
 
-                float seed = fract(aSeed.x);
-                vec2 loose = vec2(fract(seed * 17.31 + aSeed.y), fract(aSeed.y * 23.7 + seed)) - 0.5;
+                vec2 loose = vec2(fract(aSeed.x * 17.31 + aSeed.y), fract(aSeed.y * 23.7 + aSeed.x)) - 0.5;
                 spot += loose * uRadius * 1.5 * pow(1.0 - uArrive, 3.0);
-                spot -= uWake * (0.25 + seed * seed * 1.5);
+                spot -= uWake * (0.25 + aSeed.x * aSeed.x * 1.5);
+                float near = clamp(at.z * 0.5 + 0.5, 0.0, 1.0);
+                float size = mix(0.9, 2.62, near * near) * (0.72 + aSeed.y * 0.62) * lens * uPixel;
+
+                // The picture spreads outwards from the name.
+                vec2 place = uFrame.xy + aPlace * uFrame.zw;
+                float away = min(1.0, length(place - uOrigin) / length(uFrame.zw));
+                float k = clamp(uOpen * 1.65 - away * 0.6 - aSeed.x * 0.05, 0.0, 1.0);
+                float level = k * k * (3.0 - 2.0 * k);
+                float flying = sin(k * 3.1416);
+                spot = mix(spot, place, level) + flying * (loose * uRadius * 0.045
+                    + vec2(sin(place.y * 0.011 + spot.x * 0.004), cos(place.x * 0.009 + spot.y * 0.004)) * uRadius * 0.13);
 
                 vec2 stir = vec2(0.0);
                 for (int i = 0; i < ${MARKS}; i += 1) {
@@ -794,11 +747,15 @@
                 stir *= min(1.0, 60.0 / (length(stir) + 0.001));
                 spot += stir * (0.35 + aSeed.y * 1.1) + loose * length(stir) * 1.1;
 
-                float near = clamp(at.z * 0.5 + 0.5, 0.0, 1.0);
-                float red = uRed.y * step(abs(mod(floor(aSeed.x), 7.0) - uRed.x), 0.5);
-                vec3 ink = mix(vec3(0.14, 0.40, 0.86), vec3(0.0, 0.17, 0.60), clamp(near * 0.9 + seed * 0.25 - 0.1, 0.0, 1.0));
-                vInk = vec4(mix(ink, vec3(1.0, 0.2, 0.12), red), mix(mix(0.42, 1.0, near), 1.0, red * 0.7) * uArrive);
-                gl_PointSize = uPixel * mix(0.9, 2.62, near * near) * (0.72 + aSeed.y * 0.62) * lens * (1.0 + red * 0.25);
+                // To change picture, every dot turns over like a tile on an old departures board.
+                float over = clamp(uFlip * 1.6 - min(1.0, length(place - uFrom) / length(uFrame.zw)) * 0.5 - aSeed.x * 0.1, 0.0, 1.0);
+                float tile = uTile.x * uTile.y * mix(1.0, abs(cos(over * 3.1416)), level);
+
+                vec3 ink = mix(vec3(0.14, 0.40, 0.86), vec3(0.0, 0.17, 0.60), clamp(near * 0.9 + aSeed.x * 0.25 - 0.1, 0.0, 1.0));
+                vInk = vec4(ink, mix(mix(0.42, 1.0, near) * uArrive, 1.0, level));
+                vTurn = vec2(smoothstep(0.12, 0.6, k), step(0.5, over));
+                gl_PointSize = mix(size, tile, level) * (1.0 + flying * 0.7);
+                vPiece = vec4(aPlace, vec2(gl_PointSize / uTile.y) / uFrame.zw);
                 gl_Position = vec4(spot.x / uView.x * 2.0 - 1.0, 1.0 - spot.y / uView.y * 2.0, 0.0, 1.0);
             }
         `;
@@ -810,14 +767,25 @@
             precision mediump float;
             #endif
             uniform sampler2D uCutouts; // the man and the drawings: the shape passes behind them
+            uniform sampler2D uBefore;
+            uniform sampler2D uNow;
+            uniform vec4 uCropBefore;   // which part of each picture is showing
+            uniform vec4 uCropNow;
             uniform vec2 uPixels;
             varying vec4 vInk;
+            varying vec4 vPiece;
+            varying vec2 vTurn;
 
             void main() {
-                float far = length(gl_PointCoord - 0.5);
-                if (far > 0.5) discard;
-                float alpha = vInk.a * (1.0 - smoothstep(0.28, 0.5, far)) * (1.0 - texture2D(uCutouts, gl_FragCoord.xy / uPixels).a);
-                gl_FragColor = vec4(vInk.rgb * alpha, alpha);
+                vec2 at = gl_PointCoord - 0.5;
+                float far = length(at);
+                if (far > mix(0.5, 0.75, vTurn.x)) discard;
+                float alpha = vInk.a * mix(1.0 - smoothstep(0.28, 0.5, far), 1.0, vTurn.x)
+                    * (1.0 - texture2D(uCutouts, gl_FragCoord.xy / uPixels).a);
+                vec2 piece = vPiece.xy + at * vPiece.zw;
+                vec3 before = texture2D(uBefore, uCropBefore.xy + piece * uCropBefore.zw).rgb;
+                vec3 now = texture2D(uNow, uCropNow.xy + piece * uCropNow.zw).rgb;
+                gl_FragColor = vec4(mix(vInk.rgb, mix(before, now, vTurn.y), vTurn.x) * alpha, alpha);
             }
         `;
 
@@ -840,7 +808,7 @@
                             dots.set([
                                 ...root(Math.cosh(x) * Math.cos(y), Math.sinh(x) * Math.sin(y), a),
                                 ...root(Math.sinh(x) * Math.cos(y), Math.cosh(x) * Math.sin(y), b),
-                                a * N + b + Math.random() * 0.999, Math.random()
+                                Math.random(), Math.random(), (a + (i + 0.5) / across) / N, (b + (j + 0.5) / down) / N
                             ], n);
                             n += FLOATS;
                         }
@@ -851,17 +819,25 @@
         }
 
         (() => {
+            const addressOf = (key) => getComputedStyle(nodeOf(key)).getPropertyValue("--picture").match(/url\(["']?(.+?)["']?\)/)[1];
+
+            function goPlain() {
+                canvas.classList.add("is-plain");
+                redraw = () => { if (hovering) canvas.style.backgroundImage = `url("${addressOf(active)}")`; };
+            }
+
             const gl = canvas.getContext("webgl", { antialias: false, depth: false, powerPreference: "high-performance" });
-            if (!gl) return; // No 3D support: the rest of the page stands on its own.
+            if (!gl) return goPlain(); // no 3D support
 
             const sheet = document.querySelector(".specimen-sheet");
-            const pictures = [...document.querySelectorAll(".subject, .fold-fragment")];
+            const drawings = [...document.querySelectorAll(".subject, .fold-fragment")];
             const cutouts = Object.fromEntries(["dark-figure", "folded-mask"].map((name) => {
                 const image = new Image();
                 image.src = `assets/images/projects/${name}-cutout.webp`;
                 return [name, image];
             }));
-            const dots = innerWidth <= 620 ? buildDots(52, 46) : buildDots(68, 60);
+            const GRID = innerWidth <= 620 ? [52, 46] : [68, 60];
+            const dots = buildDots(...GRID);
             let uniform = null;
 
             function setUp() {
@@ -877,23 +853,76 @@
                 gl.useProgram(program);
                 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
                 gl.bufferData(gl.ARRAY_BUFFER, dots, gl.STATIC_DRAW);
-                [["aPoint", 4, 0], ["aSeed", 2, 16]].forEach(([key, size, offset]) => {
+                [["aPoint", 4, 0], ["aSeed", 2, 16], ["aPlace", 2, 24]].forEach(([key, size, offset]) => {
                     const place = gl.getAttribLocation(program, key);
                     gl.enableVertexAttribArray(place);
                     gl.vertexAttribPointer(place, size, gl.FLOAT, false, FLOATS * 4, offset);
                 });
-                gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-                [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((side) => gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE));
-                [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((side) => gl.texParameteri(gl.TEXTURE_2D, side, gl.LINEAR));
+                mask = makeTexture();
+                textures = {};
+                [gl.TEXTURE1, gl.TEXTURE2].forEach((unit) => { // until a picture arrives, a single blank dot holds its place
+                    gl.activeTexture(unit);
+                    makeTexture();
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(4));
+                });
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 uniform = Object.fromEntries(["uAcross", "uUp", "uView", "uCentre", "uRadius", "uWake", "uArrive", "uPixel", "uMarks",
-                    "uReach", "uRed", "uPixels"].map((key) => [key, gl.getUniformLocation(program, key)]));
+                    "uReach", "uOpen", "uFlip", "uFrame", "uOrigin", "uFrom", "uTile", "uCutouts", "uBefore", "uNow", "uCropBefore", "uCropNow",
+                    "uPixels"].map((key) => [key, gl.getUniformLocation(program, key)]));
+                gl.uniform1i(uniform.uCutouts, 0);
+                gl.uniform1i(uniform.uBefore, 1);
+                gl.uniform1i(uniform.uNow, 2);
                 return true;
             }
-            if (!setUp()) return;
 
+            function makeTexture() {
+                const texture = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((side) => gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE));
+                [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((side) => gl.texParameteri(gl.TEXTURE_2D, side, gl.LINEAR));
+                return texture;
+            }
+
+            // Resolves once the picture can be drawn. One that fails is tried again the next time it is wanted.
+            function fetchPicture(key) {
+                if (!images[key]) {
+                    const image = images[key] = new Image();
+                    image.src = addressOf(key);
+                    image.arrival = image.decode().then(() => {
+                        image.ready = true;
+                        redraw();
+                    }, () => setTimeout(() => delete images[key], 3000));
+                }
+                return images[key].arrival;
+            }
+
+            // The picture as the graphics card holds it, or nothing while it is still on its way.
+            function picture(key) {
+                if (textures[key]) return textures[key];
+                fetchPicture(key);
+                if (!images[key].ready) return null;
+                gl.activeTexture(gl.TEXTURE2);
+                textures[key] = makeTexture();
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, images[key]);
+                return textures[key];
+            }
+
+            let mask = null;
+            let textures = {};
+            const images = {};
+            if (!setUp()) return goPlain();
+
+            let open = 0;                    // 0 = the shape, 1 = a picture
+            let flip = 1;                    // 0 = the picture before, 1 = the one shown now
+            let shown = null;
+            let before = null;
+            const spot = { y: 0, width: 1, height: 1 }; // where the picture is
+            const origin = { x: 0, y: 0 };   // the name it spreads from
+            const next = { x: 0, y: 0 };     // the name a change of picture starts from
+            const lean = { x: 0, y: 0 };     // it shifts very slightly with the mouse
+            let view = 1;                    // the height of the window
             let width = 1;
             let height = 1;
             let ratio = 1;
@@ -923,6 +952,7 @@
                 time += seconds;
                 arrive = Math.min(1, arrive + seconds / 1.9);
                 lit += ((hovering ? 1 : 0) - lit) * (1 - Math.exp(-seconds / 0.3));
+                turnPages(seconds);
 
                 // The room is never quite still: a slow current carries the shape about. A project that is
                 // pointed at draws it that way.
@@ -933,7 +963,7 @@
                 if (grip) {
                     Object.assign(goal, { x: (pointer.x - grip.x - home.x) / radius, y: (pointer.y - grip.y - home.y) / radius });
                 } else if (hovering) {
-                    const box = nodes.find((node) => node.dataset.project === active).getBoundingClientRect();
+                    const box = nodeOf(active).getBoundingClientRect();
                     goal.x += ((box.left + box.width / 2 + scrollX - home.x) / radius) * 0.4;
                     goal.y += ((box.top + box.height / 2 + scrollY - home.y) / radius) * 0.4;
                 }
@@ -958,7 +988,66 @@
                 });
             }
 
+            // Fills the space with the picture, around the part of it that matters.
+            function crop(key) {
+                const { naturalWidth: w, naturalHeight: h } = images[key];
+                const [x, y, zoom] = projects[key][height > width ? "tall" : "wide"];
+                const scale = Math.max(spot.width / w, spot.height / h) * zoom;
+                const [across, down] = [spot.width / (w * scale), spot.height / (h * scale)];
+                return [between(x - across / 2 + lean.x, 0, 1 - across), between(y - down / 2 + lean.y, 0, 1 - down), across, down];
+            }
+
+            const middleOf = (key) => {
+                const { left, right, top, bottom } = tags.find(({ node }) => node.dataset.project === key).box;
+                return { x: (left + right) / 2, y: (top + bottom) / 2 };
+            };
+
+            // On a wide screen the picture fills the page. On a phone it is a tall one around the name, and it
+            // slides along when another name is tapped.
+            function place(follow) {
+                const upright = height > width;
+                const tall = upright ? Math.min(width * 1.18, view * 0.62) : height;
+                const top = upright ? between(middleOf(shown).y - tall / 2, 44, height - tall) : 0;
+                Object.assign(spot, { y: spot.y + (top - spot.y) * follow, width, height: tall });
+                if (open === 0 || open === 1) Object.assign(origin, middleOf(shown));
+            }
+
+            function turnPages(seconds) {
+                if (hovering && picture(active)) {
+                    if (open === 0) {
+                        [before, shown, flip] = [active, active, 1];
+                    } else if (shown !== active && flip === 1) {
+                        [before, shown, flip] = [shown, active, 0];
+                        Object.assign(next, middleOf(active));
+                    }
+                    place(open === 0 ? 1 : 1 - Math.exp(-seconds / 0.16));
+                    open = Math.min(1, open + seconds / 1.05);
+                } else if (!hovering) {
+                    open = Math.max(0, open - seconds / 0.9);
+                }
+                flip = Math.min(1, flip + seconds / 0.75);
+                const goal = pointer && width >= height ? [pointer.x / width - 0.5, pointer.y / height - 0.5] : [0, 0];
+                ["x", "y"].forEach((side, i) => { lean[side] += (goal[i] * 0.03 - lean[side]) * (1 - Math.exp(-seconds / 0.25)); });
+                if (cutForPicture !== (open > 0)) drawCutouts();
+            }
+
+            onBackdrop = (x, y) => height > width && open > 0.3 && y > spot.y && y < spot.y + spot.height;
+
             function render() {
+                gl.uniform1f(uniform.uOpen, open);
+                gl.uniform1f(uniform.uFlip, flip);
+                if (shown && open > 0) {
+                    gl.uniform4f(uniform.uFrame, 0, spot.y, spot.width, spot.height);
+                    gl.uniform2f(uniform.uOrigin, origin.x, origin.y);
+                    gl.uniform2f(uniform.uFrom, next.x, next.y);
+                    gl.uniform2f(uniform.uTile, Math.max(spot.width / (5 * GRID[0]), spot.height / (5 * GRID[1])) + 0.6, ratio);
+                    gl.uniform4f(uniform.uCropBefore, ...crop(before));
+                    gl.uniform4f(uniform.uCropNow, ...crop(shown));
+                    [[gl.TEXTURE1, before], [gl.TEXTURE2, shown]].forEach(([unit, key]) => {
+                        gl.activeTexture(unit);
+                        gl.bindTexture(gl.TEXTURE_2D, picture(key));
+                    });
+                }
                 // Two halves, each a complex number: blend them, turn each one, then tilt the result. Turning
                 // it only in these ways avoids the few directions from which it would look like a plain ball.
                 const blend = 0.62 + 0.36 * Math.sin(time * 0.083 - 0.6);
@@ -976,7 +1065,6 @@
                 const wake = radius * 0.05 * Math.min(1, Math.hypot(speed.x, speed.y) / 1.4);
                 gl.uniform2f(uniform.uWake, speed.x * wake, speed.y * wake);
                 gl.uniform1f(uniform.uArrive, arrive);
-                gl.uniform2f(uniform.uRed, Number(projects[active].index) - 1, lit);
                 gl.uniform4fv(uniform.uMarks, markData);
                 gl.clear(gl.COLOR_BUFFER_BIT);
                 gl.drawArrays(gl.POINTS, 0, dots.length / FLOATS);
@@ -992,7 +1080,9 @@
                 render();
             }
 
-            // Where the man and the drawings are, so the dots can pass behind them.
+            // Where the man and the drawings are, so the dots can pass behind them. The drawings leave when a
+            // picture goes up.
+            let cutForPicture = false;
             function drawCutouts() {
                 const scale = 0.75;
                 const flat = document.createElement("canvas");
@@ -1000,30 +1090,35 @@
                 flat.height = Math.round(height * scale);
                 const pen = flat.getContext("2d");
                 const field = figureField.offsetTop;
-                pictures.forEach((picture) => {
-                    const image = cutouts[picture.src.match(/([\w-]+)\.webp/)[1]];
+                cutForPicture = open > 0;
+                drawings.filter((drawing) => !cutForPicture || drawing.classList.contains("subject")).forEach((drawing) => {
+                    const image = cutouts[drawing.src.match(/([\w-]+)\.webp/)[1]];
                     if (!image.naturalWidth) return;
-                    const style = getComputedStyle(picture);
-                    const [w, h] = [picture.offsetWidth, picture.offsetHeight];
+                    const style = getComputedStyle(drawing);
+                    const [w, h] = [drawing.offsetWidth, drawing.offsetHeight];
                     const [ox, oy] = style.transformOrigin.split(" ").map(parseFloat);
                     const turned = new DOMMatrix(style.transform);
                     pen.setTransform(new DOMMatrix([scale, 0, 0, scale, 0, 0])
-                        .translate(picture.offsetLeft + ox, picture.offsetTop + field + oy)
+                        .translate(drawing.offsetLeft + ox, drawing.offsetTop + field + oy)
                         .multiply(turned)
                         .translate(-ox, -oy));
-                    pen.globalAlpha = picture.classList.contains("subject") ? 1 : 0.9;
+                    pen.globalAlpha = drawing.classList.contains("subject") ? 1 : 0.9;
                     pen.drawImage(image, -0.08 * w, -0.08 * h, 1.16 * w, 1.16 * h);
                 });
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, mask);
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flat);
             }
 
             function drawStill() {
                 arrive = 1;
-                lit = hovering ? 1 : 0;
+                turnPages(9);
                 render();
             }
 
             function resize() {
+                if (sheet.clientWidth !== width) view = innerHeight; // a phone also changes this while it scrolls
                 width = sheet.clientWidth;
                 height = sheet.clientHeight;
                 ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (width * height))); // very large screens stay smooth
@@ -1058,12 +1153,12 @@
                 between((1.05 - Math.hypot(event.pageX - home.x - at.x * radius, event.pageY - home.y - at.y * radius) / radius) / 0.6, 0, 1);
 
             document.addEventListener("pointermove", (event) => {
-                if (grip && event.pointerId !== grip.id) return; // a second finger
+                if (reducedMotion.matches || (grip && event.pointerId !== grip.id)) return; // or a second finger
                 const from = pointer || { x: event.pageX, y: event.pageY };
                 const dx = event.pageX - from.x;
                 const dy = event.pageY - from.y;
                 pointer = { x: event.pageX, y: event.pageY };
-                if (reducedMotion.matches) return;
+                if (grip) dragged = dragged || Math.hypot(pointer.x - grip.from.x, pointer.y - grip.from.y) > 5;
 
                 const touch = grip ? 1 : closeness(event);
                 const hold = grip ? 1.3 : 0.22 * touch;
@@ -1085,11 +1180,11 @@
             // With a mouse it can be picked up anywhere between the names. A finger stirs it, and scrolls the page.
             document.addEventListener("pointerdown", (event) => {
                 if (event.pointerType !== "mouse") pointer = null; // a new touch is not a sweep across the page
-                if (event.pointerType === "touch" || event.button || grip || reducedMotion.matches) return;
+                if (event.pointerType === "touch" || event.button || grip || hovering || reducedMotion.matches) return;
                 if (event.target.closest("a") || !closeness(event)) return;
                 event.preventDefault();
                 pointer = { x: event.pageX, y: event.pageY };
-                grip = { id: event.pointerId, x: event.pageX - home.x - at.x * radius, y: event.pageY - home.y - at.y * radius };
+                grip = { id: event.pointerId, from: pointer, x: pointer.x - home.x - at.x * radius, y: pointer.y - home.y - at.y * radius };
                 document.body.classList.add("is-dragging");
             });
             const letGo = (event) => {
@@ -1112,11 +1207,24 @@
             });
 
             addEventListener("resize", resize, { passive: true });
-            [...pictures, ...Object.values(cutouts)].forEach((image) => image.addEventListener("load", resize)); // where they stand is only known then
+            [...drawings, ...Object.values(cutouts)].forEach((image) => image.addEventListener("load", resize)); // where they stand is only known then
             document.addEventListener("visibilitychange", updateMotion);
             reducedMotion.addEventListener("change", updateMotion);
             resize();
             updateMotion();
+            redraw = () => { if (reducedMotion.matches) drawStill(); };
+            addEventListener("pageshow", (event) => { if (event.persisted) open = 0; });
+
+            // The pictures are fetched one by one once the page is up, so each is ready when it is asked for.
+            const pause = (time) => new Promise((done) => setTimeout(done, time));
+            if (!navigator.connection?.saveData) addEventListener("load", async () => {
+                await pause(300);
+                for (const key of Object.keys(projects)) {
+                    await fetchPicture(key);
+                    picture(key);
+                    await pause(60);
+                }
+            });
         })();
 
         function curvePath(cx, cy, rx, ry, phase) {
@@ -1137,182 +1245,111 @@
             curves[2].setAttribute("d", curvePath(50 - dx * 0.3, 50 - dy * 0.3, 43, 27, phase + Math.PI * 1.14));
         }
 
-        // The names are paper tags, and every one of them is a folded leaflet. Each fold is a stiff
-        // panel on a springy hinge that follows the fold before it, so a leaflet drops open with a
-        // ripple. A quick sweep of the pointer, or a scroll, makes the tags flap.
-        const FOLDS = 5;
-        const SHUT = 90;
-        const FLAT = 15;   // degrees a fold keeps when open, so the creases show
-        const SHAPE = 1.6; // width to height
-
-        const still = () => ({ at: 0, speed: 0 });
-        const papers = nodes.map((node) => {
-            const { index, meta } = projects[node.dataset.project];
-            const leaflet = document.createElement("span");
-            leaflet.className = "leaflet";
-            leaflet.setAttribute("aria-hidden", "true");
-            leaflet.innerHTML = `<span class="leaflet-spine">${'<span class="leaflet-fold"><i class="leaflet-print"></i><i class="leaflet-shade"></i></span>'.repeat(FOLDS)}</span>`;
-            const folds = [...leaflet.querySelectorAll(".leaflet-fold")].map((panel) => ({ panel, shade: panel.lastChild, at: SHUT, speed: 0 }));
-            folds[FOLDS - 1].panel.insertAdjacentHTML("beforeend", `<span class="leaflet-caption"><b>${index}</b>${meta} ${node.target ? "↗\uFE0E" : "→"}</span>`);
-            node.append(leaflet);
-            return { node, leaflet, spine: leaflet.firstChild, folds, title: node.querySelector(".node-title"), box: null,
-                open: false, up: false, moving: false, flap: still(), lift: still(), turn: still() };
-        });
-        let papersMoving = false;
-        let papersLast = 0;
+        // The names are paper tags. A quick sweep of the pointer, or a scroll, makes them flap. While one is
+        // pointed at, the others step back.
+        const BACK = 0.44; // how small they get
+        const still = (at = 0) => ({ at, speed: 0 });
+        const tags = nodes.map((node) => ({ node, box: null, side: 1, moving: false, flap: still(), lift: still(), size: still(1) }));
+        let tagsMoving = false;
+        let tagsLast = 0;
         let pointing = null; // where the mouse or finger is
 
         // Where the names lie at rest, in page coordinates.
         function measure() {
-            papers.forEach((paper) => {
-                const { node, title } = paper;
-                const held = node.style.transform;
-                node.style.transform = "";
-                const { left, right, top, bottom } = node.getBoundingClientRect();
-                node.style.transform = held;
-                paper.box = { left: left + scrollX, right: right + scrollX, top: top + scrollY, bottom: bottom + scrollY, title: top + scrollY + title.offsetTop };
-                paper.side = left + right > innerWidth ? -1 : 1;
-                node.style.transformOrigin = paper.side < 0 ? "96% 50%" : "4% 50%";
+            tags.forEach((tag) => {
+                const held = tag.node.style.transform;
+                tag.node.style.transform = "";
+                const { left, right, top, bottom } = tag.node.getBoundingClientRect();
+                tag.node.style.transform = held;
+                tag.box = { left: left + scrollX, right: right + scrollX, top: top + scrollY, bottom: bottom + scrollY };
+                tag.side = left + right > innerWidth ? -1 : 1;
+                tag.node.style.transformOrigin = tag.side < 0 ? "96% 60%" : "4% 60%";
             });
-        }
-
-        // A leaflet opens down, or up where there is more room, and never leaves the window.
-        function place(paper) {
-            const { box, leaflet, folds } = paper;
-            const small = innerWidth <= 900;
-            const edge = small ? 16 : 26;
-            const above = box.title - scrollY - edge - 30;
-            const below = innerHeight + scrollY - box.bottom - edge;
-            const wish = Math.max(box.right - box.left, small ? Math.min(innerWidth * 0.92, 600) : Math.min(innerWidth * 0.42, 940));
-            paper.up = below < above && below < wish / SHAPE;
-            const width = Math.round(Math.min(wish, innerWidth - edge * 2, Math.max(paper.up ? above : below, 150) * SHAPE));
-            const left = Math.max(edge, Math.min(innerWidth - edge - width, paper.side < 0 ? box.right - width : box.left));
-            paper.fold = width / SHAPE / FOLDS;
-            paper.width = width;
-            paper.middle = left + width / 2;
-            leaflet.classList.add("is-printed");
-            leaflet.classList.toggle("opens-up", paper.up);
-            leaflet.style.setProperty("--leaflet-left", `${left - box.left}px`);
-            leaflet.style.setProperty("--leaflet-top", `${(paper.up ? box.title + 10 : box.bottom - 10) - box.top}px`);
-            leaflet.style.setProperty("--leaflet-width", `${width}px`);
-            leaflet.style.setProperty("--fold", `${paper.fold}px`);
-            folds.forEach(({ panel }, i) => panel.style.setProperty("--slice", paper.up ? FOLDS - 1 - i : i));
         }
 
         function spring(part, goal, pull, drag, seconds) {
             part.speed += ((goal - part.at) * pull - part.speed * drag) * seconds;
             part.at += part.speed * seconds;
-            return Math.abs(part.speed) > 0.4 || Math.abs(goal - part.at) > 0.05;
         }
 
-        function movePaper(paper, seconds) {
-            const { folds, open } = paper;
-            let moving = false;
-            folds.forEach((fold, i) => {
-                const goal = i ? folds[i - 1].at : open ? FLAT : SHUT;
-                moving = spring(fold, goal, open ? 300 : 900, open ? 18 : 54, seconds) || moving;
-                if (fold.at > SHUT || fold.at < 2) {
-                    fold.at = fold.at < 2 ? 2 : SHUT;
-                    fold.speed *= -0.25;
-                }
-            });
-            const lean = open && pointing ? Math.max(-1, Math.min(1, (pointing.x - paper.middle) / (paper.width / 2))) * 17 : 0;
-            moving = spring(paper.turn, lean, 90, 11, seconds) || moving;
-            moving = spring(paper.flap, 0, 190, open ? 14 : 4.6, seconds) || moving;
-            moving = spring(paper.lift, 0, 190, open ? 14 : 5.2, seconds) || moving;
-            return moving;
+        const sizeOf = (tag) => (hovering && tag.node.dataset.project !== active ? BACK : 1);
+
+        function moveTag(tag, seconds) {
+            const { flap, lift, size } = tag;
+            spring(flap, 0, 190, 4.6, seconds);
+            spring(lift, 0, 190, 5.2, seconds);
+            spring(size, sizeOf(tag), 130, 15, seconds);
+            return [flap, lift].some(({ at, speed }) => Math.abs(at) + Math.abs(speed) > 0.3) || Math.abs(size.at - sizeOf(tag)) + Math.abs(size.speed) > 0.003;
         }
 
-        function drawPaper({ node, leaflet, spine, folds, fold, up, open, moving, flap, lift, turn }) {
-            node.style.transform = moving && Math.abs(flap.at) + Math.abs(lift.at) > 0.05
-                ? `translateX(var(--shift, 0)) perspective(1200px) rotateX(${lift.at.toFixed(2)}deg) rotateY(${flap.at.toFixed(2)}deg)`
+        function drawTag({ node, moving, flap, lift, size }) {
+            if (!moving) [flap.at, lift.at, size.at] = [0, 0, Math.round(size.at * 100) / 100];
+            node.style.transform = moving || size.at !== 1
+                ? `translateX(var(--shift, 0)) scale(${size.at.toFixed(4)}) perspective(1200px) rotateX(${lift.at.toFixed(2)}deg) rotateY(${flap.at.toFixed(2)}deg)`
                 : "";
-            const showing = open || folds.some(({ at }) => at < SHUT - 1);
-            leaflet.style.visibility = showing ? "visible" : "";
-            if (!showing) return;
-            spine.style.transform = `rotate(var(--label-tilt)) rotateY(${turn.at.toFixed(2)}deg)`;
-            const way = up ? -1 : 1;
-            let y = 0;
-            let z = 0;
-            folds.forEach(({ panel, shade, at }, i) => {
-                const lean = (i % 2 ? -at : at) * way;
-                const angle = (lean * Math.PI) / 180;
-                panel.style.transform = `translate3d(0, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${lean.toFixed(2)}deg)`;
-                // Light falls from above: panels that lean back are in shadow, the others catch it.
-                shade.style.opacity = (Math.sin(Math.abs(angle)) * (lean > 0 ? 0.72 : 0.2)).toFixed(3);
-                y += way * fold * Math.cos(angle);
-                z += way * fold * Math.sin(angle);
+        }
+
+        function moveTags(now) {
+            const seconds = Math.max(0, Math.min(0.05, (now - tagsLast) / 1000));
+            const steps = Math.ceil(seconds / 0.008) || 1;
+            tagsLast = now;
+            tagsMoving = false;
+            tags.forEach((tag) => {
+                if (!tag.moving) return;
+                for (let i = 0; i < steps; i += 1) tag.moving = moveTag(tag, seconds / steps);
+                drawTag(tag);
+                tagsMoving = tagsMoving || tag.moving;
             });
+            if (tagsMoving) requestAnimationFrame(moveTags);
         }
 
-        function movePapers(now) {
-            const seconds = Math.max(0, Math.min(0.05, (now - papersLast) / 1000));
-            const steps = Math.ceil(seconds / 0.006) || 1;
-            papersLast = now;
-            papersMoving = false;
-            papers.forEach((paper) => {
-                if (!paper.moving) return;
-                for (let i = 0; i < steps; i += 1) paper.moving = movePaper(paper, seconds / steps);
-                drawPaper(paper);
-                papersMoving = papersMoving || paper.moving;
-            });
-            if (papersMoving) requestAnimationFrame(movePapers);
+        function wake(tag) {
+            tag.moving = true;
+            if (tagsMoving) return;
+            tagsMoving = true;
+            tagsLast = performance.now();
+            requestAnimationFrame(moveTags);
         }
 
-        function wake(paper) {
-            if (reducedMotion.matches) return;
-            paper.moving = true;
-            if (papersMoving) return;
-            papersMoving = true;
-            papersLast = performance.now();
-            requestAnimationFrame(movePapers);
-        }
-
-        function kick(paper, flap, lift) {
-            if (reducedMotion.matches || paper.open || Math.abs(flap) + Math.abs(lift) < 0.5) return;
+        function kick(tag, flap, lift) {
+            if (reducedMotion.matches || Math.abs(flap) + Math.abs(lift) < 0.5) return;
             const limit = (speed, most) => Math.max(-most, Math.min(most, speed));
-            const { left, right } = paper.box;
-            const reach = Math.min(1, 380 / (right - left)); // long names swing less, so they never collide
-            paper.flap.speed = limit(paper.flap.speed + flap * paper.side * reach, 210 * reach);
-            paper.lift.speed = limit(paper.lift.speed + lift, 300);
-            wake(paper);
+            const reach = Math.min(1, 380 / (tag.box.right - tag.box.left)); // long names swing less, so they never collide
+            tag.flap.speed = limit(tag.flap.speed + flap * tag.side * reach, 210 * reach);
+            tag.lift.speed = limit(tag.lift.speed + lift, 300);
+            wake(tag);
         }
 
         function gust(x, y, dx, dy) {
-            papers.forEach((paper) => {
-                const { left, right, top, bottom } = paper.box;
+            tags.forEach((tag) => {
+                const { left, right, top, bottom } = tag.box;
                 const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
                 const force = 1.3 * Math.exp(-((away / 130) ** 2));
-                kick(paper, -dx * force, dy * force);
+                kick(tag, -dx * force, dy * force);
             });
         }
 
-        function turnTo(open) {
-            papers.forEach((paper) => {
-                const opens = paper.node.dataset.project === open;
-                if (paper.open === opens) return;
-                if (opens) place(paper);
-                paper.open = opens;
-                paper.node.classList.toggle("is-active", opens);
-                wake(paper);
-                if (!reducedMotion.matches) return;
-                // Without motion a leaflet is simply open or shut.
-                paper.folds.forEach((fold) => Object.assign(fold, { at: opens ? FLAT : SHUT, speed: 0 }));
-                drawPaper(paper);
+        function update() {
+            document.body.classList.toggle("has-backdrop", hovering);
+            tags.forEach((tag) => {
+                tag.node.classList.toggle("is-active", hovering && tag.node.dataset.project === active);
+                if (reducedMotion.matches) {
+                    tag.size.at = sizeOf(tag);
+                    drawTag(tag);
+                } else wake(tag);
             });
+            redraw();
         }
 
-        let aimed = null;
+        let aimed = null; // the name the pointer is on, which may not have opened yet
         let aiming = 0;
 
         function setActive(key) {
             clearTimeout(aiming);
             aimed = key;
             if (hovering && active === key) return;
-            active = key;
-            hovering = true;
-            figureField.classList.add("has-hover");
-            turnTo(key);
+            [active, hovering] = [key, true];
+            update();
             drawCurves();
         }
 
@@ -1321,58 +1358,82 @@
             aimed = null;
             if (!hovering) return;
             hovering = false;
-            figureField.classList.remove("has-hover");
-            turnTo(null);
+            update();
         }
 
-        // A leaflet opens once the pointer settles on a name, so a quick pass only ruffles the tags.
-        function aim(key, wait) {
+        // A picture goes up once the pointer settles on a name, so a quick pass only ruffles the tags. It
+        // stays for a moment after the pointer leaves, so moving to the next name does not take it down.
+        function aim(key) {
             if (key === aimed) return;
             aimed = key;
             clearTimeout(aiming);
-            if (key !== (hovering ? active : null)) aiming = setTimeout(() => (key ? setActive(key) : clearActive()), wait);
+            if (key !== (hovering ? active : null)) aiming = setTimeout(() => (key ? setActive(key) : clearActive()), key ? 90 : 1500);
+        }
+
+        // The name under the pointer. Failing that, the one whose place it is in: a name that has stepped back
+        // has a little room around it, and one that is flapping does not lose the pointer.
+        function nameAt({ target, pageX: x, pageY: y }) {
+            const link = target.closest?.(".project-node");
+            if (link) return link;
+            return tags.find((tag) => {
+                let { left, right, top, bottom } = tag.box;
+                if (sizeOf(tag) !== 1) {
+                    const [cx, cy] = [left + (right - left) * (tag.side < 0 ? 0.96 : 0.04), top + (bottom - top) * 0.6];
+                    [left, right] = [left, right].map((edge, i) => cx + (edge - cx) * BACK + (i ? 14 : -14));
+                    [top, bottom] = [top, bottom].map((edge, i) => cy + (edge - cy) * BACK + (i ? 12 : -12));
+                }
+                return x > left && x < right && y > top && y < bottom;
+            })?.node;
         }
 
         document.addEventListener("pointermove", (event) => {
             const { pageX: x, pageY: y } = event;
             if (pointing) gust(x, y, x - pointing.x, y - pointing.y);
             pointing = { x, y };
-            const open = papers.find((paper) => paper.open);
-            if (open) wake(open);
-            if (event.pointerType === "touch" || document.body.classList.contains("is-dragging")) return;
-            // Names answer even under an open leaflet, only a little later, so none is ever out of reach.
-            const inside = ({ box }) => x > box.left && x < box.right && y > box.top && y < box.bottom;
-            const onOpen = open && open.node.contains(event.target);
-            const found = open && inside(open) ? open : papers.find((paper) => paper !== open && inside(paper)) || (onOpen ? open : null);
-            aim(found ? found.node.dataset.project : null, !found ? 90 : onOpen ? 180 : 90);
+            if (event.pointerType !== "touch" && !document.body.classList.contains("is-dragging")) aim(nameAt(event)?.dataset.project || null);
         }, { passive: true });
         document.documentElement.addEventListener("pointerleave", (event) => {
             pointing = null;
             if (event.pointerType !== "touch") clearActive(); // lifting a finger is not leaving
         });
 
-        // On a phone the first tap opens a leaflet, the next one goes in, and a tap elsewhere shuts it.
+        // The first tap puts a picture up. The next one, on the name or on the picture, goes in. A tap beside
+        // it takes it down.
         let touched = false;
+        let focused = false;
         document.addEventListener("pointerdown", (event) => {
+            [dragged, focused] = [false, false];
             touched = event.pointerType === "touch";
             if (touched) pointing = null;
         }, { passive: true, capture: true });
-        document.addEventListener("pointerup", (event) => {
-            if (touched && !event.target.closest?.(".project-node")) clearActive();
-        }, { passive: true });
-        nodes.forEach((node) => {
-            node.addEventListener("click", (event) => {
-                if (!touched || node.classList.contains("is-active")) return;
+        document.addEventListener("click", (event) => {
+            const link = event.target.closest(".project-node");
+            if (dragged || event.target.closest(".site-nav")) return;
+            const found = nameAt(event);
+            if (found && touched && !found.classList.contains("is-active")) {
                 event.preventDefault();
-                setActive(node.dataset.project);
-            });
-            node.addEventListener("focus", () => { if (node.matches(":focus-visible")) setActive(node.dataset.project); });
-            node.addEventListener("blur", clearActive);
+                setActive(found.dataset.project);
+            } else if (!link && found) {
+                found.click();
+            } else if (!link && hovering) {
+                if (touched && !onBackdrop(event.pageX, event.pageY)) clearActive();
+                else nodeOf(active).click();
+            }
         });
+
+        // With a keyboard, the picture that is up belongs to the name in focus.
+        nodes.forEach((node) => {
+            node.addEventListener("focus", () => {
+                focused = node.matches(":focus-visible");
+                if (focused) setActive(node.dataset.project);
+            });
+            node.addEventListener("blur", () => { if (focused) clearActive(); });
+        });
+        document.addEventListener("keydown", (event) => { if (event.key === "Escape") clearActive(); });
 
         let scrolled = scrollY;
         addEventListener("scroll", () => {
-            papers.forEach((paper, i) => kick(paper, (scrollY - scrolled) * 0.5, (scrolled - scrollY) * (1.1 + 0.25 * (i % 3))));
+            tags.forEach((tag, i) => kick(tag, (scrollY - scrolled) * 0.5, (scrolled - scrollY) * (1.1 + 0.25 * (i % 3))));
             scrolled = scrollY;
         }, { passive: true });
 
@@ -1383,21 +1444,21 @@
             wide = innerWidth;
             measure();
         }, { passive: true });
-        addEventListener("pageshow", (event) => { if (event.persisted) clearActive(); });
+        // Coming back to the page finds everything at rest.
+        addEventListener("pageshow", (event) => {
+            if (!event.persisted) return;
+            clearActive();
+            tags.forEach((tag) => {
+                [tag.moving, tag.size.at] = [false, 1];
+                drawTag(tag);
+            });
+        });
 
         measure();
         document.fonts.ready.then(measure);
 
         drawCurves();
 
-        // Fetch the pictures once the page is up, so the first leaflet is printed when it opens.
-        if (!navigator.connection?.saveData) {
-            addEventListener("load", () => setTimeout(() => {
-                ["vault", "library", "cinema", "mind", "swag", "half", "fly-gambit"].forEach((name) => {
-                    new Image().src = `assets/images/projects/preview-${name}.webp`;
-                });
-            }, 300));
-        }
     </script>
 </body>
 </html>
