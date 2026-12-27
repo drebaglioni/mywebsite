@@ -239,103 +239,76 @@
             transform: rotate(-3deg);
         }
 
-        .active-sheet {
+        /* Each name is a folded leaflet. Point at it, or tap it, and it drops open. */
+        .leaflet {
             position: absolute;
-            z-index: 14;
-            left: var(--preview-left, 50vw);
-            top: var(--preview-top, 50vh);
-            width: min(43vw, 650px);
-            height: min(43vh, 430px);
-            border: 3px solid var(--blue);
-            background: var(--paper);
-            color: var(--blue);
-            box-shadow: 14px 14px 0 rgba(255, 50, 31, 0.28), 28px 28px 0 rgba(0, 71, 255, 0.14);
-            overflow: hidden;
-            isolation: isolate;
+            z-index: -2;
+            left: var(--leaflet-left);
+            top: var(--leaflet-top);
+            width: var(--leaflet-width);
+            perspective: 900px;
+            filter: drop-shadow(12px 12px 0 rgba(255, 50, 31, 0.32)) drop-shadow(12px 12px 0 rgba(0, 71, 255, 0.16));
             pointer-events: none;
-            transform: translate(-50%, -50%) rotate(var(--sheet-tilt, -2deg)) scale(0.84);
-            opacity: 0;
-            transition:
-                opacity 180ms ease,
-                transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            visibility: hidden;
         }
 
-        .figure-field.has-hover .active-sheet {
-            opacity: 0.98;
-            transform: translate(-50%, -50%) rotate(var(--sheet-tilt, -2deg)) scale(1);
+        .project-node.is-active .leaflet {
+            pointer-events: auto;
         }
 
-        .active-sheet::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background:
-                linear-gradient(var(--artifact-tint-angle, 90deg), rgba(255, 253, 245, 0.02), rgba(0, 216, 255, 0.08)),
-                var(--artifact-image),
-                var(--artifact-mask),
-                repeating-linear-gradient(90deg, rgba(6, 74, 160, 0.22) 0 1px, transparent 1px 12px),
-                repeating-linear-gradient(0deg, rgba(22, 16, 13, 0.18) 0 1px, transparent 1px 9px);
-            background-position: center, var(--artifact-position, center), center, center, center;
-            background-size: cover, var(--artifact-media-size, cover), cover, auto, auto;
-            background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
-            filter: contrast(1.1);
-            opacity: 0.98;
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        .active-sheet::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background:
-                linear-gradient(90deg, transparent 0 39%, rgba(255, 50, 31, 0.42) 39% 40%, transparent 40%),
-                repeating-linear-gradient(0deg, transparent 0 11px, rgba(22, 16, 13, 0.11) 11px 12px);
-            mix-blend-mode: multiply;
-            opacity: 0.13;
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        .sheet-row,
-        .sheet-meta {
-            opacity: 0;
-            transform: translateY(6px);
-            transition: opacity 160ms ease 70ms, transform 210ms ease 70ms;
-        }
-
-        .figure-field.has-hover .sheet-row,
-        .figure-field.has-hover .sheet-meta {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .sheet-row {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            align-items: flex-start;
-            gap: 0;
-            padding: 16px 18px 0;
-        }
-
-        .sheet-index {
-            color: var(--signal-red);
-            font-family: "Courier New", Courier, monospace;
-            font-size: clamp(1.25rem, 2vw, 1.9rem);
-            font-weight: 900;
-            line-height: 0.82;
-        }
-
-        .sheet-meta {
-            position: absolute;
-            z-index: 1;
+        .leaflet-spine {
             display: block;
-            width: max-content;
-            max-width: calc(100% - 36px);
-            left: 18px;
-            bottom: 18px;
-            padding: 4px 6px;
+            height: 0;
+            transform-style: preserve-3d;
+        }
+
+        .leaflet-fold {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: calc(var(--fold) + 0.6px);
+            overflow: hidden;
+            background: var(--paper);
+            transform-origin: 50% 0;
+        }
+
+        .leaflet.opens-up .leaflet-fold {
+            top: auto;
+            bottom: 0;
+            transform-origin: 50% 100%;
+        }
+
+        /* Every fold carries the whole picture and shows its own strip of it. */
+        .leaflet-print,
+        .leaflet-shade {
+            position: absolute;
+            left: 0;
+            right: 0;
+        }
+
+        .leaflet-print {
+            top: calc(var(--slice) * var(--fold) * -1);
+            height: calc(var(--fold) * 5);
+            box-shadow: inset 0 0 0 3px var(--blue);
+        }
+
+        .leaflet.is-printed .leaflet-print {
+            background: var(--picture) var(--crop, center / cover) no-repeat;
+        }
+
+        .leaflet-shade {
+            top: 0;
+            bottom: 0;
+            background: var(--signal-ink);
+            opacity: 0;
+        }
+
+        .leaflet-caption {
+            position: absolute;
+            left: 14px;
+            bottom: 14px;
+            padding: 5px 7px;
             background: var(--signal-ink);
             color: var(--paper);
             font-family: "Courier New", Courier, monospace;
@@ -344,88 +317,17 @@
             letter-spacing: 0.07em;
             line-height: 1.1;
             text-transform: uppercase;
+            white-space: nowrap;
         }
 
-        .figure-field[data-active="vault"] {
-            --preview-left: 49vw;
-            --preview-top: 52vh;
-            --sheet-tilt: -2.6deg;
-            --artifact-image: url("assets/images/projects/preview-vault.webp");
-            --artifact-media-size: 148% auto;
-            --artifact-mask:
-                linear-gradient(90deg, transparent 0 58%, rgba(255, 50, 31, 0.24) 58% 58.8%, transparent 58.8%),
-                linear-gradient(135deg, rgba(255, 253, 245, 0.05), rgba(0, 216, 255, 0.11));
+        .leaflet-caption b {
+            margin-right: 0.6em;
+            color: #ff5a45;
         }
 
-        .figure-field[data-active="library"] {
-            --preview-left: 45vw;
-            --preview-top: 53vh;
-            --sheet-tilt: 2.6deg;
-            --artifact-image: url("assets/images/projects/preview-library.webp");
-            --artifact-media-size: 112% auto;
-            --artifact-mask:
-                linear-gradient(90deg, transparent 0 45%, rgba(255, 50, 31, 0.34) 45% 46.2%, transparent 46.2%),
-                linear-gradient(135deg, rgba(255, 253, 245, 0.06), rgba(0, 216, 255, 0.16));
-        }
-
-        .figure-field[data-active="cinema"] {
-            --preview-left: 50vw;
-            --preview-top: 50vh;
-            --sheet-tilt: -0.8deg;
-            --artifact-tint-angle: 135deg;
-            --artifact-image: url("assets/images/projects/preview-cinema.webp");
-            --artifact-position: center 52%;
-            --artifact-mask:
-                linear-gradient(90deg, transparent 0 57%, rgba(255, 50, 31, 0.28) 57% 58%, transparent 58%),
-                linear-gradient(135deg, rgba(0, 216, 255, 0.09), rgba(255, 253, 245, 0.04));
-        }
-
-        .figure-field[data-active="mind"] {
-            --preview-left: 50vw;
-            --preview-top: 51vh;
-            --sheet-tilt: -1.4deg;
-            --artifact-image: url("assets/images/projects/preview-mind.webp");
-            --artifact-media-size: 112% auto;
-            --artifact-position: center 43%;
-            --artifact-mask:
-                linear-gradient(90deg, transparent 0 46%, rgba(255, 50, 31, 0.24) 46% 46.9%, transparent 46.9%),
-                linear-gradient(135deg, rgba(0, 216, 255, 0.11), rgba(255, 253, 245, 0.04));
-        }
-
-        .figure-field[data-active="swag"] {
-            --preview-left: 50vw;
-            --preview-top: 50vh;
-            --sheet-tilt: 2deg;
-            --artifact-tint-angle: 135deg;
-            --artifact-image: url("assets/images/projects/preview-swag.webp");
-            --artifact-media-size: 108% auto;
-            --artifact-mask:
-                linear-gradient(90deg, transparent 0 63%, rgba(255, 50, 31, 0.32) 63% 64%, transparent 64%),
-                linear-gradient(135deg, rgba(0, 216, 255, 0.16), rgba(255, 253, 245, 0.08));
-        }
-
-        .figure-field[data-active="half"] {
-            --preview-left: 50vw;
-            --preview-top: 43vh;
-            --sheet-tilt: -2.2deg;
-            --artifact-tint-angle: 135deg;
-            --artifact-image: url("assets/images/projects/preview-half.webp");
-            --artifact-media-size: 114% auto;
-            --artifact-position: center 44%;
-            --artifact-mask:
-                linear-gradient(0deg, transparent 0 52%, rgba(22, 16, 13, 0.18) 52% 53%, transparent 53%),
-                linear-gradient(90deg, transparent 0 50%, rgba(255, 50, 31, 0.34) 50% 51%, transparent 51%);
-        }
-
-        .figure-field[data-active="gambit"] {
-            --preview-left: 49vw;
-            --preview-top: 49vh;
-            --sheet-tilt: 1.4deg;
-            --artifact-tint-angle: 135deg;
-            --artifact-image: url("assets/images/projects/preview-fly-gambit.webp");
-            --artifact-mask:
-                linear-gradient(90deg, transparent 0 42%, rgba(255, 50, 31, 0.3) 42% 43%, transparent 43%),
-                linear-gradient(135deg, rgba(0, 216, 255, 0.12), rgba(255, 253, 245, 0.05));
+        .leaflet.opens-up .leaflet-caption {
+            top: 14px;
+            bottom: auto;
         }
 
         .project-node {
@@ -438,7 +340,8 @@
             font-weight: 800;
             text-decoration: none;
             isolation: isolate;
-            transition: opacity 170ms ease;
+            transform: translateX(var(--shift, 0));
+            -webkit-tap-highlight-color: transparent;
         }
 
         .project-node.vault {
@@ -455,7 +358,6 @@
             left: auto;
             right: 5vw;
             top: 38vh;
-            transform: none;
         }
 
         .project-node.mind {
@@ -472,7 +374,7 @@
             left: 50%;
             top: 62vh;
             bottom: auto;
-            transform: translateX(-50%);
+            --shift: -50%;
         }
 
         .project-node.gambit {
@@ -504,7 +406,7 @@
             letter-spacing: 0.015em;
             text-transform: uppercase;
             white-space: nowrap;
-            transition: color 150ms ease, transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), text-shadow 190ms ease;
+            transition: transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), text-shadow 190ms ease;
         }
 
         .node-title::before {
@@ -517,42 +419,38 @@
             transform: rotate(var(--label-tilt, -1deg));
         }
 
-        .project-node:hover,
         .project-node:focus-visible,
         .project-node.is-active {
             outline: none;
         }
 
-        .figure-field.has-hover .project-node:not(.is-active) {
-            z-index: 3;
-            opacity: 0.1;
+        /* While one is open, the other names empty out. */
+        .figure-field.has-hover .project-node:not(.is-active) .node-title {
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--blue);
         }
 
         .figure-field.has-hover .project-node.is-active {
             z-index: 16;
         }
 
-        .project-node:hover .node-label,
         .project-node:focus-visible .node-label,
         .project-node.is-active .node-label {
             background: var(--blue);
             color: var(--paper);
         }
 
-        .project-node:hover .node-title,
         .project-node:focus-visible .node-title,
         .project-node.is-active .node-title {
             color: var(--paper);
         }
 
-        .project-node:hover .node-title::before,
         .project-node:focus-visible .node-title::before,
         .project-node.is-active .node-title::before {
             background: var(--blue);
             border-color: var(--blue);
         }
 
-        .project-node:hover .node-title,
         .project-node:focus-visible .node-title,
         .project-node.is-active .node-title {
             text-decoration: underline;
@@ -564,18 +462,25 @@
 
         .project-node.vault {
             --label-tilt: -1.5deg;
+            --picture: url("assets/images/projects/preview-vault.webp");
+            --crop: center / 175%;
         }
 
         .project-node.library {
             --label-tilt: 1.25deg;
+            --picture: url("assets/images/projects/preview-library.webp");
+            --crop: center / 112%;
         }
 
         .project-node.cinema {
             --label-tilt: -0.8deg;
+            --picture: url("assets/images/projects/preview-cinema.webp");
         }
 
         .project-node.mind {
             --label-tilt: -0.35deg;
+            --picture: url("assets/images/projects/preview-mind.webp");
+            --crop: 100% 100% / auto 116%;
         }
 
         .project-node.mind .node-title {
@@ -585,10 +490,13 @@
 
         .project-node.swag {
             --label-tilt: -0.7deg;
+            --picture: url("assets/images/projects/preview-swag.webp");
         }
 
         .project-node.half {
             --label-tilt: 1deg;
+            --picture: url("assets/images/projects/preview-half.webp");
+            --crop: 100% 100% / auto 112%;
         }
 
         .project-node.half .node-title {
@@ -597,6 +505,7 @@
 
         .project-node.gambit {
             --label-tilt: -1.2deg;
+            --picture: url("assets/images/projects/preview-fly-gambit.webp");
         }
 
         .project-node.gambit .node-title {
@@ -667,19 +576,6 @@
                 transform: translate(-50%, -50%) rotate(3deg);
             }
 
-            .active-sheet {
-                left: 52vw;
-                top: 52vh;
-                width: min(86vw, 360px);
-                height: 42vh;
-                box-shadow: 10px 13px 0 rgba(22, 16, 13, 0.12);
-            }
-
-            .sheet-row,
-            .sheet-meta {
-                display: none;
-            }
-
             .project-node {
                 width: max-content;
                 max-width: calc(100vw - 32px);
@@ -700,7 +596,6 @@
                 left: auto;
                 right: 6vw;
                 top: 41vh;
-                transform: none;
             }
 
             .project-node.mind {
@@ -721,7 +616,6 @@
                 top: auto;
                 bottom: auto;
                 top: 91vh;
-                transform: translateX(-50%);
             }
 
             .project-node.gambit {
@@ -753,7 +647,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .active-sheet {
+            .node-title {
                 transition: none;
             }
         }
@@ -774,7 +668,7 @@
             <a href="swag.html">swag</a>
         </nav>
 
-        <section class="figure-field" data-active="vault" aria-label="Projects">
+        <section class="figure-field" aria-label="Projects">
             <div class="greiman-layer" aria-hidden="true">
                 <div class="foldout-spine"></div>
                 <div class="video-raster"></div>
@@ -789,13 +683,6 @@
                 <path class="soft-curve" id="secondaryCurve"></path>
                 <path class="soft-curve" id="tertiaryCurve"></path>
             </svg>
-
-            <div class="active-sheet" id="activeSheet" aria-hidden="true">
-                <div class="sheet-row">
-                    <span class="sheet-index" id="sheetIndex">01</span>
-                </div>
-                <span class="sheet-meta" id="sheetMeta">private archive / vault.drebaglioni.com</span>
-            </div>
 
             <a class="project-node vault" data-project="vault" href="https://vault.drebaglioni.com" target="_blank" rel="noopener noreferrer">
                 <span class="node-label">vault.drebaglioni.com</span><br>
@@ -840,8 +727,6 @@
         const canvas = document.getElementById("pixelField");
         const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
         const curves = ["primaryCurve", "secondaryCurve", "tertiaryCurve"].map((id) => document.getElementById(id));
-        const sheetIndex = document.getElementById("sheetIndex");
-        const sheetMeta = document.getElementById("sheetMeta");
 
         const projects = {
             vault: { x: 0.18, y: 0.18, phase: 0, index: "01", meta: "private archive" },
@@ -1127,36 +1012,263 @@
             curves[2].setAttribute("d", curvePath(50 - dx * 0.3, 50 - dy * 0.3, 43, 27, phase + Math.PI * 1.14));
         }
 
+        // The names are paper tags, and every one of them is a folded leaflet. Each fold is a stiff
+        // panel on a springy hinge that follows the fold before it, so a leaflet drops open with a
+        // ripple. A quick sweep of the pointer, or a scroll, makes the tags flap.
+        const FOLDS = 5;
+        const SHUT = 90;
+        const FLAT = 15;   // degrees a fold keeps when open, so the creases show
+        const SHAPE = 1.6; // width to height
+
+        const still = () => ({ at: 0, speed: 0 });
+        const papers = nodes.map((node) => {
+            const { index, meta } = projects[node.dataset.project];
+            const leaflet = document.createElement("span");
+            leaflet.className = "leaflet";
+            leaflet.setAttribute("aria-hidden", "true");
+            leaflet.innerHTML = `<span class="leaflet-spine">${'<span class="leaflet-fold"><i class="leaflet-print"></i><i class="leaflet-shade"></i></span>'.repeat(FOLDS)}</span>`;
+            const folds = [...leaflet.querySelectorAll(".leaflet-fold")].map((panel) => ({ panel, shade: panel.lastChild, at: SHUT, speed: 0 }));
+            folds[FOLDS - 1].panel.insertAdjacentHTML("beforeend", `<span class="leaflet-caption"><b>${index}</b>${meta} ${node.target ? "↗\uFE0E" : "→"}</span>`);
+            node.append(leaflet);
+            return { node, leaflet, spine: leaflet.firstChild, folds, title: node.querySelector(".node-title"), box: null,
+                open: false, up: false, moving: false, flap: still(), lift: still(), turn: still() };
+        });
+        let papersMoving = false;
+        let papersLast = 0;
+        let pointing = null; // where the mouse or finger is
+
+        // Where the names lie at rest, in page coordinates.
+        function measure() {
+            papers.forEach((paper) => {
+                const { node, title } = paper;
+                const held = node.style.transform;
+                node.style.transform = "";
+                const { left, right, top, bottom } = node.getBoundingClientRect();
+                node.style.transform = held;
+                paper.box = { left: left + scrollX, right: right + scrollX, top: top + scrollY, bottom: bottom + scrollY, title: top + scrollY + title.offsetTop };
+                paper.side = left + right > innerWidth ? -1 : 1;
+                node.style.transformOrigin = paper.side < 0 ? "96% 50%" : "4% 50%";
+            });
+        }
+
+        // A leaflet opens down, or up where there is more room, and never leaves the window.
+        function place(paper) {
+            const { box, leaflet, folds } = paper;
+            const small = innerWidth <= 900;
+            const edge = small ? 16 : 26;
+            const above = box.title - scrollY - edge - 30;
+            const below = innerHeight + scrollY - box.bottom - edge;
+            const wish = Math.max(box.right - box.left, small ? Math.min(innerWidth * 0.92, 600) : Math.min(innerWidth * 0.42, 940));
+            paper.up = below < above && below < wish / SHAPE;
+            const width = Math.round(Math.min(wish, innerWidth - edge * 2, Math.max(paper.up ? above : below, 150) * SHAPE));
+            const left = Math.max(edge, Math.min(innerWidth - edge - width, paper.side < 0 ? box.right - width : box.left));
+            paper.fold = width / SHAPE / FOLDS;
+            paper.width = width;
+            paper.middle = left + width / 2;
+            leaflet.classList.add("is-printed");
+            leaflet.classList.toggle("opens-up", paper.up);
+            leaflet.style.setProperty("--leaflet-left", `${left - box.left}px`);
+            leaflet.style.setProperty("--leaflet-top", `${(paper.up ? box.title + 10 : box.bottom - 10) - box.top}px`);
+            leaflet.style.setProperty("--leaflet-width", `${width}px`);
+            leaflet.style.setProperty("--fold", `${paper.fold}px`);
+            folds.forEach(({ panel }, i) => panel.style.setProperty("--slice", paper.up ? FOLDS - 1 - i : i));
+        }
+
+        function spring(part, goal, pull, drag, seconds) {
+            part.speed += ((goal - part.at) * pull - part.speed * drag) * seconds;
+            part.at += part.speed * seconds;
+            return Math.abs(part.speed) > 0.4 || Math.abs(goal - part.at) > 0.05;
+        }
+
+        function movePaper(paper, seconds) {
+            const { folds, open } = paper;
+            let moving = false;
+            folds.forEach((fold, i) => {
+                const goal = i ? folds[i - 1].at : open ? FLAT : SHUT;
+                moving = spring(fold, goal, open ? 300 : 900, open ? 18 : 54, seconds) || moving;
+                if (fold.at > SHUT || fold.at < 2) {
+                    fold.at = fold.at < 2 ? 2 : SHUT;
+                    fold.speed *= -0.25;
+                }
+            });
+            const lean = open && pointing ? Math.max(-1, Math.min(1, (pointing.x - paper.middle) / (paper.width / 2))) * 17 : 0;
+            moving = spring(paper.turn, lean, 90, 11, seconds) || moving;
+            moving = spring(paper.flap, 0, 190, open ? 14 : 4.6, seconds) || moving;
+            moving = spring(paper.lift, 0, 190, open ? 14 : 5.2, seconds) || moving;
+            return moving;
+        }
+
+        function drawPaper({ node, leaflet, spine, folds, fold, up, open, moving, flap, lift, turn }) {
+            node.style.transform = moving && Math.abs(flap.at) + Math.abs(lift.at) > 0.05
+                ? `translateX(var(--shift, 0)) perspective(1200px) rotateX(${lift.at.toFixed(2)}deg) rotateY(${flap.at.toFixed(2)}deg)`
+                : "";
+            const showing = open || folds.some(({ at }) => at < SHUT - 1);
+            leaflet.style.visibility = showing ? "visible" : "";
+            if (!showing) return;
+            spine.style.transform = `rotate(var(--label-tilt)) rotateY(${turn.at.toFixed(2)}deg)`;
+            const way = up ? -1 : 1;
+            let y = 0;
+            let z = 0;
+            folds.forEach(({ panel, shade, at }, i) => {
+                const lean = (i % 2 ? -at : at) * way;
+                const angle = (lean * Math.PI) / 180;
+                panel.style.transform = `translate3d(0, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${lean.toFixed(2)}deg)`;
+                // Light falls from above: panels that lean back are in shadow, the others catch it.
+                shade.style.opacity = (Math.sin(Math.abs(angle)) * (lean > 0 ? 0.72 : 0.2)).toFixed(3);
+                y += way * fold * Math.cos(angle);
+                z += way * fold * Math.sin(angle);
+            });
+        }
+
+        function movePapers(now) {
+            const seconds = Math.max(0, Math.min(0.05, (now - papersLast) / 1000));
+            const steps = Math.ceil(seconds / 0.006) || 1;
+            papersLast = now;
+            papersMoving = false;
+            papers.forEach((paper) => {
+                if (!paper.moving) return;
+                for (let i = 0; i < steps; i += 1) paper.moving = movePaper(paper, seconds / steps);
+                drawPaper(paper);
+                papersMoving = papersMoving || paper.moving;
+            });
+            if (papersMoving) requestAnimationFrame(movePapers);
+        }
+
+        function wake(paper) {
+            if (reducedMotion.matches) return;
+            paper.moving = true;
+            if (papersMoving) return;
+            papersMoving = true;
+            papersLast = performance.now();
+            requestAnimationFrame(movePapers);
+        }
+
+        function kick(paper, flap, lift) {
+            if (reducedMotion.matches || paper.open || Math.abs(flap) + Math.abs(lift) < 0.5) return;
+            const limit = (speed, most) => Math.max(-most, Math.min(most, speed));
+            const { left, right } = paper.box;
+            const reach = Math.min(1, 380 / (right - left)); // long names swing less, so they never collide
+            paper.flap.speed = limit(paper.flap.speed + flap * paper.side * reach, 210 * reach);
+            paper.lift.speed = limit(paper.lift.speed + lift, 300);
+            wake(paper);
+        }
+
+        function gust(x, y, dx, dy) {
+            papers.forEach((paper) => {
+                const { left, right, top, bottom } = paper.box;
+                const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+                const force = 1.3 * Math.exp(-((away / 130) ** 2));
+                kick(paper, -dx * force, dy * force);
+            });
+        }
+
+        function turnTo(open) {
+            papers.forEach((paper) => {
+                const opens = paper.node.dataset.project === open;
+                if (paper.open === opens) return;
+                if (opens) place(paper);
+                paper.open = opens;
+                paper.node.classList.toggle("is-active", opens);
+                wake(paper);
+                if (!reducedMotion.matches) return;
+                // Without motion a leaflet is simply open or shut.
+                paper.folds.forEach((fold) => Object.assign(fold, { at: opens ? FLAT : SHUT, speed: 0 }));
+                drawPaper(paper);
+            });
+        }
+
+        let aimed = null;
+        let aiming = 0;
+
         function setActive(key) {
+            clearTimeout(aiming);
+            aimed = key;
+            if (hovering && active === key) return;
             active = key;
             hovering = true;
-            figureField.dataset.active = key;
             figureField.classList.add("has-hover");
-            sheetIndex.textContent = projects[key].index;
-            sheetMeta.textContent = projects[key].meta;
-            nodes.forEach((node) => node.classList.toggle("is-active", node.dataset.project === key));
+            turnTo(key);
             drawCurves();
         }
 
         function clearActive() {
+            clearTimeout(aiming);
+            aimed = null;
+            if (!hovering) return;
             hovering = false;
             figureField.classList.remove("has-hover");
-            nodes.forEach((node) => node.classList.remove("is-active"));
+            turnTo(null);
         }
 
+        // A leaflet opens once the pointer settles on a name, so a quick pass only ruffles the tags.
+        function aim(key, wait) {
+            if (key === aimed) return;
+            aimed = key;
+            clearTimeout(aiming);
+            if (key !== (hovering ? active : null)) aiming = setTimeout(() => (key ? setActive(key) : clearActive()), wait);
+        }
+
+        document.addEventListener("pointermove", (event) => {
+            const { pageX: x, pageY: y } = event;
+            if (pointing) gust(x, y, x - pointing.x, y - pointing.y);
+            pointing = { x, y };
+            const open = papers.find((paper) => paper.open);
+            if (open) wake(open);
+            if (event.pointerType === "touch") return;
+            // Names answer even under an open leaflet, only a little later, so none is ever out of reach.
+            const inside = ({ box }) => x > box.left && x < box.right && y > box.top && y < box.bottom;
+            const onOpen = open && open.node.contains(event.target);
+            const found = open && inside(open) ? open : papers.find((paper) => paper !== open && inside(paper)) || (onOpen ? open : null);
+            aim(found ? found.node.dataset.project : null, !found ? 90 : onOpen ? 180 : 90);
+        }, { passive: true });
+        document.documentElement.addEventListener("pointerleave", (event) => {
+            pointing = null;
+            if (event.pointerType !== "touch") clearActive(); // lifting a finger is not leaving
+        });
+
+        // On a phone the first tap opens a leaflet, the next one goes in, and a tap elsewhere shuts it.
+        let touched = false;
+        document.addEventListener("pointerdown", (event) => {
+            touched = event.pointerType === "touch";
+            if (touched) pointing = null;
+        }, { passive: true, capture: true });
+        document.addEventListener("pointerup", (event) => {
+            if (touched && !event.target.closest?.(".project-node")) clearActive();
+        }, { passive: true });
         nodes.forEach((node) => {
-            node.addEventListener("mouseenter", () => setActive(node.dataset.project));
-            node.addEventListener("focus", () => setActive(node.dataset.project));
-            node.addEventListener("mouseleave", clearActive);
+            node.addEventListener("click", (event) => {
+                if (!touched || node.classList.contains("is-active")) return;
+                event.preventDefault();
+                setActive(node.dataset.project);
+            });
+            node.addEventListener("focus", () => { if (node.matches(":focus-visible")) setActive(node.dataset.project); });
             node.addEventListener("blur", clearActive);
         });
 
+        let scrolled = scrollY;
+        addEventListener("scroll", () => {
+            papers.forEach((paper, i) => kick(paper, (scrollY - scrolled) * 0.5, (scrolled - scrollY) * (1.1 + 0.25 * (i % 3))));
+            scrolled = scrollY;
+        }, { passive: true });
+
+        // A phone changes the window's height while it scrolls, which should not shut anything.
+        let wide = innerWidth;
+        addEventListener("resize", () => {
+            if (innerWidth !== wide) clearActive();
+            wide = innerWidth;
+            measure();
+        }, { passive: true });
+        addEventListener("pageshow", (event) => { if (event.persisted) clearActive(); });
+
+        measure();
+        document.fonts.ready.then(measure);
+
         drawCurves();
 
-        // Fetch the hover previews once the page is up, so the first hover is instant.
-        if (matchMedia("(hover: hover)").matches) {
+        // Fetch the pictures once the page is up, so the first leaflet is printed when it opens.
+        if (!navigator.connection?.saveData) {
             addEventListener("load", () => setTimeout(() => {
-                ["library", "cinema", "mind", "swag", "half", "fly-gambit"].forEach((name) => {
+                ["vault", "library", "cinema", "mind", "swag", "half", "fly-gambit"].forEach((name) => {
                     new Image().src = `assets/images/projects/preview-${name}.webp`;
                 });
             }, 300));

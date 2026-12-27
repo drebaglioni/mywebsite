@@ -9,17 +9,22 @@ class ProjectsPageTests(unittest.TestCase):
         cls.repository = Path(__file__).resolve().parents[1]
         cls.html = (cls.repository / "projects.html").read_text(encoding="utf-8")
 
-    def test_every_project_node_has_preview_css_and_animation_state(self):
+    def test_every_project_node_has_a_picture_and_animation_state(self):
         nodes = set(re.findall(r'data-project="([^"]+)"', self.html))
-        preview_styles = set(
-            re.findall(r'\.figure-field\[data-active="([^"]+)"\]', self.html)
+        pictures = dict(
+            re.findall(
+                r'\.project-node\.([a-z]+) \{[^}]*--picture: url\("([^"]+)"\)',
+                self.html,
+            )
         )
         animation_states = set(
             re.findall(r"^\s{12}([a-z]+): \{ x:", self.html, flags=re.MULTILINE)
         )
 
-        self.assertEqual(nodes, preview_styles)
+        self.assertEqual(nodes, set(pictures))
         self.assertEqual(nodes, animation_states)
+        for picture in pictures.values():
+            self.assertTrue((self.repository / picture).is_file(), picture)
 
     def test_cinema_project_links_to_page_and_uses_local_preview(self):
         self.assertRegex(
