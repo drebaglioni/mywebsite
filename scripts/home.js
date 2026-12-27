@@ -4,6 +4,7 @@
 (() => {
     const canvas = document.getElementById('shape');
     const stage = document.querySelector('.stage');
+    const name = document.querySelector('.name');
     const links = document.querySelectorAll('.site-links, .site-header .menu-button');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -234,9 +235,9 @@
         height = stage.clientHeight;
         ratio = Math.min(devicePixelRatio || 1, 2);
         const upright = height > width;
-        radius = upright ? Math.min(width * 0.64, height * 0.42) : Math.min(height * 0.56, width * 0.42);
-        home.x = width * (upright ? 0.52 : 0.585);
-        home.y = height * (upright ? 0.41 : 0.47);
+        radius = upright ? Math.min(width * 0.64, height * 0.42) : Math.min(height * 0.64, width * 0.44);
+        home.x = width * (upright ? 0.52 : 0.57);
+        home.y = name.offsetTop * (upright ? 0.54 : 0.76); // its heart stays clear of the name
         const pixels = [width, canvas.clientHeight].map((length) => Math.round(length * ratio));
         if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels; // this also wipes it
         gl.viewport(0, 0, ...pixels);

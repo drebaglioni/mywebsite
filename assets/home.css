@@ -33,10 +33,11 @@ body {
 .name {
     position: absolute;
     left: var(--gutter);
+    right: var(--gutter);
     bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
     z-index: 1;
     color: var(--orange);
-    font-size: 6.4vw;
+    font-size: 12.7vw;
     letter-spacing: -0.03em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -55,57 +56,58 @@ body {
 /* The name is already the page, so the menu stands alone on the right. */
 .site-header { justify-content: flex-end; }
 
-/* The menu arrives whole, melts, and heals when touched. */
-@font-face {
-    font-family: "Climate Crisis";
-    src: url("fonts/ClimateCrisis-latin.woff2") format("woff2");
-    font-display: swap;
-}
-
+/* The menu is set in the same letters as the name. */
 .site-links a,
 .menu-button,
 .site-menu nav a {
-    font-family: "Climate Crisis", var(--display);
-    font-weight: 400;
-    font-stretch: 100%;
-    font-variation-settings: "YEAR" 2019;
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: 150%;
     line-height: 1;
+    letter-spacing: -0.01em;
     text-transform: uppercase;
-    transition: font-variation-settings 450ms var(--ease), color 200ms linear;
 }
 
-.site-links { gap: clamp(14px, 1.9vw, 30px); }
-.site-links a { background: none; font-size: clamp(14px, 1.5vw, 23px); }
-.menu-button { font-size: 20px; }
-.site-menu nav a { font-size: min(11vw, 72px); }
+.site-links { gap: clamp(16px, 2vw, 40px); }
+
+.site-links a {
+    display: inline-grid;
+    align-content: center;
+    justify-items: center;
+    background: none;
+    font-size: clamp(13px, 1.22vw, 24px);
+    transition: color 200ms linear;
+}
+
+/* Holds each word's full width, so folding one never nudges the others. */
+.site-links a::after {
+    content: attr(data-word);
+    height: 0;
+    font-stretch: 150%;
+    visibility: hidden;
+}
+
+/* On a phone the name stands tall, and so does its menu. */
+.menu-button { font-size: 27px; font-stretch: 62%; letter-spacing: 0; }
+.site-menu nav a { font-size: min(21vw, 13svh); font-stretch: 62%; line-height: 0.86; letter-spacing: 0; }
 
 .site-links a:focus-visible,
-.site-menu nav a:focus-visible {
-    color: var(--orange);
-    font-variation-settings: "YEAR" 1979;
-}
+.site-menu nav a:focus-visible { color: var(--orange); }
 
 /* Only where there is a pointer: on phones a tap would leave the word stuck. */
 @media (hover: hover) {
     .site-links a:hover,
     .menu-button:hover,
-    .site-menu nav a:hover {
-        color: var(--orange);
-        font-variation-settings: "YEAR" 1979;
-    }
+    .site-menu nav a:hover { color: var(--orange); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .site-links a { animation: melt 2600ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
-    .site-links a:nth-child(2) { animation-delay: 160ms; }
-    .site-links a:nth-child(3) { animation-delay: 320ms; }
-    .site-links a:nth-child(4) { animation-delay: 480ms; }
-    .site-links a:nth-child(5) { animation-delay: 640ms; }
-    .site-menu:popover-open nav a { animation: melt 1500ms cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+/* A word folds and opens when touched, like the shape. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .site-links a:hover { animation: fold 700ms var(--ease); }
 }
 
-@keyframes melt {
-    from { font-variation-settings: "YEAR" 1979; }
+@keyframes fold {
+    30% { font-stretch: 85%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -116,11 +118,20 @@ body {
     from { font-stretch: var(--name-from, 50%); }
 }
 
-/* Upright screens: the same letters, from margin to margin on a phone. */
-@media (max-aspect-ratio: 1/1) {
-    .name { font-size: 9vw; }
+@media (max-width: 760px) {
+    /* Upright screens get tall letters instead of small wide ones. */
+    .name {
+        --name-from: 100%;
+        font-size: 28.4vw;
+        font-stretch: 62%;
+        letter-spacing: -0.005em;
+    }
+
+    .name span { line-height: 0.78; margin-left: -0.02em; }
+    .name span:first-child { font-size: 1.13em; }
 }
 
-@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
-    .name { font-size: calc((100vw - 2 * var(--gutter)) * 0.1376); }
+/* Upright tablets: a width between the phone and laptop letters. */
+@media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+    .name { font-stretch: 100%; font-size: 17.5vw; }
 }
