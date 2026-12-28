@@ -1,6 +1,6 @@
-// Home: giant chess pieces adrift. Each is a surface woven from dots (scripts/pieces.js), and the dots do not
-// quite hold. They lift off in veils and break away when stirred, and every few seconds one of the pieces
-// comes apart and gathers as another. Pick a piece up and throw it, or click it to break it.
+// Home: giant things adrift. Each is drawn in lines (assets/shapes) with dots strung along them, and the dots do
+// not quite hold. They lift off in veils and break away when stirred, and every few seconds one thing comes apart
+// and gathers as another. Pick it up and throw it, or click it to break it.
 (() => {
     const canvas = document.getElementById('shape');
     const stage = document.querySelector('.stage');
@@ -9,8 +9,22 @@
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const MARKS = 16; // how many recent pointer movements are still stirring the dots
-    const [ROWS, LINES] = innerWidth <= 760 ? [480, 120] : [520, 140]; // dots on each line, lines on each piece
-    const DOTS = ROWS * LINES;
+    const DOTS = innerWidth <= 760 ? 57600 : 72800; // on each thing
+    const FEW = 3; // every third dot is enough to work out what stands in front of what
+
+    // How wide and tall each thing looks, the side it likes to show and how far it swings from there (the ball turns
+    // for ever), its nod, the gap between its lines and how easily the wind lifts them. Some are seen from the side,
+    // others face the room; one is tilted, one stands a little back so its face stays on the page.
+    const THINGS = {
+        man: { wide: 0.62, tall: 1.06, side: true, look: -0.2, swing: 0.26, nod: 0.05, gap: 0.008, loose: 0.6 },
+        ball: { wide: 1.04, tall: 1.04, nod: 0.2, gap: 0.0155, loose: 1 },
+        fly: { wide: 1, tall: 0.78, aside: -0.1, look: 0.66, swing: 0.4, nod: 0.22, gap: 0.0085, loose: 1 },
+        shoe: { wide: 0.98, tall: 0.56, side: true, tilt: -0.34, look: -0.5, swing: 0.5, nod: 0.2, gap: 0.009, loose: 1 },
+        knight: { wide: 0.72, tall: 1, side: true, look: -0.42, swing: 0.4, nod: 0.1, gap: 0.0145, loose: 1 },
+        book: { wide: 1.16, tall: 1.02, look: 0.12, swing: 0.4, nod: 0.5, gap: 0.0205, loose: 0.48 },
+        brain: { wide: 1, tall: 0.78, look: 1.05, swing: 0.4, nod: 0.18, gap: 0.0092, loose: 1 },
+        tape: { wide: 1.06, tall: 0.64, look: 0.25, swing: 0.45, nod: 0.12, gap: 0.0105, loose: 0.8 }
+    };
 
     const vertexShader = `
         uniform vec2 uView;            // the canvas, in pixels
@@ -21,14 +35,19 @@
         uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
 
         uniform mat3 uTurned;
-        uniform vec2 uYaw;             // of the piece it is, and of the one it is becoming
+        uniform vec2 uYaw;             // of the thing it is, and of the one it is becoming
+        uniform vec2 uScale;
         uniform vec2 uCentre;
+        uniform float uLooks;          // 1 = to the right, -1 = to the left
         uniform float uSize;
-        uniform float uOwn;            // so no two pieces wear away in the same places
-        uniform float uArrive;         // 0 = loose dust, 1 = the piece
-        uniform float uChange;         // 0 = the piece it is, 1 = the next one
+        uniform float uOwn;            // so no two things wear away in the same places
+        uniform float uArrive;         // 0 = loose dust, 1 = the thing
+        uniform float uChange;         // 0 = the thing it is, 1 = the next one
         uniform float uShed;           // how freely the dots lift off
         uniform vec2 uWake;            // how far they trail when it moves quickly
+        uniform float uSplat;          // above 0: only note how near each dot is, in discs this wide
+        uniform sampler2D uNear;       // those notes, so its near side can hide its far side
+        uniform sampler2D uAhead;      // and those of whatever stands in front of it
 
         attribute vec3 aFrom;
         attribute vec3 aFromFacing;
@@ -38,8 +57,6 @@
         varying float vNear;
         varying float vSeed;
         varying float vAlpha;
-
-        const vec3 WIND = vec3(-0.9, 0.23, 0.09);
 
         float patches(vec3 p) {
             return 0.5 + 0.25 * sin(p.x * 5.1 + p.y * 3.7 + 1.3) * cos(p.y * 6.3 - p.z * 4.1)
@@ -59,22 +76,26 @@
         }
 
         void main() {
-            // A change blows through the piece from the lee side, taking it in patches.
+            vec3 WIND = vec3(-0.9 * uLooks, 0.23, 0.09); // from the side it looks to, so its face stays whole
+            // A change blows through from the lee side, taking it in patches.
             float late = (0.5 + aFrom.x * 0.9 - aFrom.y * 0.25) * 0.5 + patches(aFrom * 1.3 + uOwn) * 0.35 + aSeed.x * 0.15;
             float k = clamp(uChange * 1.8 - clamp(late, 0.0, 1.0) * 0.8, 0.0, 1.0);
             float loose = sin(k * 3.1416);
             float over = smoothstep(0.2, 0.8, k);
             float wring = loose * 1.1 * aFrom.y;
-            vec3 body = mix(spun(aFrom, uYaw.x + wring), spun(aTo, uYaw.y + wring), over);
+            vec3 body = mix(spun(aFrom, uYaw.x + wring) * uScale.x, spun(aTo, uYaw.y + wring) * uScale.y, over);
             vec3 facing = uTurned * mix(spun(aFromFacing, uYaw.x + wring), spun(aToFacing, uYaw.y + wring), over);
             vec3 at = uTurned * body;
             facing = normalize(facing + 0.0001);
+            // Paper, ribbon and hair have no far side. Their facings are stored short.
+            float thick = mix(dot(aFromFacing, aFromFacing), dot(aToFacing, aToFacing), over);
+            if (thick < 0.6 && facing.z < 0.0) facing = -facing;
 
             // On the lee side the surface lifts off in veils: whole lines at first, then loose dust.
             vec3 downwind = normalize(WIND);
             float lee = smoothstep(-0.3, 0.75, dot(facing, downwind));
             float worn = smoothstep(0.42, 0.9, patches(body * 1.55 + uOwn + uTime * vec3(0.05, -0.07, 0.04)));
-            float want = uShed * lee * worn * mix(1.0, 0.18, smoothstep(0.24, 0.38, body.y)); // crowns stay mostly whole
+            float want = uShed * lee * worn * mix(1.0, 0.18, smoothstep(0.24, 0.38, body.y)); // heads stay mostly whole
             float pull = want * (1.0 + (aSeed.x - 0.5) * 0.5 * want);
             vec3 scatter = aSeed - 0.5;
             at += WIND * pow(pull, 1.9) + current(at * 0.75 + downwind * pull * 0.5 + uTime * 0.03) * 0.13 * pull * pull
@@ -104,23 +125,39 @@
             spot += stir * (0.3 + aSeed.y * 1.2) + scatter.xy * push * 1.7;
 
             float free = max(max(pull, leaves), max(loose, min(1.0, push / 60.0)));
+            gl_Position = vec4(spot.x / uView.x * 2.0 - 1.0, 1.0 - spot.y / uView.y * 2.0, -at.z / 3.0, 1.0);
+            if (uSplat > 0.0) {
+                vNear = at.z / 3.0 + 0.5;
+                vAlpha = -1.0;
+                gl_PointSize = uSplat * lens;
+                if (max(free, adrift) > 0.3) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                return;
+            }
+            vec2 page = gl_Position.xy * 0.5 + 0.5;
+            vec4 note = texture2D(uNear, page);
+            float ahead = (dot(note.rg, vec2(255.0 / 256.0, 1.0 / 256.0)) - 0.5) * 3.0 - at.z;
+            float behind = step(0.5, note.a) * smoothstep(0.018, 0.05, ahead) * (1.0 - smoothstep(0.2, 0.7, free));
+            behind = max(behind, step(0.5, texture2D(uAhead, page).a));
             vNear = clamp(at.z * 1.5 + 0.5, 0.0, 1.0);
             vSeed = aSeed.x;
-            // Light falls from the upper left. The shaded side is drawn with heavier dots, like an engraving.
-            float shade = mix(1.0 - smoothstep(-0.35, 0.95, dot(facing, vec3(-0.451, 0.621, 0.641))), 0.5, free);
+            // Light falls from above and behind it. The shaded side is drawn with heavier dots, like an engraving.
+            float shade = mix(1.0 - smoothstep(-0.35, 0.95, dot(facing, vec3(-0.451 * uLooks, 0.621, 0.641))), 0.5, free);
             float front = mix(smoothstep(-0.3, 0.35, facing.z), 0.7, free);
             // The dots thin out behind the menu so its letters stay readable.
             vec2 off = max(max(uMenu.xy - spot, spot - uMenu.zw), 0.0);
             vAlpha = mix(0.2, 1.0, front) * mix(0.62, 1.0, vNear) * mix(1.0, 0.55, pull)
                 * mix(1.0, smoothstep(0.0, 0.05, life) * (1.0 - life * life), leaves)
-                * smoothstep(0.0, 0.6, uArrive) * mix(0.16, 1.0, smoothstep(0.0, 40.0, length(off)));
+                * smoothstep(0.0, 0.6, uArrive) * (1.0 - behind) * mix(0.16, 1.0, smoothstep(0.0, 40.0, length(off)));
             gl_PointSize = uPixel * mix(0.95, 2.45, front * (0.3 + 0.7 * vNear)) * mix(0.74, 1.42, shade) * (0.78 + aSeed.y * 0.5) * lens;
-            gl_Position = vec4(spot.x / uView.x * 2.0 - 1.0, 1.0 - spot.y / uView.y * 2.0, 0.0, 1.0);
         }
     `;
 
     const fragmentShader = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
         precision mediump float;
+        #endif
         varying float vNear;
         varying float vSeed;
         varying float vAlpha;
@@ -128,6 +165,11 @@
         void main() {
             float far = length(gl_PointCoord - 0.5);
             if (far > 0.5) discard;
+            if (vAlpha < 0.0) { // a note
+                float fine = vNear * 256.0;
+                gl_FragColor = vec4(floor(fine) / 255.0, fract(fine), 0.0, 1.0);
+                return;
+            }
             vec3 ink = mix(vec3(0.20, 0.40, 0.95), vec3(0.0, 0.11, 0.62), clamp(vNear * 0.9 + vSeed * 0.25 - 0.1, 0.0, 1.0));
             float alpha = (1.0 - smoothstep(0.28, 0.5, far)) * vAlpha;
             gl_FragColor = vec4(ink * alpha, alpha);
@@ -143,7 +185,10 @@
     let menu = null; // left, top, right, bottom
     let menuGoal = null;
     let seedBuffer = null;
-    let woven = {};
+    let buffers = {};
+    let notes = null; // where the near side of each thing is noted down
+    const strung = {}; // the dots of every thing that has arrived
+    const missing = new Set(); // those that could not be fetched
 
     function setUp() {
         const program = gl.createProgram();
@@ -160,28 +205,94 @@
         uniform = Object.fromEntries(list(vertexShader, 'uniform').map((key) => [key, gl.getUniformLocation(program, key)]));
         place = Object.fromEntries(list(vertexShader, 'attribute').map((key) => [key, gl.getAttribLocation(program, key)]));
         Object.values(place).forEach((location) => gl.enableVertexAttribArray(location));
-        woven = {};
+        buffers = {};
         seedBuffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, seedBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
         gl.vertexAttribPointer(place.aSeed, 3, gl.FLOAT, false, 0, 0);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1i(uniform.uAhead, 1);
+        const texture = () => {
+            const made = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, made);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((key) => gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST));
+            [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((key) => gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE));
+            return made;
+        };
+        const sheet = () => ({ picture: texture(), frame: gl.createFramebuffer() });
+        notes = { blank: texture(), sheets: [sheet(), sheet()], depth: gl.createRenderbuffer(), width: 0, height: 0 };
         return true;
     }
 
-    function weave(kind) {
-        if (!woven[kind]) {
-            woven[kind] = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, woven[kind]);
-            gl.bufferData(gl.ARRAY_BUFFER, chessPieces.build(kind, ROWS, LINES), gl.STATIC_DRAW);
+    // One dot of the notes covers three pixels of the page each way.
+    function sizeNotes() {
+        const [w, h] = [Math.ceil(width / 3), Math.ceil(canvas.clientHeight / 3)];
+        if (notes.width === w && notes.height === h) return;
+        Object.assign(notes, { width: w, height: h });
+        gl.bindRenderbuffer(gl.RENDERBUFFER, notes.depth);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+        notes.work = notes.sheets.every(({ picture, frame: sheet }) => {
+            gl.bindTexture(gl.TEXTURE_2D, picture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, notes.depth);
+            return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    // A shape is stored as lines: where each one starts, the steps from bend to bend, and which way each bend faces.
+    // This hangs the dots along them, evenly.
+    function string(data) {
+        const [count, bends] = new Uint32Array(data, 0, 2);
+        const counts = new Uint16Array(data, 8, count);
+        const starts = new Int16Array(data, 8 + count * 2, count * 3);
+        const steps = new Int8Array(data, 8 + count * 8, (bends - count) * 3);
+        const facings = new Int8Array(data, 8 + count * 8 + (bends - count) * 3, bends * 2);
+        const line = new Float32Array(bends * 6);
+        const far = new Float64Array(bends); // how much line comes before each bend
+        for (let i = 0, n = 0, step = 0; i < count; i += 1) {
+            const at = [starts[i * 3], starts[i * 3 + 1], starts[i * 3 + 2]];
+            const thick = counts[i] & 0x8000 ? 0.5 : 1; // paper and ribbon show both sides
+            for (let k = counts[i] & 0x7fff; k; k -= 1, n += 1) {
+                let long = 0;
+                if (k !== (counts[i] & 0x7fff)) {
+                    long = Math.hypot(steps[step], steps[step + 1], steps[step + 2]) / 3000;
+                    for (let axis = 0; axis < 3; axis += 1, step += 1) at[axis] += steps[step] * 10;
+                }
+                far[n] = (n ? far[n - 1] : 0) + long;
+                let [x, y] = [facings[n * 2] / 127, facings[n * 2 + 1] / 127];
+                const z = 1 - Math.abs(x) - Math.abs(y);
+                if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)];
+                const scale = thick / Math.hypot(x, y, z);
+                line.set([at[0] / 30000, at[1] / 30000, at[2] / 30000, x * scale, y * scale, z * scale], n * 6);
+            }
         }
-        return woven[kind];
+        const dots = new Float32Array(DOTS * 6);
+        for (let i = 0, n = 0; i < DOTS; i += 1) {
+            const want = (far[bends - 1] * (i + 0.5)) / DOTS;
+            while (far[n + 1] < want) n += 1;
+            const k = (want - far[n]) / (far[n + 1] - far[n]);
+            for (let part = 0; part < 6; part += 1) dots[i * 6 + part] = line[n * 6 + part] * (1 - k) + line[n * 6 + 6 + part] * k;
+        }
+        return dots;
+    }
+
+    function bufferOf(kind) {
+        if (!buffers[kind]) {
+            buffers[kind] = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffers[kind]);
+            gl.bufferData(gl.ARRAY_BUFFER, strung[kind], gl.STATIC_DRAW);
+        }
+        return buffers[kind];
     }
 
     if (!setUp()) return;
 
-    const CHANGE = 3.4; // seconds for a piece to come apart and gather as the next
+    const CHANGE = 3.4; // seconds for a thing to come apart and gather as the next
     const REST = 5.2;   // and between one change and the next
 
     let width = 0;
@@ -197,16 +308,16 @@
     let thin = 1; // 2 = every other line, for machines that cannot keep up
     let turn = 0;
 
-    // Each piece drifts about its own station and leans its own way. Upright screens have room for one.
-    const makePiece = (kind) => ({ kind, yaw: Math.random() * 6, spin: 0 });
-    const bodies = ['knight', 'king'].map((kind, i) => ({
-        now: makePiece(kind), next: null, change: 0, own: i * 2.7 + 0.4, arrive: -i * 0.22,
-        home: { x: 0, y: 0 }, size: 1, lean: 0, nod: 0, looks: 1, aside: 0,
-        at: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, // measured in heights of the piece
+    // Each thing drifts about its own station and leans its own way. Upright screens have room for one.
+    const makeThing = (kind) => ({ kind, yaw: Math.random() * 6, spin: 0 });
+    const bodies = [0, 1].map((i) => ({
+        now: null, next: null, change: 0, own: i * 2.7 + 0.4, arrive: -i * 0.22,
+        station: null, size: 1, lean: 0, looks: 1,
+        at: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, // measured in sizes
         roll: 0, pitch: 0, rolling: 0, pitching: 0
     }));
-    const waiting = ['queen', 'rook', 'bishop', 'pawn'];
-    let shown = bodies;
+    const waiting = ['man', 'fly', 'ball', 'shoe', 'knight', 'book', 'brain', 'tape'];
+    let shown = [];
 
     const marks = Array.from({ length: MARKS }, () => ({ x: 0, y: 0, dx: 0, dy: 0, age: 9 }));
     const markData = new Float32Array(MARKS * 4);
@@ -214,19 +325,25 @@
 
     const between = (value, low, high) => Math.max(low, Math.min(high, value));
 
-    // Most pieces turn on the spot for ever. The knight keeps its profile to the room and only looks about.
-    const gaze = (body) => (body.looks > 0 ? -0.42 : -2.72) + 0.4 * Math.sin(time * 0.23 + body.own);
+    // Everything but the ball keeps its best side to the room and only looks about.
+    function gaze(thing, body) {
+        const { side, look, swing } = THINGS[thing.kind];
+        const angle = look + swing * Math.sin(time * 0.23 + body.own);
+        if (body.looks > 0) return angle;
+        return side ? Math.PI - angle : -angle;
+    }
 
-    function turnPiece(piece, body, seconds) {
-        if (piece.kind === 'knight') piece.spin += ((gaze(body) - piece.yaw) * 1.5 - piece.spin * 1.6) * seconds;
-        else piece.spin += (0.2 - piece.spin) * (1 - Math.exp(-seconds / 1.7));
-        piece.yaw += piece.spin * seconds;
+    function turnThing(thing, body, seconds) {
+        if (THINGS[thing.kind].swing) thing.spin += (Math.sin(gaze(thing, body) - thing.yaw) * 1.5 - thing.spin * 1.6) * seconds;
+        else thing.spin += (0.2 - thing.spin) * (1 - Math.exp(-seconds / 1.7));
+        thing.yaw += thing.spin * seconds;
     }
 
     function breakUp(body) {
-        if (body.next || body.arrive < 1) return;
-        body.next = makePiece(waiting.shift());
-        if (body.next.kind === 'knight') body.next.yaw = gaze(body);
+        const ready = waiting.findIndex((kind) => strung[kind]);
+        if (body.next || body.arrive < 1 || ready < 0) return;
+        body.next = makeThing(...waiting.splice(ready, 1));
+        if (THINGS[body.next.kind].swing) body.next.yaw = gaze(body.next, body);
         waiting.push(body.now.kind);
         untilChange = Math.max(untilChange, CHANGE + 1.2);
     }
@@ -246,20 +363,23 @@
         shown.forEach((body) => {
             const { at, speed, own } = body;
             const held = grip?.body === body;
+            if (!strung[body.now.kind]) {
+                const ready = waiting.findIndex((kind) => strung[kind]);
+                if (missing.has(body.now.kind) && ready >= 0) body.now = makeThing(...waiting.splice(ready, 1));
+                return;
+            }
             body.arrive = Math.min(1, body.arrive + seconds / 1.8);
             if (body.next) {
                 body.change += seconds / CHANGE;
                 if (body.change >= 1) [body.now, body.next, body.change] = [body.next, null, 0];
             }
 
-            // The room is never quite still: a slow current carries the pieces about. On a narrow screen a knight
-            // keeps nearer its spot, or its nose would leave the page.
-            const sway = body.aside && [body.now, body.next].some((piece) => piece?.kind === 'knight') ? 0.45 : 1;
+            // The room is never quite still: a slow current carries things about.
             const goal = held ? { x: at.x + (pointer.x - grip.x - centreOf(body).x) / body.size, y: at.y + (pointer.y - grip.y - centreOf(body).y) / body.size } : {
-                x: sway * (0.075 * Math.sin(time * 0.17 + own) + 0.03 * Math.sin(time * 0.41 + own * 2)),
+                x: body.stray * (0.075 * Math.sin(time * 0.17 + own) + 0.03 * Math.sin(time * 0.41 + own * 2)),
                 y: 0.028 * Math.sin(time * 0.23 + own * 1.7) + 0.012 * Math.sin(time * 0.47 + own)
             };
-            // Thrown, a piece glides. The further out it gets, the harder it is drawn back, so it never leaves.
+            // Thrown, it glides. The further out it gets, the harder it is drawn back, so it never leaves.
             // A narrow screen gives it less room.
             const room = Math.min(1, width / (1.5 * body.size));
             const pull = held ? 90 : 0.9 + (6 / room) * Math.max(0, Math.hypot(at.x, at.y) - 0.2 * room);
@@ -270,14 +390,14 @@
             });
 
             // It rights itself like a buoy, however far it has tumbled.
-            const lean = body.lean + 0.13 * Math.sin(time * 0.21 + own * 1.3);
-            const nod = body.nod + 0.12 * Math.sin(time * 0.19 + own * 2.1);
+            const lean = body.lean + blend(body, (thing) => tiltOf(thing, body)) + 0.13 * Math.sin(time * 0.21 + own * 1.3);
+            const nod = blend(body, (thing) => THINGS[thing.kind].nod) + 0.12 * Math.sin(time * 0.19 + own * 2.1);
             body.rolling = (body.rolling + Math.sin(lean - body.roll) * (held ? 0.4 : 1.3) * seconds) * Math.exp(-0.55 * seconds);
             body.pitching = (body.pitching + Math.sin(nod - body.pitch) * 1.6 * seconds) * Math.exp(-0.8 * seconds);
             body.roll += body.rolling * seconds;
             body.pitch += body.pitching * seconds;
-            turnPiece(body.now, body, seconds);
-            if (body.next) turnPiece(body.next, body, seconds);
+            turnThing(body.now, body, seconds);
+            if (body.next) turnThing(body.next, body, seconds);
         });
 
         marks.forEach((mark, i) => {
@@ -287,20 +407,46 @@
         });
     }
 
-    function centreOf(body) {
-        // A knight's nose reaches further than the other pieces, so on a narrow screen it stands to one side.
-        const aside = (piece) => (piece?.kind === 'knight' ? body.aside : 0);
-        const k = body.next ? body.change * body.change * (3 - 2 * body.change) : 0;
-        const x = body.home.x + aside(body.now) * (1 - k) + aside(body.next) * k;
-        return { x: x + body.at.x * body.size, y: body.home.y + body.at.y * body.size };
+    // A value on its way from the thing a body is to the one it is becoming.
+    function blend(body, value) {
+        if (!body.next) return value(body.now);
+        const k = body.change * body.change * (3 - 2 * body.change);
+        return value(body.now) * (1 - k) + value(body.next) * k;
     }
+
+    // A tilt fills a tall page. On a wide one it would push the thing behind the name.
+    const tiltOf = (thing, body) => (THINGS[thing.kind].tilt || 0) * body.looks * (height > width ? 1 : 0.3);
+
+    // Each thing is as big as its station allows, and floats over the name if it is not tall enough to stand behind it.
+    const scaleOf = (thing, body) => body.station.fit(THINGS[thing.kind]) / body.size;
+    const centreOf = (body) => ({
+        x: body.station.x + (body.at.x + body.looks * blend(body, (thing) => (THINGS[thing.kind].aside || 0) * scaleOf(thing, body))) * body.size,
+        y: blend(body, (thing) => body.station.down(THINGS[thing.kind])) + body.at.y * body.size
+    });
+
+    // Hands the dots over: every one of them, or some at even distances.
+    function dress(body, every) {
+        [[body.now, 'aFrom'], [body.next || body.now, 'aTo']].forEach(([thing, key]) => {
+            gl.bindBuffer(gl.ARRAY_BUFFER, bufferOf(thing.kind));
+            gl.vertexAttribPointer(place[key], 3, gl.FLOAT, false, 24 * every, 0);
+            gl.vertexAttribPointer(place[`${key}Facing`], 3, gl.FLOAT, false, 24 * every, 12);
+        });
+        gl.bindBuffer(gl.ARRAY_BUFFER, seedBuffer);
+        gl.vertexAttribPointer(place.aSeed, 3, gl.FLOAT, false, 12 * every, 0);
+        return Math.floor(DOTS / every);
+    }
+
+    const look = (unit, picture) => {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, picture);
+    };
 
     function render() {
         gl.uniform1f(uniform.uTime, time);
         gl.uniform4fv(uniform.uMarks, markData);
         gl.uniform4fv(uniform.uMenu, menu);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        shown.forEach((body) => {
+        shown.filter((body) => strung[body.now.kind]).forEach((body, i) => { // from the front to the back
             const centre = centreOf(body);
             const [c, s] = [Math.cos(body.roll), Math.sin(body.roll)];
             const [d, t] = [Math.cos(body.pitch), Math.sin(body.pitch)];
@@ -309,20 +455,37 @@
             const wake = body.size * 0.07 * Math.min(1, pace);
             gl.uniformMatrix3fv(uniform.uTurned, false, [c, s, 0, -s * d, c * d, t, s * t, -c * t, d]);
             gl.uniform2f(uniform.uYaw, body.now.yaw, next.yaw);
+            gl.uniform2f(uniform.uScale, scaleOf(body.now, body), scaleOf(next, body));
             gl.uniform2f(uniform.uCentre, centre.x, centre.y);
             gl.uniform1f(uniform.uSize, body.size);
+            gl.uniform1f(uniform.uLooks, body.looks);
             gl.uniform1f(uniform.uPixel, ratio * between(body.size / 880, 0.72, 1.6) * (thin > 1 ? 1.25 : 1));
             gl.uniform1f(uniform.uOwn, body.own);
             gl.uniform1f(uniform.uArrive, Math.max(0, body.arrive));
             gl.uniform1f(uniform.uChange, body.change);
-            gl.uniform1f(uniform.uShed, Math.min(1, 0.66 + 0.24 * Math.sin(time * 0.31 + body.own * 3) + pace * 0.5));
+            gl.uniform1f(uniform.uShed, blend(body, (thing) => THINGS[thing.kind].loose) * Math.min(1, 0.66 + 0.24 * Math.sin(time * 0.31 + body.own * 3) + pace * 0.5));
             gl.uniform2f(uniform.uWake, body.speed.x * wake, body.speed.y * wake);
-            [[body.now, 'aFrom'], [next, 'aTo']].forEach(([piece, key]) => {
-                gl.bindBuffer(gl.ARRAY_BUFFER, weave(piece.kind));
-                gl.vertexAttribPointer(place[key], 3, gl.FLOAT, false, 24 * thin, 0);
-                gl.vertexAttribPointer(place[`${key}Facing`], 3, gl.FLOAT, false, 24 * thin, 12);
-            });
-            gl.drawArrays(gl.POINTS, 0, DOTS / thin);
+
+            // First note how near each part of it is, then draw it without what those parts hide.
+            look(1, i && notes.work ? notes.sheets[i - 1].picture : notes.blank);
+            look(0, notes.blank);
+            if (notes.work) {
+                const splat = blend(body, (thing) => THINGS[thing.kind].gap * scaleOf(thing, body)) * body.size * 0.483;
+                gl.bindFramebuffer(gl.FRAMEBUFFER, notes.sheets[i].frame);
+                gl.viewport(0, 0, notes.width, notes.height);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+                gl.disable(gl.BLEND);
+                gl.enable(gl.DEPTH_TEST);
+                gl.uniform1f(uniform.uSplat, Math.max(2, splat));
+                gl.drawArrays(gl.POINTS, 0, dress(body, FEW));
+                gl.disable(gl.DEPTH_TEST);
+                gl.enable(gl.BLEND);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                look(0, notes.sheets[i].picture);
+            }
+            gl.uniform1f(uniform.uSplat, 0);
+            gl.drawArrays(gl.POINTS, 0, dress(body, thin));
         });
     }
 
@@ -342,13 +505,13 @@
     function drawStill() {
         shown.forEach((body) => {
             body.arrive = 1;
-            [body.roll, body.pitch] = [body.lean, body.nod];
-            if (body.now.kind === 'knight') body.now.yaw = gaze(body);
+            [body.roll, body.pitch] = [body.lean + tiltOf(body.now, body), THINGS[body.now.kind].nod];
+            if (THINGS[body.now.kind].swing) body.now.yaw = gaze(body.now, body);
         });
         render();
     }
 
-    // Where each piece belongs: across, down, height of the piece, lean, nod, and which way a knight looks.
+    // Where each thing belongs, and how big it can be there.
     function resize() {
         width = stage.clientWidth;
         height = stage.clientHeight;
@@ -356,21 +519,32 @@
         const upright = height > width;
         const above = name.offsetTop; // the room over the name
         const full = upright ? Math.min(above * 1.18, width * 1.62) : between(above * 1.8, height * 0.95, width * 0.72);
-        const middle = 70 + full / 2; // the crowns stay clear of the menu
+        // across, how much of the full height and of the page it may take, lean, and which way it looks
         const stations = upright
-            ? [[0.5, Math.max(middle, above * 0.56), 1, 0.04, 0.1, 1]]
-            : [[0.7, middle, 1, 0.02, 0.1, 1], [0.27, middle * 1.05, 1.02, 0.25, 0.26, 1]];
+            ? [[0.5, 1, 1.12, 0.04, 1]]
+            : [[0.7, 1, 0.62, 0.02, -1], [0.23, 0.9, 0.45, 0.1, 1]];
+        // Where there is no room for a body it hands its thing back, and takes the next one when there is.
         shown = bodies.slice(0, stations.length);
-        stations.forEach(([x, y, size, lean, nod, looks], i) => {
+        bodies.slice(stations.length).filter((body) => body.now).forEach((body) => {
+            waiting.unshift(...[body.now, body.next].filter(Boolean).map((thing) => thing.kind));
+            Object.assign(body, { now: null, next: null, change: 0, arrive: 0, station: null });
+        });
+        stations.forEach(([x, tallest, widest, lean, looks], i) => {
             const body = bodies[i];
-            if (body.size === 1) [body.roll, body.pitch, body.now.yaw] = [lean, nod, body.now.kind === 'knight' ? (looks > 0 ? -0.42 : -2.72) : body.now.yaw];
-            Object.assign(body, { home: { x: x * width, y }, size: size * full, lean, nod, looks, aside: upright ? -0.1 * width * looks : 0 });
+            body.now = body.now || makeThing(waiting.shift());
+            const fit = ({ wide, tall }) => Math.min((full * tallest) / tall, (width * widest) / wide);
+            const down = (thing) => Math.max(above * 0.53, 64 + (fit(thing) * thing.tall) / 2);
+            const settled = body.station;
+            Object.assign(body, { station: { x: x * width, fit, down }, size: full, lean, looks, stray: upright ? 0.4 : 1 });
+            if (!settled) [body.roll, body.pitch] = [lean + tiltOf(body.now, body), THINGS[body.now.kind].nod];
+            if (body.arrive <= 0 && THINGS[body.now.kind].swing) body.now.yaw = gaze(body.now, body);
         });
 
         const pixels = [width, canvas.clientHeight].map((length) => Math.round(length * ratio));
         if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels; // this also wipes it
         gl.viewport(0, 0, ...pixels);
         gl.uniform2f(uniform.uView, width, canvas.clientHeight);
+        sizeNotes();
         gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 44 : 64) ** 2);
         findMenu();
         if (reducedMotion.matches) drawStill();
@@ -397,18 +571,24 @@
         }
     }
 
-    // How deep inside a piece a point is: 0 outside, 1 on its middle line.
+    // How deep inside a thing a point is: 0 outside, 1 well within. A few hundred of its dots stand in for the rest.
     function depth(body, x, y) {
+        const dots = strung[body.now.kind];
+        if (!dots) return 0;
         const centre = centreOf(body);
+        const scale = scaleOf(body.now, body);
+        const [a, b] = [Math.cos(body.now.yaw), Math.sin(body.now.yaw)];
         const [c, s] = [Math.cos(body.roll), Math.sin(body.roll)];
-        const [dx, dy] = [(x - centre.x) / body.size, (centre.y - y) / body.size];
-        const [px, py] = [dx * c + dy * s, dy * c - dx * s]; // as if it stood straight
-        let away = Math.hypot(px, py - between(py, -0.4, 0.4));
-        if (body.now.kind === 'knight') {
-            const k = between((px * body.looks + 0.02) / 0.4, 0, 1);
-            away = Math.min(away, Math.hypot(px * body.looks - k * 0.36, py - 0.28 + k * 0.26));
+        const [d, t] = [Math.cos(body.pitch), Math.sin(body.pitch)];
+        const [px, py] = [(x - centre.x) / body.size, (centre.y - y) / body.size];
+        let near = 1;
+        for (let i = 0; i < dots.length; i += 6 * 181) {
+            const [qx, qy, qz] = [(a * dots[i] + b * dots[i + 2]) * scale, dots[i + 1] * scale, (a * dots[i + 2] - b * dots[i]) * scale];
+            const dx = c * qx - s * d * qy + s * t * qz - px;
+            const dy = s * qx + c * d * qy - c * t * qz - py;
+            near = Math.min(near, dx * dx + dy * dy);
         }
-        return between((0.25 - away) / 0.12, 0, 1);
+        return between((0.085 - Math.sqrt(near)) / 0.05, 0, 1);
     }
 
     function under(event) {
@@ -501,12 +681,19 @@
     resize();
     updateMotion();
 
-    // Weave the pieces still to come one at a time, between frames, so none of them holds up a change.
-    const ahead = [...waiting];
-    const weaveAhead = () => {
-        if (!ahead.length || reducedMotion.matches) return;
-        weave(ahead.shift());
-        setTimeout(weaveAhead, 250);
-    };
-    setTimeout(weaveAhead, 2600);
+    // The first ones as soon as they can come, then the rest one at a time, between frames.
+    async function fetchThing(kind) {
+        const answer = await fetch(`assets/shapes/${kind}.bin?v=20261230`);
+        if (!answer.ok) return;
+        strung[kind] = string(await answer.arrayBuffer());
+        if (reducedMotion.matches) drawStill();
+    }
+    const quietly = (kind) => fetchThing(kind).catch(() => {}).then(() => { if (!strung[kind]) missing.add(kind); });
+    const pause = (time) => new Promise((done) => { setTimeout(done, time); });
+    Promise.all(shown.map((body) => quietly(body.now.kind))).then(async () => {
+        for (const kind of Object.keys(THINGS).filter((some) => !strung[some])) {
+            await pause(300);
+            await quietly(kind);
+        }
+    });
 })();

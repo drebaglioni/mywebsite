@@ -1,4 +1,4 @@
-// Home's menu is a small pawn, made of the same dots as the big pieces. Point at it, tap it or tab into it and
+// Home's menu is a small pawn, made of the same dots as the giant things adrift. Point at it, tap it or tab into it and
 // its dots leave to spell the pages; move away and they come back. Underneath, the words are ordinary links.
 (() => {
     const header = document.querySelector('.site-header');
@@ -15,7 +15,7 @@
     const [ROWS, LINES] = [72, 36];
     const COUNT = ROWS * LINES;
     const INKS = ['#3f6cf0', '#2850d8', '#1238bc', '#0424a0'];
-    const body = chessPieces.build('pawn', ROWS, LINES);
+    const body = turnPawn(ROWS, LINES);
     const dots = Array.from({ length: COUNT }, (_, i) => ({
         at: body.subarray(i * 6, i * 6 + 3),
         facing: body.subarray(i * 6 + 3, i * 6 + 6),
@@ -39,6 +39,36 @@
     let frame = 0;
     let last = 0;
     let wiped = false;
+
+    // The pawn, turned as if on a lathe. Each dot gets its place and the way it faces.
+    function turnPawn(rows, lines) {
+        const outline = [[0, 0], [0.293, 0], [0.315, 0.02], [0.315, 0.055], [0.279, 0.075], [0.27, 0.095], [0.282, 0.11], [0.276, 0.1325],
+            [0.2205, 0.17], [0.19, 0.215], [0.152, 0.29], [0.123, 0.38], [0.107, 0.47], [0.1, 0.55], [0.103, 0.6], [0.172, 0.632],
+            [0.18, 0.648], [0.165, 0.665], [0.11, 0.682]]; // how far from the middle, how high
+        for (let angle = -56; angle < 91; angle += 146 / 11) { // and its head
+            const turn = (angle * Math.PI) / 180;
+            outline.push([0.165 * Math.cos(turn), 0.835 + 0.165 * Math.sin(turn)]);
+        }
+        const mix = ([a, b], [c, d], k) => [a + (c - a) * k, b + (d - b) * k];
+        const line = [outline[0], ...outline.slice(1).flatMap((to, i) => [mix(outline[i], to, 0.25), mix(outline[i], to, 0.75)]), outline.at(-1)];
+        const far = [0];
+        line.slice(1).forEach((to, i) => far.push(far[i] + Math.hypot(to[0] - line[i][0], to[1] - line[i][1])));
+        const path = Array.from({ length: rows }, (_, j) => {
+            const want = (far.at(-1) * (j + 0.5)) / rows;
+            const at = far.findIndex((length) => length >= want) - 1;
+            return mix(line[at], line[at + 1], (want - far[at]) / (far[at + 1] - far[at]));
+        });
+        return new Float32Array(path.flatMap(([r, y], j) => {
+            const [below, above] = [path[Math.max(0, j - 1)], path[Math.min(rows - 1, j + 1)]];
+            const [out, up] = [above[1] - below[1], below[0] - above[0]];
+            const steep = Math.hypot(out, up);
+            return Array.from({ length: lines }, (_, i) => {
+                const turn = (i / lines) * Math.PI * 2 + 2.2 * y; // the lines wind a little on their way up
+                const [c, s] = [Math.cos(turn), Math.sin(turn)];
+                return [c * r, y - 0.5, s * r, (c * out) / steep, up / steep, (s * out) / steep];
+            }).flat();
+        }));
+    }
 
     const ease = (k) => k * k * k * (k * (k * 6 - 15) + 10);
     const between = (value, low, high) => Math.min(high, Math.max(low, value));

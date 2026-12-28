@@ -1,4 +1,4 @@
-/* Home: the name, the menu and giant chess pieces adrift (scripts/home.js). Nothing else. */
+/* Home: the name, the menu and giant things adrift (scripts/home.js). Nothing else. */
 body {
     position: fixed;
     inset: 0;
@@ -29,7 +29,7 @@ body {
 .is-grabbable .shape { cursor: grab; }
 .is-dragging .shape { cursor: grabbing; }
 
-/* Always in front of the pieces. */
+/* Always in front of the things. */
 .name {
     position: absolute;
     left: var(--gutter);
@@ -53,7 +53,7 @@ body {
 /* Both lines are set to the same measure, so the name reads as one block. */
 .name span:first-child { font-size: 1.122em; }
 
-/* The menu is a small pawn, made of the same dots as the big pieces, and its dots spell the pages
+/* The menu is a small pawn, made of the same dots as the giant things, and its dots spell the pages
    (scripts/menu.js). The words are set in the letters of the name. */
 .site-header {
     --pawn: clamp(84px, 7vw, 124px);

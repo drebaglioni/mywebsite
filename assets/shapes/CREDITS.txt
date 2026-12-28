@@ -1,0 +1,23 @@
+The big dotted shapes on the home page. Each .bin file is a bundle of lines that scripts/home.js strings with dots.
+scripts/make_shapes.py draws them from the sources below.
+
+man      A drawing by Andrea Baglioni, 2020. Not in this repository.
+
+shoe     Made from "Materials Variants Shoe", (c) 2021 Shopify, licensed CC BY 4.0. Reduced to lines, without its
+         colours or logos.
+         https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe
+         https://creativecommons.org/licenses/by/4.0/
+         Source file: shoe/MaterialsVariantsShoe.bin
+
+fly      Made from the fruit fly in FlyBody by the Turaga Lab and Google DeepMind, licensed Apache 2.0
+         (LICENSE-FlyBody.txt). Posed and reduced to lines.
+         https://github.com/TuragaLab/flybody
+         Source folder: flybody, a copy of that repository
+
+brain    Made from fsaverage5, the average of forty people's brains that comes with FreeSurfer, under the FreeSurfer
+         Software License (LICENSE-FreeSurfer.txt). Reduced to lines.
+         https://github.com/freesurfer/freesurfer
+         Source files: brain/pial_left.gii.gz and brain/pial_right.gii.gz, as packed in nilearn/datasets/data/fsaverage5
+
+knight, ball, book and tape are drawn in code. The knight comes from this site's own chess pieces, which
+make_shapes.py reads from pieces.js:  git show b1a4d8f:scripts/pieces.js > <sources>/pieces.js
