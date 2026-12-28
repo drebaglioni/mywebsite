@@ -5,7 +5,7 @@
     const canvas = document.getElementById('shape');
     const stage = document.querySelector('.stage');
     const name = document.querySelector('.name');
-    const links = document.querySelectorAll('.site-links, .site-header .menu-button');
+    const header = document.querySelector('.site-header');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const MARKS = 16; // how many recent pointer movements are still stirring the dots
@@ -140,6 +140,8 @@
     const seeds = Float32Array.from({ length: DOTS * 3 }, Math.random);
     let uniform = null;
     let place = null;
+    let menu = null; // left, top, right, bottom
+    let menuGoal = null;
     let seedBuffer = null;
     let woven = {};
 
@@ -296,6 +298,7 @@
     function render() {
         gl.uniform1f(uniform.uTime, time);
         gl.uniform4fv(uniform.uMarks, markData);
+        gl.uniform4fv(uniform.uMenu, menu);
         gl.clear(gl.COLOR_BUFFER_BIT);
         shown.forEach((body) => {
             const centre = centreOf(body);
@@ -332,6 +335,7 @@
         // Small steps keep the physics steady when the screen is slow.
         const steps = Math.ceil(seconds / 0.02) || 1;
         for (let i = 0; i < steps; i += 1) move(seconds / steps);
+        menu = menu.map((side, i) => side + (menuGoal[i] - side) * (1 - Math.exp(-seconds * 7)));
         render();
     }
 
@@ -368,9 +372,19 @@
         gl.viewport(0, 0, ...pixels);
         gl.uniform2f(uniform.uView, width, canvas.clientHeight);
         gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 44 : 64) ** 2);
-        const menu = [...links].map((link) => link.getBoundingClientRect()).find((box) => box.width) || { left: 0, top: -99, right: 0, bottom: -99 };
-        gl.uniform4f(uniform.uMenu, menu.left - 4, menu.top + 8, menu.right + 4, menu.bottom - 8);
+        findMenu();
         if (reducedMotion.matches) drawStill();
+    }
+
+    // The dots make room for the menu, whether it is the pawn or the words.
+    function findMenu() {
+        const [pawn, words] = [header.querySelector('.pawn'), header.querySelector('.site-links')].map((part) => part.getBoundingClientRect());
+        const open = header.classList.contains('is-open') || (header.classList.contains('is-arriving') && width > 760);
+        menuGoal = [open ? Math.min(pawn.left, words.left) : pawn.left, open ? Math.min(pawn.top, words.top) : pawn.top, pawn.right, open ? Math.max(pawn.bottom, words.bottom) : pawn.bottom];
+        menu = menu || menuGoal.slice();
+        if (!reducedMotion.matches) return;
+        menu = menuGoal.slice();
+        if (shown.length) render();
     }
 
     function updateMotion() {
@@ -479,6 +493,7 @@
     });
 
     addEventListener('resize', resize, { passive: true });
+    header.addEventListener('menuchange', findMenu);
     document.addEventListener('visibilitychange', updateMotion);
     reducedMotion.addEventListener('change', updateMotion);
     document.fonts.ready.then(resize); // the menu changes width when its typeface arrives

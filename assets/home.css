@@ -53,31 +53,57 @@ body {
 /* Both lines are set to the same measure, so the name reads as one block. */
 .name span:first-child { font-size: 1.122em; }
 
-/* The name is already the page, so the menu stands alone on the right. */
-.site-header { justify-content: flex-end; }
-
-/* The menu is set in the same letters as the name. */
-.site-links a,
-.menu-button,
-.site-menu nav a {
-    font-family: var(--display);
-    font-weight: 900;
-    font-stretch: 150%;
-    line-height: 1;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+/* The menu is a small pawn, made of the same dots as the big pieces, and its dots spell the pages
+   (scripts/menu.js). The words are set in the letters of the name. */
+.site-header {
+    --pawn: clamp(84px, 7vw, 124px);
+    --dots: #1238bc;
+    align-items: flex-start;
+    justify-content: flex-end;
+    height: auto;
+    padding-top: 10px;
+    color: var(--dots);
+    pointer-events: none;
 }
 
-.site-links { gap: clamp(16px, 2vw, 40px); }
+.pawn {
+    position: relative;
+    width: calc(var(--pawn) * 0.72);
+    height: calc(var(--pawn) * 1.16);
+    margin-right: calc(var(--pawn) * -0.14);
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pawn:focus-visible { outline-color: var(--orange); outline-offset: -4px; }
+.pawn span { display: none; }
+
+.site-header canvas { position: fixed; top: 0; left: 0; pointer-events: none; }
+
+.site-links {
+    gap: clamp(16px, 2vw, 40px);
+    height: calc(var(--pawn) * 1.16);
+    padding: 0 clamp(8px, 1vw, 20px) 0 24px;
+}
 
 .site-links a {
     display: inline-grid;
     align-content: center;
     justify-items: center;
     background: none;
-    font-size: clamp(13px, 1.22vw, 24px);
-    transition: color 200ms linear;
+    font: 900 clamp(13px, 1.22vw, 24px)/1 var(--display);
+    font-stretch: 150%;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: color 200ms linear, opacity 120ms linear;
 }
+
+.is-spelled .site-links a { opacity: 1; transition-duration: 200ms, 200ms; }
+.is-open .site-links, .is-arriving .site-links { pointer-events: auto; }
 
 /* Holds each word's full width, so folding one never nudges the others. */
 .site-links a::after {
@@ -87,18 +113,11 @@ body {
     visibility: hidden;
 }
 
-/* On a phone the name stands tall, and so does its menu. */
-.menu-button { font-size: 27px; font-stretch: 62%; letter-spacing: 0; }
-.site-menu nav a { font-size: min(21vw, 13svh); font-stretch: 62%; line-height: 0.86; letter-spacing: 0; }
-
-.site-links a:focus-visible,
-.site-menu nav a:focus-visible { color: var(--orange); }
+.site-links a:focus-visible { color: var(--orange); }
 
 /* Only where there is a pointer: on phones a tap would leave the word stuck. */
 @media (hover: hover) {
-    .site-links a:hover,
-    .menu-button:hover,
-    .site-menu nav a:hover { color: var(--orange); }
+    .site-links a:hover { color: var(--orange); }
 }
 
 /* A word folds and opens when touched. */
@@ -119,6 +138,43 @@ body {
 }
 
 @media (max-width: 760px) {
+    /* The pages stand in a column over the name, in its tall letters. */
+    .site-links {
+        position: fixed;
+        top: calc(var(--pawn) * 1.16 + 4px);
+        left: var(--gutter);
+        display: grid;
+        gap: 0;
+        height: auto;
+        padding: 0;
+    }
+
+    .site-links a {
+        justify-items: start;
+        min-height: 0;
+        font-size: min(21.5vw, 10.6svh);
+        font-stretch: 62%;
+        line-height: 0.9;
+        letter-spacing: 0;
+    }
+
+    .site-links a::after { content: none; }
+    .site-header.is-arriving:not(.is-open) .site-links { pointer-events: none; }
+    .site-header.is-arriving .site-links a { opacity: 0; }
+
+    .pawn span {
+        position: absolute;
+        top: 30px;
+        right: calc(var(--pawn) * 0.14);
+        display: block;
+        font: 900 27px/1 var(--display);
+        font-stretch: 62%;
+        text-transform: uppercase;
+        opacity: 0;
+    }
+
+    .is-arriving.is-spelled .pawn span { opacity: 1; }
+
     /* Upright screens get tall letters instead of small wide ones. */
     .name {
         --name-from: 100%;

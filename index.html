@@ -16,9 +16,10 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/Anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/site.css">
-    <link rel="stylesheet" href="assets/home.css?v=20261228">
+    <link rel="stylesheet" href="assets/home.css?v=20261229">
     <link rel="stylesheet" href="assets/transitions.css">
     <script src="scripts/transitions.js"></script>
+    <noscript><style>.site-links { pointer-events: auto; } .site-links a { opacity: 1; } .pawn { display: none; }</style></noscript>
 </head>
 <body>
     <header class="site-header">
@@ -29,26 +30,17 @@
             <a href="cinema.html" data-word="Cinema">Cinema</a>
             <a href="swag.html" data-word="Studio">Studio</a>
         </nav>
-        <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
+        <button class="pawn" type="button" aria-label="Menu" aria-expanded="true"><span aria-hidden="true">Menu</span></button>
+        <canvas aria-hidden="true"></canvas>
     </header>
-    <div class="site-menu" id="site-menu" popover>
-        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close</button>
-        <nav aria-label="Menu">
-            <a href="index.html" aria-current="page">Home</a>
-            <a href="about.html">About</a>
-            <a href="projects.html">Projects</a>
-            <a href="other.html">Library</a>
-            <a href="cinema.html">Cinema</a>
-            <a href="swag.html">Studio</a>
-        </nav>
-    </div>
 
     <main class="stage">
         <h1 class="name display" aria-label="Andrea Baglioni"><span aria-hidden="true">Andrea</span><span aria-hidden="true">Baglioni</span></h1>
         <canvas class="shape" id="shape" aria-hidden="true"></canvas>
     </main>
 
-    <script src="scripts/pieces.js?v=20261228"></script>
-    <script src="scripts/home.js?v=20261228"></script>
+    <script src="scripts/pieces.js?v=20261229"></script>
+    <script src="scripts/menu.js?v=20261229"></script>
+    <script src="scripts/home.js?v=20261229"></script>
 </body>
 </html>
