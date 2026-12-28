@@ -53,7 +53,9 @@ class FlyGambitTests(unittest.TestCase):
         ).read_text(encoding="utf-8"))
 
     def test_page_keeps_the_primary_interface_focused(self):
-        self.assertIn("The chessboard is an obstacle course—not a chess game.", self.page)
+        self.assertIn("The system does not play chess", self.page)
+        for tagline in ("not a chess game", "The route became movement", "See. Choose. Move.", "Watch the planner choose", "Next room"):
+            self.assertNotIn(tagline, self.page)
         self.assertIn("route completion on unseen boards", self.page)
         self.assertEqual(self.page.count('<button class="control'), 2)
         self.assertNotIn("Local sensor crop", self.page)
@@ -65,8 +67,9 @@ class FlyGambitTests(unittest.TestCase):
         poster = self.repository / "assets" / "images" / "fly-gambit" / "flybody-a1-f7-start.png"
         camera = self.repository / "assets" / "images" / "fly-gambit" / "overhead-camera-observation.png"
 
-        self.assertIn("Can a neural navigator steer a physically simulated fly", self.page)
-        self.assertIn("See. Choose. Move.", self.page)
+        self.assertIn("steers a physically simulated fly", self.page)
+        for part in ("Camera", "Navigator", "FlyBody"):
+            self.assertIn(f"<h2>{part}</h2>", self.page)
         self.assertIn('src="assets/video/fly-gambit/flybody-a1-f7.mp4"', self.page)
         self.assertIn("The default\n                A1 → F7 route is the command", self.page)
         self.assertGreater(video.stat().st_size, 100_000)

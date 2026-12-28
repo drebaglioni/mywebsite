@@ -2,9 +2,7 @@
   {
     "id": "moses",
     "name": "Moses",
-    "edition": "01",
     "subtitle": "Mock-Neck Sweater",
-    "caption": "After Moses Rosenthaler — workmanlike, sculptural, never precious.",
     "material": "Dense, compact, heavyweight knit. Sweatshirt-like substance, 600–650g.",
     "construction": "Fully fashioned. Milano tube collar.",
     "sizes": ["S", "M", "L", "XL"],
@@ -34,9 +32,7 @@
   {
     "id": "nido",
     "name": "Nido",
-    "edition": "02",
     "subtitle": "Cropped Mock-Neck Pullover",
-    "caption": "Brushed French terry, garment-dyed. Built for the studio, tested in the cold.",
     "material": "Heavyweight brushed back French terry. 60% wool, 40% polyester. 500 GSM.",
     "construction": "Self-fabric double-layer stand collar with lightweight fusible interlining. YKK #3 reversed coil zip. Centered horizontal screen-printed wordmark on the back.",
     "sizes": ["S", "M", "L", "XL"],
@@ -86,9 +82,7 @@
   {
     "id": "octo",
     "name": "Octo",
-    "edition": "03",
     "subtitle": "Psyche Field Hood",
-    "caption": "A black hooded shell traced with white octopus-field lines.",
     "material": "Lightweight technical shell in black with high-contrast white field graphics.",
     "construction": "Full-zip hooded jacket. Elastic cuffs and hem. Front and back graphic linework following the hood, sleeves, and body.",
     "sizes": ["S", "M", "L", "XL"],

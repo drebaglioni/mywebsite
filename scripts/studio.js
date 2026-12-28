@@ -19,13 +19,15 @@
         return node;
     }
 
-    function openDetail(piece) {
+    function openDetail(piece, colour) {
         content.replaceChildren(
-            element('img', { src: piece.close, alt: `${piece.name}, close-up of the fabric` }),
+            element('img', { src: colour.close || piece.close, alt: `${piece.name}, close-up of the fabric` }),
             element('h2', { className: 'display', id: 'piece-detail-name', textContent: piece.name }),
             element('p', { textContent: piece.subtitle }),
-            element('dl', {}, [['Fabric', piece.material], ['Construction', piece.construction], ['Sizes', piece.sizes.join(', ')], ['Status', piece.status]]
-                .map(([term, value]) => element('div', {}, [element('dt', { textContent: term }), element('dd', { textContent: value })])))
+            element('dl', {}, [['Fabric', piece.material], ['Construction', piece.construction], ['Print', piece.print], ['Sizes', piece.sizes.join(', ')], ['Made', piece.made], ['Status', piece.status]]
+                .filter(([, value]) => value)
+                .map(([term, value]) => element('div', {}, [element('dt', { textContent: term }), element('dd', { textContent: value })]))),
+            element('a', { className: 'text-button', textContent: 'Email', href: `mailto:${CONTACT}?subject=${encodeURIComponent(piece.name)}` })
         );
         detail.showModal();
         detail.scrollTop = 0;
@@ -37,7 +39,6 @@
         const colourName = element('span', { className: 'piece-colour' });
         const turn = element('button', { type: 'button', className: 'text-button' });
         const details = element('button', { type: 'button', className: 'text-button', textContent: 'Details' });
-        const request = element('a', { className: 'text-button', textContent: 'Request access' });
         const dots = piece.colorways.map((colour, position) => {
             const dot = element('button', { type: 'button', className: 'dot', ariaLabel: colour.name });
             dot.style.setProperty('--dot', colour.swatch);
@@ -48,9 +49,8 @@
             photo,
             element('h2', { className: 'display piece-name', textContent: piece.name }),
             element('div', { className: 'piece-side' }, [
-                element('p', { className: 'piece-line', textContent: piece.caption }),
                 element('div', { className: 'piece-dots' }, piece.colorways.length > 1 ? [...dots, colourName] : [colourName]),
-                element('div', { className: 'piece-actions' }, [turn, details, request])
+                element('div', { className: 'piece-actions' }, [turn, details])
             ])
         ]);
 
@@ -61,23 +61,22 @@
             section.style.setProperty('--wall', wall);
             section.style.setProperty('--on-wall', light ? '#0b0b0c' : '#f2f0e6');
             photo.src = colour[state.view];
-            photo.alt = `${piece.name} in ${colour.name}, ${state.view}`;
+            photo.alt = `${piece.name}, ${colour.name}, ${state.view}`;
             colourName.textContent = colour.name;
             turn.textContent = state.view === 'front' ? 'See the back' : 'See the front';
-            request.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${piece.name}, ${colour.name}`)}`;
             dots.forEach((dot, position) => dot.setAttribute('aria-pressed', String(position === state.colour)));
             paintHeader();
         }
 
         turn.addEventListener('click', () => { state.view = state.view === 'front' ? 'back' : 'front'; update(); });
-        details.addEventListener('click', () => openDetail(piece));
+        details.addEventListener('click', () => openDetail(piece, piece.colorways[state.colour]));
         collection.append(section);
         update();
     }
 
     // The menu takes the text colour of whichever garment is behind it.
     function paintHeader() {
-        const under = [...document.querySelectorAll('.piece, .closing, .next-room')]
+        const under = [...document.querySelectorAll('.piece')]
             .find((section) => section.getBoundingClientRect().bottom > 32);
         const colour = under ? getComputedStyle(under).color : '';
         document.documentElement.style.setProperty('--header-ink', colour);

@@ -259,6 +259,7 @@
             display: block;
             width: max-content;
             max-width: calc(100vw - 56px);
+            margin-top: 32px;
             color: var(--blue);
             font-weight: 800;
             text-decoration: none;
@@ -305,19 +306,6 @@
             top: 40vh;
         }
 
-        .node-label {
-            display: inline-block;
-            margin: 0 0 8px 0.35rem;
-            padding: 3px 6px 4px;
-            background: var(--paper);
-            border: 1px solid var(--blue);
-            font-family: "Courier New", Courier, monospace;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: lowercase;
-        }
-
         .node-title {
             position: relative;
             display: block;
@@ -355,14 +343,9 @@
             transition: opacity 260ms ease;
         }
 
-        .node-label {
-            transition: opacity 160ms ease;
-        }
-
         .has-backdrop .greiman-layer,
         .has-backdrop .fold-fragment,
-        .has-backdrop .diagram-lines,
-        .has-backdrop .project-node:not(.is-active) .node-label {
+        .has-backdrop .diagram-lines {
             opacity: 0;
         }
 
@@ -372,12 +355,6 @@
 
         .project-node.is-active {
             z-index: 16;
-        }
-
-        .project-node:focus-visible .node-label,
-        .project-node.is-active .node-label {
-            background: var(--blue);
-            color: var(--paper);
         }
 
         .project-node:focus-visible .node-title,
@@ -515,6 +492,7 @@
             .project-node {
                 width: max-content;
                 max-width: calc(100vw - 32px);
+                margin-top: 30px;
             }
 
             .project-node.vault {
@@ -557,11 +535,6 @@
             .project-node.gambit {
                 left: 7vw;
                 top: 75vh;
-            }
-
-            .node-label {
-                font-size: 9px;
-                margin-bottom: 6px;
             }
 
             .node-title {
@@ -621,37 +594,30 @@
             </svg>
 
             <a class="project-node vault" data-project="vault" href="https://vault.drebaglioni.com" target="_blank" rel="noopener noreferrer">
-                <span class="node-label">vault.drebaglioni.com</span><br>
                 <span class="node-title">The Vault</span>
             </a>
 
             <a class="project-node library" data-project="library" href="other.html">
-                <span class="node-label">other.html</span><br>
                 <span class="node-title">Library</span>
             </a>
 
             <a class="project-node cinema" data-project="cinema" href="cinema.html">
-                <span class="node-label">cinema.html</span><br>
                 <span class="node-title">Cinema</span>
             </a>
 
             <a class="project-node mind" data-project="mind" href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer">
-                <span class="node-label">mind.drebaglioni.com</span><br>
                 <span class="node-title">My Actual Mind</span>
             </a>
 
             <a class="project-node swag" data-project="swag" href="swag.html">
-                <span class="node-label">swag.html</span><br>
                 <span class="node-title">Swag</span>
             </a>
 
             <a class="project-node half" data-project="half" href="https://sf-half-course-atlas.a-baglioni.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label="Open SF Half project">
-                <span class="node-label">course atlas</span><br>
                 <span class="node-title">SF Half</span>
             </a>
 
             <a class="project-node gambit" data-project="gambit" href="fly-gambit.html">
-                <span class="node-label">fly-gambit.html</span><br>
                 <span class="node-title">Fly’s Gambit</span>
             </a>
         </section>

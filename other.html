@@ -633,25 +633,6 @@
             }
         }
 
-        .library-detail h3 {
-            display: inline-flex;
-            align-items: baseline;
-            gap: 0.42em;
-            font-size: 1.72rem;
-            font-stretch: condensed;
-            font-weight: 800;
-            letter-spacing: -0.032em;
-            line-height: 0.9;
-            margin-bottom: 0.9rem;
-            color: #ff1f8e;
-            background: var(--text-strong);
-            border: 1px solid var(--text-strong);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                0 12px 28px rgba(10, 14, 18, 0.22);
-            padding: 0.32em 0.4em 0.38em;
-        }
-
         .detail-close {
             position: absolute;
             top: 1.55rem;
@@ -681,12 +662,22 @@
             color: var(--text-muted);
         }
 
+        /* The book's own title carries the pink-on-black heading. */
         .detail-content h4 {
-            font-size: 1.03rem;
-            line-height: 1.2;
-            text-transform: uppercase;
-            letter-spacing: -0.035em;
-            color: var(--text-strong);
+            width: fit-content;
+            max-width: calc(100% - 84px);
+            min-height: 44px;
+            margin-bottom: 0.35rem;
+            padding: 0.4em 0.45em 0.44em;
+            font-size: 1.35rem;
+            font-stretch: condensed;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.032em;
+            text-wrap: balance;
+            color: #ff1f8e;
+            background: var(--text-strong);
+            box-shadow: 0 12px 28px rgba(10, 14, 18, 0.22);
         }
 
         .detail-content strong {
@@ -920,7 +911,6 @@
         </section>
 
         <aside class="library-detail" id="library-detail" aria-live="polite">
-            <h3><span>Entry</span><span>Detail</span></h3>
             <button class="detail-close" id="detail-close" type="button">Close</button>
             <div id="detail-content" class="detail-content"></div>
         </aside>

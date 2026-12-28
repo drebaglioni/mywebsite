@@ -227,7 +227,7 @@
         const choice = rankedLegalChoice(probabilities);
         if (!choice) {
             stopPolicy();
-            statusLine.innerHTML = `Policy <em>trapped</em>`;
+            statusLine.innerHTML = `<em>Trapped</em>`;
             journeyLine.textContent = "No legal move is available from this square.";
             return;
         }
@@ -248,7 +248,7 @@
         if (state.steps >= 32) {
             stopPolicy();
             statusLine.innerHTML = `Route <em>failed</em>`;
-            journeyLine.textContent = "The policy did not reach the destination within 32 moves.";
+            journeyLine.textContent = "It did not reach the destination within 32 moves.";
             return;
         }
         state.timer = window.setTimeout(takePolicyStep, reducedMotion.matches ? 80 : 390);
@@ -272,7 +272,7 @@
         if (!state.policy) return;
         if (state.running) {
             stopPolicy();
-            statusLine.innerHTML = `Policy <em>paused</em>`;
+            statusLine.innerHTML = `<em>Paused</em>`;
             journeyLine.textContent = `Paused on the way to ${squareName(state.target.x, state.target.y)}.`;
             return;
         }
@@ -283,8 +283,8 @@
         }
         state.running = true;
         boardStage.classList.add("is-running");
-        runButton.textContent = "Pause policy";
-        statusLine.innerHTML = `Policy <em>running</em>`;
+        runButton.textContent = "Pause";
+        statusLine.innerHTML = `<em>Running</em>`;
         journeyLine.textContent = `Destination ${squareName(state.target.x, state.target.y)}.`;
         takePolicyStep();
     }
@@ -292,7 +292,7 @@
     function stopPolicy() {
         state.running = false;
         boardStage.classList.remove("is-running");
-        runButton.textContent = "Run policy";
+        runButton.textContent = "Run";
         if (state.timer) window.clearTimeout(state.timer);
         state.timer = null;
     }
@@ -314,8 +314,8 @@
         state.steps = 0;
         state.trail = [{ ...state.agent }];
         statusLine.innerHTML = `Target <em>${squareName(x, y)}</em>`;
-        journeyLine.textContent = "Destination selected. Starting the trained policy.";
-        runButton.textContent = "Run policy";
+        journeyLine.textContent = "Starting.";
+        runButton.textContent = "Run";
         render();
         if (autoRun) runPolicy();
     }
@@ -413,12 +413,12 @@
             successMetric.textContent = `${(state.policy.metrics.rolloutSuccessRate * 100).toFixed(1)}%`;
             modelState.textContent = "model ready";
             statusLine.innerHTML = `Ready <em>${squareName(state.target.x, state.target.y)}</em>`;
-            journeyLine.textContent = "Choose any open square, or run the example route.";
+            journeyLine.textContent = "Choose any open square, or press Run.";
             enableControls();
             render();
         } catch (error) {
             modelState.textContent = "load failed";
-            statusLine.innerHTML = `Policy <em>unavailable</em>`;
+            statusLine.innerHTML = `<em>Unavailable</em>`;
             journeyLine.textContent = "The saved model could not be loaded.";
             console.error(error);
         }

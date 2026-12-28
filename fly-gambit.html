@@ -48,23 +48,17 @@
         <header class="opening">
             <canvas class="giant" id="giant" aria-hidden="true"></canvas>
             <h1 class="display">Fly’s <span>Gambit</span></h1>
-            <p>Can a neural navigator steer a physically simulated fly across a chessboard? <a href="#film">Watch the verified run</a></p>
         </header>
 
-        <section class="film" id="film" aria-labelledby="physical-title">
+        <section class="film" id="film" aria-label="Simulation">
             <figure>
                 <video controls muted autoplay loop playsinline preload="metadata" poster="assets/images/fly-gambit/flybody-a1-f7-start.png" aria-describedby="simulation-caption">
                     <source src="assets/video/fly-gambit/flybody-a1-f7.mp4" type="video/mp4">
                     Your browser does not support the simulation video.
                 </video>
-                <figcaption id="simulation-caption">Orange cylinders are obstacles. Cyan marks F7. The glow follows the simulated fly.</figcaption>
+                <figcaption id="simulation-caption">Orange: obstacles. Cyan: F7. Glow: the fly.</figcaption>
             </figure>
             <div class="result">
-                <h2 class="display" id="physical-title">The route became movement.</h2>
-                <p>
-                    A camera model found the pieces. A navigation model chose a route.
-                    The pretrained FlyBody controller made the biomechanical body walk it.
-                </p>
                 <dl>
                     <div><dt>Route</dt><dd>A1 → F7</dd></div>
                     <div><dt>Board moves</dt><dd>6</dd></div>
@@ -74,41 +68,27 @@
             </div>
         </section>
 
-        <section class="jobs" aria-labelledby="system-title">
-            <h2 class="display" id="system-title" aria-label="See. Choose. Move.">See. Choose. Move.</h2>
+        <section class="jobs" aria-label="How it works">
             <div class="job">
-                <h3>See</h3>
+                <h2>Camera</h2>
                 <p>A trained camera model turns rendered pixels into occupied squares.</p>
                 <img src="assets/images/fly-gambit/overhead-camera-observation.png" alt="Overhead MuJoCo camera view of the obstacle board" loading="lazy">
             </div>
             <div class="job">
-                <h3>Choose</h3>
+                <h2>Navigator</h2>
                 <p>The trained navigator turns the board, start, and target into one of eight directions.</p>
                 <svg viewBox="0 0 300 300" role="img" aria-label="Eight possible directions, one chosen"><path d="M0 0h100v100H0zM200 0h100v100H200zM100 100h100v100H100zM0 200h100v100H0zM200 200h100v100H200z" fill="#b9ccff"/><path d="M100 0h100v100H100zM0 100h100v100H0zM200 100h100v100H200zM100 200h100v100H100z" fill="#fbfaf5"/><circle cx="150" cy="150" r="22" fill="#0b0b0c"/><g transform="rotate(0 150 150)"><path d="M150 104V34" stroke="#0b0b0c" stroke-width="4"/><path d="M141 54L150 34L159 54" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(90 150 150)"><path d="M150 104V34" stroke="#0b0b0c" stroke-width="4"/><path d="M141 54L150 34L159 54" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(135 150 150)"><path d="M150 94V0" stroke="#0b0b0c" stroke-width="4"/><path d="M141 20L150 0L159 20" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(180 150 150)"><path d="M150 104V34" stroke="#0b0b0c" stroke-width="4"/><path d="M141 54L150 34L159 54" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(225 150 150)"><path d="M150 94V0" stroke="#0b0b0c" stroke-width="4"/><path d="M141 20L150 0L159 20" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(270 150 150)"><path d="M150 104V34" stroke="#0b0b0c" stroke-width="4"/><path d="M141 54L150 34L159 54" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(315 150 150)"><path d="M150 94V0" stroke="#0b0b0c" stroke-width="4"/><path d="M141 20L150 0L159 20" fill="none" stroke="#0b0b0c" stroke-width="4"/></g><g transform="rotate(45 150 150)"><path d="M150 94V0" stroke="#ff4f00" stroke-width="12"/><path d="M134 24L150 0L166 24" fill="none" stroke="#ff4f00" stroke-width="12"/></g></svg>
             </div>
             <div class="job">
-                <h3>Move</h3>
-                <p>A published FlyBody controller turns that direction into joint and adhesion control.</p>
+                <h2>FlyBody</h2>
+                <p>The pretrained FlyBody controller turns that direction into joint and adhesion control.</p>
                 <img class="job-fly" src="assets/images/fly-gambit/giant-fly.svg" alt="Drawing of the fly and its six jointed legs" loading="lazy">
             </div>
         </section>
 
-        <header class="lab-intro" id="planner">
-            <div>
-                <h2 class="display">Change the target. Watch the planner choose.</h2>
-            </div>
-            <p>
-                This board runs the saved navigation network in your browser. The default
-                A1 → F7 route is the command used in the physical simulation above.
-            </p>
-        </header>
-
         <section class="lab" aria-label="Interactive neural board-navigation experiment">
             <div class="board-column">
-                <p class="board-caption">
-                    <span>Choose a destination</span>
-                    <span id="moveCounter">step 00</span>
-                </p>
+                <p class="board-caption">Choose a destination<span class="visually-hidden" id="moveCounter">step 00</span></p>
                 <div class="board-stage" id="boardStage">
                     <canvas class="trail-canvas" id="trailCanvas" aria-hidden="true"></canvas>
                     <div class="board-grid" id="boardGrid" role="grid" aria-label="Interactive chessboard"></div>
@@ -182,10 +162,7 @@
 
             <aside class="console" aria-label="Policy console">
                 <section class="console-section">
-                    <div class="section-label">
-                        <span>Live decision</span>
-                        <span class="live-dot" id="modelState">loading</span>
-                    </div>
+                    <span class="visually-hidden" id="modelState">loading</span>
                     <p class="status-line" id="statusLine">Reading <em>weights</em></p>
                     <p class="journey-line" id="journeyLine">Choose any open square to set the destination.</p>
                 </section>
@@ -196,15 +173,17 @@
                 </section>
 
                 <div class="controls">
-                    <button class="control primary" id="runButton" type="button" disabled>Run policy</button>
+                    <button class="control primary" id="runButton" type="button" disabled>Run</button>
                     <button class="control" id="boardButton" type="button" disabled>New board</button>
                 </div>
-
-                <p class="experiment-note">The chessboard is an obstacle course—not a chess game.</p>
 
                 <details class="technical-details">
                     <summary>How the navigator was trained</summary>
                     <div class="technical-body">
+                        <p>
+                This board runs the saved navigation network in your browser. The default
+                A1 → F7 route is the command used in the physical simulation above.
+                        </p>
                         <ol class="method-list">
                             <li><strong>Generate</strong><span>Create randomized boards, starts, targets, and obstacles.</span></li>
                             <li><strong>Teach</strong><span>Use a shortest-path solver to label the best next direction.</span></li>
@@ -228,10 +207,6 @@
             </aside>
         </section>
     </main>
-
-    <footer class="next-room" style="--next: #0b0f13; --next-ink: #ff1f8e">
-        <a href="other.html"><span>Next room</span><strong>Library</strong></a>
-    </footer>
 
     <script src="scripts/fly-gambit.js?v=2"></script>
     <script src="scripts/fly-giant.js"></script>
