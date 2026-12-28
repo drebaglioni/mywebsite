@@ -491,6 +491,7 @@
             room.size(view.w, view.h, ratio);
             paint();
             for (const g of garments) if (g.cloth) { fit(g); if (g.cloth.ride) aim(g, g.word, [g.cloth.ride.x, g.cloth.ride.y, g.cloth.ride.z]); }
+            if (change) { const { ring } = view.words[change.g.piece]; Object.assign(wave, { x: ring.x, y: ring.y }); }
         };
 
         // ---- running
