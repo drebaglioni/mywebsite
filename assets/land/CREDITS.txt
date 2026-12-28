@@ -1,5 +1,38 @@
-The land on the About page (assets/land, drawn by scripts/land.js)
+The places on the About page (assets/land, drawn by scripts/land.js)
 
+
+CYFARTHFA CASTLE, MERTHYR TYDFIL
+Made from two photographs. Cars, scaffolding, a bench and people taken out,
+the surroundings extended, the light changed, cut into layers.
+
+  "Cyfarthfa Castle, Merthyr Tydfil" by John Wilson, CC BY-SA 2.0
+  http://commons.wikimedia.org/wiki/File:Cyfarthfa_Castle,_Merthyr_Tydfil_-_geograph.org.uk_-_1057882.jpg
+
+  "Cyfartha Castle" by Ray Jones, CC BY-SA 2.0 (some of the trees and the hedge)
+  http://commons.wikimedia.org/wiki/File:Cyfartha_Castle_-_geograph.org.uk_-_288517.jpg
+
+The result, wales.webp, is under the same licence:
+  https://creativecommons.org/licenses/by-sa/2.0/
+
+
+NASSAU HALL, PRINCETON UNIVERSITY
+Made from three photographs. Trees and people taken out from in front of it, the
+bell tower redrawn, the lawn and the paths extended, the light changed, cut into layers.
+
+  "Nassau Hall Princeton Uni" by Rohit Hirway, CC BY-SA 3.0
+  http://commons.wikimedia.org/wiki/File:Nassau_Hall_Princeton_Uni.JPG
+
+  "Nassau Hall, Princeton University, Princeton NJ" by John Phelan, CC BY-SA 3.0 (the leaves)
+  http://commons.wikimedia.org/wiki/File:Nassau_Hall,_Princeton_University,_Princeton_NJ.jpg
+
+  "Nassau Hall in the distance, Princeton University, Princeton NJ" by John Phelan, CC BY-SA 3.0 (the leaves)
+  http://commons.wikimedia.org/wiki/File:Nassau_Hall_in_the_distance,_Princeton_University,_Princeton_NJ.jpg
+
+The result, princeton.webp, is under the same licence:
+  https://creativecommons.org/licenses/by-sa/3.0/
+
+
+ARTEGNA AND SAN FRANCISCO BAY
 Colours: contains modified Copernicus Sentinel data 2023 and 2024 (Sentinel-2,
 from the Registry of Open Data on AWS), relit for a different hour of the day.
 
@@ -7,6 +40,7 @@ Heights: Terrain Tiles on AWS (Mapzen, Tilezen Joerd), which bring together
   USGS 3DEP, SRTM and GMTED2010, courtesy of the U.S. Geological Survey
   EU-DEM, produced using Copernicus data and information funded by the European Union
   ETOPO1, courtesy of the U.S. National Oceanic and Atmospheric Administration
-  Environment Agency information (c) Environment Agency and database right 2016
 
-Letters: see assets/fonts/PixelSerif-LICENSE.txt
+
+LETTERS
+See assets/fonts/PixelSerif-LICENSE.txt

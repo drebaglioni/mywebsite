@@ -46,9 +46,10 @@ header nav { display: flex; gap: calc(12 * var(--p)); }
 header [aria-current] { color: inherit; text-decoration: none; }
 .slim { display: none; }
 
-main { flex: 1; padding: calc(12 * var(--p)) var(--side) 0; }
+/* the words keep to the left, so they may run down beside the portrait */
+main { flex: 1; margin-bottom: calc(-50 * var(--p)); padding: calc(12 * var(--p)) var(--side) 0; }
 #t {
-    max-width: calc(612 * var(--p));
+    max-width: min(calc(408 * var(--p)), 59vw - var(--side));   /* clear of the buildings on the right */
     margin: 0;
     font: calc(var(--em, 20) * var(--p)) / calc(var(--row, 23) * var(--p)) var(--face, "Pixel Serif 14"), "Times New Roman", Times, serif;
     white-space: pre-wrap;
@@ -60,6 +61,7 @@ main { flex: 1; padding: calc(12 * var(--p)) var(--side) 0; }
 
 /* Below the horizon the ground is dark enough for white. */
 footer {
+    position: relative;
     display: flex;
     flex-direction: row-reverse;
     justify-content: space-between;
@@ -87,6 +89,10 @@ footer a, #route canvas, footer svg { filter: drop-shadow(var(--p) var(--p) 0 #0
 #route input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
 #route:has(:focus-visible) { outline: var(--p) dotted #fff; outline-offset: calc(2 * var(--p)); }
 
+/* Taller than wide: the buildings stand below the words, not beside them. */
+@media (max-aspect-ratio: 11/10) {
+    #t { max-width: calc(408 * var(--p)); }
+}
 @media (max-width: 900px) {
     header [aria-current] { display: none; }
     .wide { display: none; }
@@ -94,10 +100,12 @@ footer a, #route canvas, footer svg { filter: drop-shadow(var(--p) var(--p) 0 #0
 }
 @media (max-width: 640px) {
     :root { --side: calc(9 * var(--p)); }
+    body { font: calc(11 * var(--p)) / calc(13 * var(--p)) "Pixel Serif 8", "Times New Roman", Times, serif; }
     header { padding-top: calc(4 * var(--p)); }
     header nav { display: contents; }
     header a { padding: calc(5 * var(--p)) 0; }
-    main { padding-top: calc(4 * var(--p)); }
+    main { margin-bottom: 0; padding-top: calc(4 * var(--p)); }
+    #t { max-width: none; }
     footer { padding-bottom: max(calc(9 * var(--p)), env(safe-area-inset-bottom)); }
     #end img { width: calc(44 * var(--p)); }
     #end nav a { padding: calc(3 * var(--p)) 0; }

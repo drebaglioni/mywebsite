@@ -1,14 +1,27 @@
-// Real ground, drawn the way games drew it in 1995: big pixels, front to back, in about forty colours at a time.
-// The maps are satellite pictures and measured heights, laid out along the route flown (assets/land/CREDITS.txt).
+// Four real places, drawn the way games drew them in 1995: big pixels and about forty colours at a time.
+// Two are flown over, from satellite pictures and measured heights. Two are walked up to, from photographs taken apart into layers (assets/land/CREDITS.txt).
 window.Land = (canvas) => {
     const FAR = 30000;
-    // Heights run from low to high metres; near, cell, grow and side describe how the map is stretched along the route.
-    // A route is two stops, with another for screens that are taller than wide: metres right and forward, height above the ground, and where to look, in degrees.
     const PLACES = [
+        // Flights. Heights run from low to high metres; near, cell, grow and side describe how the map is stretched along the route.
+        // A route is two stops, with another for screens that are taller than wide: metres right and forward, height above the ground, and where to look, in degrees.
         { name: 'artegna', low: 100.8, high: 1899, relief: 1.5, near: 600, cell: 15, grow: 0.0016, side: [500, 0.8], hours: ['morning'], route: [[0, 0, 1330, -3], [830, 4270, 1130, 4]], upright: [[0, 0, 1330, 0], [830, 4270, 1130, 9]] },
-        { name: 'wales', low: 126.3, high: 859.2, relief: 2.3, near: 600, cell: 15, grow: 0.0018, side: [500, 0.8], hours: ['rain'], route: [[0, 0, 1500, 0], [300, 3000, 2050, -4]] },
-        { name: 'princeton', low: -0.7, high: 137, relief: 2, near: 500, cell: 13, grow: 0.0018, side: [400, 0.8], hours: ['autumn'], route: [[0, 0, 850, 2], [-200, 2600, 760, -3]] },
-        { name: 'bay', low: 0, high: 776.6, relief: 1.8, near: 600, cell: 22, grow: 0.0014, side: [1500, 0.62], hours: ['gold', 'sunset', 'dusk', 'night', 'dawn', 'day'], route: [[0, 0, 1700, -2], [-400, 8200, 340, -10.5]], upright: [[0, 0, 1700, -4], [-200, 5600, 420, -11.6]] }
+        // Walks. eye is the photograph's horizon, middle the point walked towards, top the highest thing in it, floor how far away the ground is
+        // (depth times rows below the horizon), walk how far one goes. Each layer: where it belongs in the photograph, its size, its first row in the file,
+        // how far away it is (or, for what stands on the lawn, found from its foot), and where it meets the ground.
+        { name: 'wales', eye: 330, middle: 320, top: 43, floor: 22.4, walk: 0.075, hours: ['rain'], wide: { edge: 640 }, tall: { centre: 455, least: 300 },
+            layers: [
+                { at: [-560, 192], size: [760, 140], row: 0, depth: [[0, 2.2]], foot: [[0, 332]] },
+                { at: [189, 43], size: [555, 286], row: 140, depth: [[190, 1.45], [265, 1.33], [300, 1.24], [362, 1.16], [464, 1.02], [466, 0.98], [530, 0.92], [590, 0.97], [640, 1], [750, 1.05]], foot: [[0, 328]] },
+                { at: [-228, 294], size: [978, 124], row: 426, foot: [[-300, 332.5], [-230, 333], [0, 350], [20, 353], [60, 357], [112, 362], [147, 366], [200, 375], [260, 382], [320, 388], [400, 393.5], [520, 402], [640, 410], [750, 418]] }
+            ], ground: { at: [-560, 330], size: [1310, 260], row: 550 } },
+        { name: 'princeton', eye: 309, middle: 409, top: 4, floor: 22, walk: 0.13, hours: ['autumn'], wide: { share: 0.7, at: 396 }, tall: { centre: 396, least: 250 },
+            layers: [
+                { at: [-560, 113], size: [1560, 220], row: 0, depth: [[0, 1.5]], foot: [[0, 333]] },
+                { at: [88, 4], size: [630, 330], row: 220, depth: [[0, 1]], foot: [[0, 332]] },
+                { at: [-62, 95], size: [910, 258], row: 550, foot: [[0, 352]] }
+            ], ground: { at: [-560, 309], size: [1560, 260], row: 808 } },
+        { name: 'bay', low: 0, high: 698.7, relief: 1.8, near: 600, cell: 22, grow: 0.0014, side: [1500, 0.62], hours: ['gold', 'sunset', 'dusk', 'night', 'dawn', 'day'], route: [[0, 0, 1700, -4], [888, 8162, 340, -6]], upright: [[0, 0, 1700, 5], [678, 5562, 420, -2.6]] }
     ];
     // The air at each hour: sky above and at the horizon, cloud and its shaded side, how much cloud, how far you can see, and the light on the land.
     const HOURS = {
@@ -25,8 +38,8 @@ window.Land = (canvas) => {
     // Forty colours for each hour.
     const PALETTES = {
         morning: '2b40263b522c3d524352525549643a4064535364575d764854833e62766879754b75798070885a75887b4d93cc8c885d889c6c889a8f5cacecaf99729fac806db9f39eb0a488bef3aac189bfb993b1c3c488d0f49cd0faacd0f4bed0f3cdd5bee5cdaac0e2fadee0b3cee0f0d2e6f3e7f2fcf6f5daffffff',
-        rain: '41523c4e644648764364745a666e775a88538876647288637885838988646b9a6287889a859a746aac66889a9a939a84929ca4999aac8cac77a5ac8a9cacac8bbf79acacbea6be89b1be9facbebeaad093d1be9abbc2c8acdd81bfd09fd2d0b0bfe2a4d0d0dbd3e2aff4d0bed2dee0e6e2bde2e2e2e5f4c3',
-        autumn: '5d422a6b59329f612583742995712e986f4f978938b3833f9ca22ab2953ed4863a829eb890ba20c29674caa05e88be9aceb04998b8d6e4a964bec73eacbebea7bed2bebec7e4be79d0bebbacd0d7bed0d0cfd0c7dfd0acf4d084f7ce98e7d0bee2d0d0f4d0acf0d2b4fdd9a2fae2acffe399fae2c1fff6d4',
+        rain: '0000000b0a051d1c0a282626282f112c2b3d332e1f1440402c40553f4042484631544c4c5056696a5e4663732b6a6a6a75883383795f898086829a36998871a0a254a89a75ab9a899bacacaeac86a9a9bbbdac94bdbe78acbebecdbe9fbebecabed0d0d0d0d0dfd0a9d0d0e2ded0bed0e2e2e2e2e3ece3cb',
+        autumn: '2e1c0f3530345e2d113a3d2e4548214f4d41794c21665141636f227764527b7425ad5b2c9b6d31797c68818926937965a58c3ec58043af9276989c96e78444e5a053b6b2a0cdb55b9abed9e4ac80b5bdcaacbee2abd0d7bed0d0d0cfbdfec868d0d0d0e5d0bdb5e6d2e2d0d0f3e2beffea87ffe2bdfff8d9',
         gold: '2e2e1c45402c54523269503c52642e7064438c6446f3422072766f897a537688758b8874a5806bb088627099b89c9b63979a78d08864af9a71af9b8886afd3b6ac81d4a87e9abebe96bed4acbebeadbed0c2bebbf1bd94bbd0c7dfc992ced1add0d0bfe4d0b4f4d0a9efe2aaffe5a0fce4b8fff6d6fffcd7',
         sunset: '2a1c12401c142d2e1a402e1d572e2340401f584026ba211278403167474264522f76523876643a8f594194585888644aac64409b76479e7265b26f60c6705fae8851e2766ac7886ade7e74c59a57e48670f4886df39a64f39a79dfb061f4ac64faac76f4b390ffbe72ffd073ffd99dffe6b0fff490fff4b1',
         dusk: '1b0a0c2e0a0f1c1c0a2d1c1b431c1c3f1c2f2e1c646612102f285f402e404c2e2d3c306c522e40642e1c642e36532e6652406d63403f5c3c7064407679403e6c40647840766452767652648e524285516c9e5269956448b05c74b8604fa8646da27654c16467cf7563b58863e77662e18864f48464ffd679',
@@ -112,13 +125,42 @@ window.Land = (canvas) => {
         pen.drawImage(image, 0, 0);
         return pen.getImageData(0, 0, sheet.width, sheet.height);
     }
+    const along = (stops, x) => {
+        if (x <= stops[0][0]) return stops[0][1];
+        for (let i = 1; i < stops.length; i++) if (x <= stops[i][0]) return stops[i - 1][1] + (stops[i][1] - stops[i - 1][1]) * (x - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]);
+        return stops[stops.length - 1][1];
+    };
+    const breathe = () => new Promise((done) => setTimeout(done));
+    async function unpack(place) {
+        const sheet = await pixels(`assets/land/${place.name}.webp`), wide = sheet.width, tall = sheet.height, full = new Uint32Array(sheet.data.buffer);
+        // Colours are kept already thinned by how solid they are, so that edges can be mixed without a dark rim.
+        for (let i = 0; i < full.length; i++) {
+            if (i % 200000 === 0) await breathe();
+            const c = full[i], a = c >>> 24;
+            if (a < 255) full[i] = (a << 24 | (c >> 16 & 255) * a / 255 << 16 | (c >> 8 & 255) * a / 255 << 8 | (c & 255) * a / 255) >>> 0;
+        }
+        // A half-size copy for small screens.
+        const hw = wide >> 1, hh = tall >> 1, half = new Uint32Array(hw * hh);
+        for (let y = 0; y < hh; y++) for (let x = 0, i = y * hw, j = y * 2 * wide; x < hw; x++, i++, j += 2) {
+            const a = full[j], b = full[j + 1], c = full[j + wide], d = full[j + wide + 1];
+            const one = (a & 0xff00ff) + (b & 0xff00ff) + (c & 0xff00ff) + (d & 0xff00ff), two = (a >>> 8 & 0xff00ff) + (b >>> 8 & 0xff00ff) + (c >>> 8 & 0xff00ff) + (d >>> 8 & 0xff00ff);
+            half[i] = ((two >>> 2 & 0xff00ff) << 8 | one >>> 2 & 0xff00ff) >>> 0;
+        }
+        for (const layer of place.layers) {
+            const n = layer.size[0];
+            layer.feet = Float32Array.from({ length: n }, (_, i) => along(layer.foot, layer.at[0] + i));
+            layer.far = Float32Array.from({ length: n }, (_, i) => layer.depth ? along(layer.depth, layer.at[0] + i) : place.floor / (layer.feet[i] - place.eye));
+        }
+        await breathe();
+        mixesOf(place.hours[0]);
+        Object.assign(place, { sheets: [{ wide, all: full }, { wide: hw, all: half }], ready: true });
+    }
     function load(place) {
-        return place.loading ||= (async () => {
+        return place.loading ||= place.layers ? unpack(place) : (async () => {
             const [colour, height] = await Promise.all([pixels(`assets/land/${place.name}.webp`), pixels(`assets/land/${place.name}-heights.webp`)]);
             const wide = colour.width, tall = colour.height, hw = height.width, hh = height.height, span = (place.high - place.low) * place.relief;
             const paint = new Uint32Array(colour.data.buffer), rise = new Float32Array(wide * tall), measured = new Float32Array(hw * hh);
             const bay = place.name === 'bay';
-            const breathe = () => new Promise((done) => setTimeout(done));
             for (let i = 0; i < measured.length; i++) { const v = height.data[i * 4]; measured[i] = bay && v < 3 ? -20 : Math.max(0, (v - 4) / 251) ** 2 * span; }
             await breathe();
             for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
@@ -150,21 +192,38 @@ window.Land = (canvas) => {
 
     /* ---- The picture ---- */
     const pen = canvas.getContext('2d', { alpha: false });
-    let W = 0, H = 0, focal = 0, horizon = 0, frame, dots, tops, behind = {}, rowA, rowB, dyeA, dyeB, from, cloud, light;
-    function size(wide, high, level, zoom) {
-        W = wide; H = high; horizon = Math.round(H * level); focal = zoom;
+    const blend = (a, b, t) => a + (b - a) * t;
+    const clamp = (v, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+    const smooth = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+    let W = 0, H = 0, focal = 0, horizon = 0, frame, screen, pages = [], dots, solid, tops, behind = {}, heights, dyes, cloud, light, column, shift, grow, first, last;
+    // level: where the horizon lies over open land. words: the lowest line of text by the time each place is left.
+    function size(wide, high, level, zoom, words = []) {
+        W = wide; H = high; focal = zoom;
         canvas.width = W; canvas.height = H;
         frame = pen.createImageData(W, H);
-        dots = new Uint32Array(frame.data.buffer);
+        screen = new Uint32Array(frame.data.buffer);
+        pages = [0, 1].map(() => ({ dots: new Uint32Array(W * H), solid: new Uint8Array(W * H) }));
         tops = new Int32Array(W);
         behind = { bridge: new Int32Array(W), city: new Int32Array(W) };
-        rowA = new Float32Array(W); rowB = new Float32Array(W); dyeA = new Uint32Array(W); dyeB = new Uint32Array(W); from = new Uint8Array(W);
+        heights = new Float32Array(W); dyes = new Uint32Array(W);
+        column = new Int32Array(W); shift = new Int32Array(W); grow = new Float32Array(W); first = new Float32Array(W); last = new Int32Array(W);
         cloud = new Float32Array(((W >> 1) + 2) * ((H >> 1) + 2));
         light = new Float32Array(H * 3);
+        PLACES.forEach((place, i) => {
+            place.level = level;
+            if (!place.layers) return;
+            // A building stands beside the words on a wide screen and below them on a tall one, as big as that allows.
+            const tall = W < H * 1.1, end = 1 / (1 - place.walk);
+            place.level = tall ? 0.77 : 0.78;
+            const line = Math.round(H * place.level), room = line - (tall ? (words[i] || 0) + 10 : 34);
+            const most = Math.min(room / (place.eye - place.top), tall ? W / place.tall.least : 9);
+            place.scale = most / end;
+            place.centre = tall ? W / 2 - (place.tall.centre - place.middle) * most : place.wide.edge ? W - (place.wide.edge - place.middle) * place.scale : W * place.wide.share - (place.wide.at - place.middle) * most;
+        });
     }
 
-    // One line across the ground at one distance: how high it is, and what colour.
-    function read(place, x, y, dx, dy, line, heights, dyes) {
+    // One line across the land at one distance: how high it is, and what colour.
+    function read(place, x, y, dx, dy, line) {
         const { wide, paint, rise, lines, spread } = place, half = wide / 2, right = wide - 1.01, last = lines.length - 2;
         for (let i = 0; i < W; i++, x += dx, y += dy) {
             let at = y * 0.05;
@@ -178,125 +237,141 @@ window.Land = (canvas) => {
             dyes[i] = paint[k + (a > T8[d] ? 1 : 0) + (b > T8[d ^ 27] ? wide : 0)];
         }
     }
-    const blend = (a, b, t) => a + (b - a) * t;
-    const smooth = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
     function stand(place, along, look) {
         const [a, b] = W < H && place.upright || place.route, yaw = (blend(a[3], b[3], along) + look) * Math.PI / 180;
         return { x: blend(a[0], b[0], along), y: blend(a[1], b[1], along), z: blend(a[2], b[2], along), sin: Math.sin(yaw), cos: Math.cos(yaw), yaw };
     }
 
-    // view: { a, b: places, turn: how far a has become b, alongA, alongB, hours: [from, to, how far], look, drift, time }
-    function draw(view) {
-        const A = PLACES[view.a], B = view.turn > 0 ? PLACES[view.b] : A, turn = view.turn > 0 ? view.turn : 0;
-        const landA = A.ready ? A : null, landB = B.ready ? B : null;
-        const [one, two, share] = view.hours, m = HOURS[one], w = HOURS[two];
-        const mixA = mixesOf(one), mixB = mixesOf(two), both = share > 0 && share < 1, only = share >= 1 ? mixB : mixA;
-        const air = {};
-        for (const key of ['top', 'low', 'cloud', 'shade', 'tint']) air[key] = m[key].map((v, i) => blend(v, w[key][i], share));
-        for (const key of ['cover', 'haze', 'night']) air[key] = blend(m[key], w[key], share);
-        const here = stand(A, view.alongA, view.look), there = turn ? stand(B, view.alongB, view.look) : here, up = blend(here.z, there.z, smooth(turn));
-        const { night } = air, [tr, tg, tb] = air.tint, scale = 240 / 255, [hr, hg, hb] = air.low;
-        const clear = view.clear ?? 1;
-
-        // The sun stands over the Golden Gate, and only there.
-        const sunUp = view.sun ?? 9, bay = B.name === 'bay' && landB ? there : null;
-        const gate = bay ? Math.atan2(GATE[0] - bay.x, GATE[1] - bay.y) - bay.yaw : 0;
-        const sunX = bay ? W / 2 + Math.tan(gate) * focal : -999, ball = Math.max(9, Math.round(focal * 0.052)), sunY = horizon - ball * 0.35 - sunUp * horizon;
-        const warm = Math.min(1, Math.max(0, sunUp * 3)), shining = bay && sunUp < 1.2 && sunUp > -0.4 ? smooth(turn || 1) : 0;
-
-        for (let y = 0; y < H; y++) {
-            const k = Math.pow(Math.max(0, (horizon - y) / horizon), 0.72);
-            light[y * 3] = blend(air.low[0], air.top[0], k); light[y * 3 + 1] = blend(air.low[1], air.top[1], k); light[y * 3 + 2] = blend(air.low[2], air.top[2], k);
-        }
-
-        /* Land, from the nearest line to the farthest */
-        tops.fill(H);
+    // Open land, from the nearest line to the farthest.
+    function fly(place, here, air, clear, sun, time) {
+        const { night } = air, [tr, tg, tb] = air.tint, scale = 240 / 255, [hr, hg, hb] = air.low, { mixA, mixB, share } = air, both = share > 0 && share < 1, only = share >= 1 ? mixB : mixA;
+        const bay = place.name === 'bay', up = here.z, peak = (place.high - place.low) * place.relief;
+        const crest = (y) => place.ridge[Math.min(place.ridge.length - 1, Math.max(0, y / 250) | 0)];
         behind.bridge.fill(H); behind.city.fill(H);
-        if (landA || landB) {
-            const peak = Math.max(landA && turn < 1 ? (A.high - A.low) * A.relief : 0, landB ? (B.high - B.low) * B.relief : 0);
-            const crest = (place, y) => place.ridge[Math.min(place.ridge.length - 1, Math.max(0, y / 250) | 0)];
-            let z = 100, line = 0;
-            while (z < 8000 && (up - Math.max(landA && turn < 1 ? crest(A, here.y + z) : 0, landB && turn ? crest(B, there.y + z) : 0)) * focal / z > H - horizon) z += 60;
-            const first = Math.log(z), whole = Math.log(FAR) - first, flat = 1 / (focal * up);
-            const bridgeAt = bay ? 21100 - bay.y : 0, cityAt = bay ? CITY - bay.y : 0;
-            let bridged = !bay, citied = !bay;
-            while (z < FAR) {
-                const s = focal / z, near = 1 - (Math.log(z) - first) / whole;
-                const w = turn ? Math.min(1, Math.max(0, (turn * 1.45 - near) / 0.45)) : 0;
-                const side = z / focal, half = W / 2 * side;
-                let heights = rowA, dyes = dyeA;
-                if (w < 1) {
-                    if (landA) read(A, here.x + here.sin * z - here.cos * half, here.y + here.cos * z + here.sin * half, here.cos * side, -here.sin * side, line, rowA, dyeA);
-                    else { rowA.fill(0); dyeA.fill(0xff000000); }
-                }
-                if (w > 0) {
-                    if (landB) read(B, there.x + there.sin * z - there.cos * half, there.y + there.cos * z + there.sin * half, there.cos * side, -there.sin * side, line, rowB, dyeB);
-                    else { rowB.fill(0); dyeB.fill(0xff000000); }
-                    if (w >= 1) { heights = rowB; dyes = dyeB; from.fill(1); }
-                    else {
-                        const e = smooth(w);
-                        for (let x = 0; x < W; x++) {
-                            rowA[x] += (rowB[x] - rowA[x]) * e;
-                            if (T8[(line & 7) << 3 | x & 7] < w) { dyeA[x] = dyeB[x]; from[x] = 1; } else from[x] = 0;
-                        }
-                    }
-                } else from.fill(0);
-                if (!bridged && z >= bridgeAt) { behind.bridge.set(tops); bridged = true; }
-                if (!citied && z >= cityAt) { behind.city.set(tops); citied = true; }
-                const thick = 1 - Math.exp(-Math.pow(z / (air.haze * clear), 1.7)), keep = (1 - thick) * scale;
-                const kr = keep * tr, kg = keep * tg, kb = keep * tb, fr = hr * thick * scale, fg = hg * thick * scale, fb = hb * thick * scale, lamp = night * (1 - thick * 0.5);
-                const base = horizon + up * s;
-                for (let x = 0; x < W; x++) {
-                    let y = base - heights[x] * s | 0;
-                    const bottom = tops[x];
-                    if (y >= bottom) continue;
-                    if (y < 0) y = 0;
-                    tops[x] = y;
-                    const c = dyes[x], kind = c >>> 24;
-                    const table = turn ? from[x] ? mixB : mixA : only;
-                    let r, g, b;
-                    if (kind === 0) {
-                        // Water shows the sky upside down, and the sun as a broken path.
-                        const path = shining ? Math.abs(x - sunX) : 1e9;
-                        for (let i = y * W + x; y < bottom; y++, i += W) {
-                            const mirror = Math.max(0, 2 * horizon - y) * 3, d = (y & 7) << 3 | x & 7;
-                            r = ((c & 255) * tr * 0.42 + light[mirror] * 0.5) * (1 - thick) + hr * thick;
-                            g = ((c >> 8 & 255) * tg * 0.42 + light[mirror + 1] * 0.5) * (1 - thick) + hg * thick;
-                            b = ((c >> 16 & 255) * tb * 0.42 + light[mirror + 2] * 0.5) * (1 - thick) + hb * thick;
-                            if (path < ball * 0.8 + (y - horizon) * 0.3) {
-                                const glint = sparkle[(y * 131 + (x >> 1) * 17 + (view.time * 7 | 0) * 53) & 4095] * (1 - path / (ball * 0.8 + (y - horizon) * 0.3));
-                                if (glint > 0.42) { const e = shining * Math.min(1, 0.4 + sunUp + 0.6) * Math.max(0, 1 + sunUp * 4 < 0 ? 0 : 1); r += (255 - r) * e; g += (238 - g) * e; b += (176 - b) * e; }
-                            }
-                            const t = both && !turn ? T8[d] < share ? mixB : mixA : table;
-                            dots[i] = t[((r * scale + D8[d] >> 4) << 8 | (g * scale + D8[d] >> 4) << 4 | b * scale + D8[d] >> 4) << 4 | B4[d]];
-                        }
-                        continue;
-                    }
-                    r = (c & 255) * kr + fr; g = (c >> 8 & 255) * kg + fg; b = (c >> 16 & 255) * kb + fb;
-                    if (kind === 1 && lamp > 0.05) { r += (240 - r) * lamp; g += (196 - g) * lamp; b += (112 - b) * lamp; }
-                    r = r > 239 ? 239 : r | 0; g = g > 239 ? 239 : g | 0; b = b > 239 ? 239 : b | 0;
+        let z = 100, line = 0;
+        while (z < 8000 && (up - crest(here.y + z)) * focal / z > H - horizon) z += 60;
+        const flat = 1 / (focal * up), ahead = ([x, y]) => (x - here.x) * here.sin + (y - here.y) * here.cos, bridgeAt = bay ? ahead(GATE) - 460 : 0, cityAt = bay ? ahead(CITY) - 750 : 0;
+        let bridged = !bay, citied = !bay;
+        while (z < FAR) {
+            const s = focal / z, side = z / focal, half = W / 2 * side;
+            read(place, here.x + here.sin * z - here.cos * half, here.y + here.cos * z + here.sin * half, here.cos * side, -here.sin * side, line);
+            if (!bridged && z >= bridgeAt) { behind.bridge.set(tops); bridged = true; }
+            if (!citied && z >= cityAt) { behind.city.set(tops); citied = true; }
+            const thick = 1 - Math.exp(-Math.pow(z / (air.haze * clear), 1.7)), keep = (1 - thick) * scale;
+            const kr = keep * tr, kg = keep * tg, kb = keep * tb, fr = hr * thick * scale, fg = hg * thick * scale, fb = hb * thick * scale, lamp = night * (1 - thick * 0.5);
+            const base = horizon + up * s;
+            for (let x = 0; x < W; x++) {
+                let y = base - heights[x] * s | 0;
+                const bottom = tops[x];
+                if (y >= bottom) continue;
+                if (y < 0) y = 0;
+                tops[x] = y;
+                const c = dyes[x], kind = c >>> 24;
+                let r, g, b;
+                if (kind === 0) {
+                    // Water shows the sky upside down, and the sun as a broken path.
+                    const path = sun.shining ? Math.abs(x - sun.x) : 1e9;
                     for (let i = y * W + x; y < bottom; y++, i += W) {
-                        const d = (y & 7) << 3 | x & 7, e = D8[d], t = both && !turn ? T8[d] < share ? mixB : mixA : table;
-                        dots[i] = t[(r + e >> 4 << 8 | g + e >> 4 << 4 | b + e >> 4) << 4 | B4[d]];
+                        const mirror = Math.max(0, 2 * horizon - y) * 3, d = (y & 7) << 3 | x & 7, reach = sun.ball * 0.8 + (y - horizon) * 0.3;
+                        r = ((c & 255) * tr * 0.42 + light[mirror] * 0.5) * (1 - thick) + hr * thick;
+                        g = ((c >> 8 & 255) * tg * 0.42 + light[mirror + 1] * 0.5) * (1 - thick) + hg * thick;
+                        b = ((c >> 16 & 255) * tb * 0.42 + light[mirror + 2] * 0.5) * (1 - thick) + hb * thick;
+                        if (path < reach) {
+                            const glint = sparkle[(y * 131 + (x >> 1) * 17 + (time * 7 | 0) * 53) & 4095] * (1 - path / reach);
+                            if (glint > 0.42) { const e = sun.shining * Math.min(1, 1 + sun.up) * (1 + sun.up * 4 < 0 ? 0 : 1); r += (255 - r) * e; g += (238 - g) * e; b += (176 - b) * e; }
+                        }
+                        const t = both && T8[d] < share ? mixB : only;
+                        dots[i] = t[((r * scale + D8[d] >> 4) << 8 | (g * scale + D8[d] >> 4) << 4 | b * scale + D8[d] >> 4) << 4 | B4[d]];
                     }
+                    continue;
                 }
-                z += Math.max(4, Math.min(z * z * flat, z * 0.006));
-                // Stop once nothing farther off could still show.
-                if ((++line & 15) === 0) {
-                    const highest = horizon + (up - peak) * focal / z;
-                    let open = highest >= H;
-                    for (let x = 0; x < W && !open; x++) open = tops[x] > highest;
-                    if (!open) break;
+                r = (c & 255) * kr + fr; g = (c >> 8 & 255) * kg + fg; b = (c >> 16 & 255) * kb + fb;
+                if (kind === 1 && lamp > 0.05) { r += (240 - r) * lamp; g += (196 - g) * lamp; b += (112 - b) * lamp; }
+                r = r > 239 ? 239 : r | 0; g = g > 239 ? 239 : g | 0; b = b > 239 ? 239 : b | 0;
+                for (let i = y * W + x; y < bottom; y++, i += W) {
+                    const d = (y & 7) << 3 | x & 7, e = D8[d], t = both && T8[d] < share ? mixB : only;
+                    dots[i] = t[(r + e >> 4 << 8 | g + e >> 4 << 4 | b + e >> 4) << 4 | B4[d]];
                 }
             }
-            if (!bridged) behind.bridge.set(tops);
-            if (!citied) behind.city.set(tops);
+            z += Math.max(4, Math.min(z * z * flat, z * 0.006));
+            // Stop once nothing farther off could still show.
+            if ((++line & 15) === 0) {
+                const highest = horizon + (up - peak) * focal / z;
+                let open = highest >= H;
+                for (let x = 0; x < W && !open; x++) open = tops[x] > highest;
+                if (!open) break;
+            }
         }
+        if (!bridged) behind.bridge.set(tops);
+        if (!citied) behind.city.set(tops);
+    }
 
-        /* Sky, wherever the land left room */
-        const cw = (W >> 1) + 2, yaw = view.look * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw), gx = view.drift * 0.35, gy = view.drift;
+    // A building and what stands around it. Each layer slides and grows by how far away it is. sunk: how much of it has gone down behind its lawn.
+    function walk(place, share, look, sunk, table) {
+        const s = place.scale, gone = place.walk * share, step = (share - 0.5) * 12 + look * 2.2, centre = place.centre + s * step;
+        const small = s < 0.6 ? 1 : 0, { wide, all } = place.sheets[small], unit = small ? 0.5 : 1;
+        {
+            const { at, size, row } = place.ground, right = size[0] * unit - 1.01, deepest = size[1] - 1.01;
+            for (let y = horizon; y < H; y++) {
+                const d = place.floor * s / (y + 0.5 - horizon), e = d + gone, down = Math.min(deepest, Math.max(0, place.floor / e - 0.5));
+                const v = (row + down + 0.5) * unit - 0.5, q = v | 0, fy = (v - q) * 256 | 0, over = q * wide, dx = d / (s * e) * unit;
+                let u = (place.middle + ((0.5 - centre) * d / s + step) / e - at[0]) * unit - 0.5;
+                for (let x = 0, i = y * W; x < W; x++, i++, u += dx) {
+                    const c = u < 0 ? 0 : u > right ? right : u, p = c | 0, fx = (c - p) * 256 | 0, k = over + p;
+                    const c0 = all[k], c1 = all[k + 1], c2 = all[k + wide], c3 = all[k + wide + 1], gx = 256 - fx, gy = 256 - fy;
+                    const m = ((c0 & 0xff00ff) * gx + (c1 & 0xff00ff) * fx >>> 8) & 0xff00ff, n = ((c2 & 0xff00ff) * gx + (c3 & 0xff00ff) * fx >>> 8) & 0xff00ff;
+                    const rb = (m * gy + n * fy >>> 8) & 0xff00ff, g = ((c0 >>> 8 & 255) * gx + (c1 >>> 8 & 255) * fx) * gy + ((c2 >>> 8 & 255) * gx + (c3 >>> 8 & 255) * fx) * fy >>> 16;
+                    const a = (y & 7) << 3 | x & 7, o = D8[a];
+                    dots[i] = table[((rb & 255) * 0.94 + o >> 4 << 8 | g * 0.94 + o >> 4 << 4 | (rb >>> 16) * 0.94 + o >> 4) << 4 | B4[a]];
+                }
+            }
+        }
+        if (sunk >= 1) return;
+        for (const { at, size, row, far, feet } of place.layers) {
+            const n = size[0], left = at[0] + 0.5 - place.middle, high = size[1] - 1.01;
+            let before = NaN, x0 = W, x1 = 0, y0 = H, y1 = 0;
+            for (let i = 0; i < n; i++) {
+                const z = far[i] - gone;
+                if (z < 0.05) { before = NaN; continue; }
+                const now = centre + s * ((left + i) * far[i] - step) / z;
+                if (now > before && now > 0 && before < W) for (let x = Math.max(0, Math.ceil(before - 0.5)), end = Math.min(W - 1, Math.ceil(now - 0.5) - 1); x <= end; x++) {
+                    const u = (i - 1 + (x + 0.5 - before) / (now - before) + 0.5) * unit - 0.5, k = z / (s * far[i]);
+                    column[x] = Math.max(0, u | 0); shift[x] = Math.max(0, (u - column[x]) * 256 | 0); grow[x] = k;
+                    const top = place.eye + (0.5 - horizon) * k - 0.5 - at[1] - sunk * (feet[i] - at[1]);
+                    first[x] = top;
+                    last[x] = Math.min(H, Math.ceil(horizon + (feet[i] - place.eye) / k), Math.ceil((high - top) / k));
+                    const from = Math.max(0, Math.ceil(-top / k));
+                    if (from < y0) y0 = from;
+                    if (last[x] > y1) y1 = last[x];
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                }
+                before = now;
+            }
+            for (let y = y0; y < y1; y++) for (let x = x0, i = y * W + x0; x <= x1; x++, i++) {
+                const down = first[x] + y * grow[x];
+                if (y >= last[x] || down < 0) continue;
+                const v = Math.max(0, (row + down + 0.5) * unit - 0.5), q = v | 0, k = q * wide + column[x], c0 = all[k], c1 = all[k + 1], c2 = all[k + wide], c3 = all[k + wide + 1];
+                if (!(c0 | c1 | c2 | c3)) continue;
+                const fx = shift[x], fy = (v - q) * 256 | 0, gx = 256 - fx, gy = 256 - fy, d = (y & 7) << 3 | x & 7;
+                const m2 = ((c0 >>> 8 & 0xff00ff) * gx + (c1 >>> 8 & 0xff00ff) * fx >>> 8) & 0xff00ff, n2 = ((c2 >>> 8 & 0xff00ff) * gx + (c3 >>> 8 & 0xff00ff) * fx >>> 8) & 0xff00ff;
+                const ga = (m2 * gy + n2 * fy >>> 8) & 0xff00ff, a = ga >>> 16;
+                if (a < 24 || a < T8[d] * 236) continue;
+                const m = ((c0 & 0xff00ff) * gx + (c1 & 0xff00ff) * fx >>> 8) & 0xff00ff, w = ((c2 & 0xff00ff) * gx + (c3 & 0xff00ff) * fx >>> 8) & 0xff00ff;
+                const rb = (m * gy + w * fy >>> 8) & 0xff00ff, full = a > 250 ? 0.94 : 239.7 / a, o = D8[d];
+                const r = (rb & 255) * full, g = (ga & 255) * full, b = (rb >>> 16) * full;
+                dots[i] = table[((r > 239 ? 239 : r) + o >> 4 << 8 | (g > 239 ? 239 : g) + o >> 4 << 4 | (b > 239 ? 239 : b) + o >> 4) << 4 | B4[d]];
+                solid[i] = 1;
+            }
+        }
+    }
+
+    // Sky, wherever the land left room.
+    function sky(air, look, drift, sun) {
+        const scale = 240 / 255, { mixA, mixB, share } = air, both = share > 0 && share < 1, only = share >= 1 ? mixB : mixA;
+        const cw = (W >> 1) + 2, yaw = look * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw), gx = drift * 0.35, gy = drift;
         for (let j = 0; j * 2 < horizon + 2; j++) {
-            const e = (horizon - j * 2) / horizon, far = 1 / Math.max(0.02, (horizon - j * 2) / focal) * 11, soft = Math.min(1, Math.max(0, e * 5 - 0.05));
+            const e = (horizon - j * 2) / horizon, far = 1 / Math.max(0.02, (horizon - j * 2) / focal) * 11, soft = clamp(e * 5 - 0.05);
             for (let i = 0; i < cw; i++) {
                 const side = (i * 2 - W / 2) / focal * far;
                 const u = side * cs + far * sn + gx + 4096, v = far * cs - side * sn + gy + 4096, p = u | 0, q = v | 0, a = u - p, b = v - q;
@@ -305,11 +380,11 @@ window.Land = (canvas) => {
                 cloud[j * cw + i] = Math.min(1, Math.max(0, (n - air.cover) * 6.5)) * soft;
             }
         }
-        const [cr, cg, cb] = air.cloud, [sr, sg, sb] = air.shade, glow = ball * 4.5, disc = smooth(shining * 2 - 1);
+        const [cr, cg, cb] = air.cloud, [sr, sg, sb] = air.shade, { ball, shining, warm } = sun, glow = ball * 4.5, disc = smooth(shining * 2 - 1);
         for (let y = 0; y < H; y++) {
-            const lr = light[y * 3], lg = light[y * 3 + 1], lb = light[y * 3 + 2], j = (y >> 1) * cw, half = (y & 1) * cw, inSun = shining && Math.abs(y - sunY) < glow, above = y < horizon;
+            const lr = light[y * 3], lg = light[y * 3 + 1], lb = light[y * 3 + 2], j = (y >> 1) * cw, half = (y & 1) * cw, inSun = shining && Math.abs(y - sun.y) < glow, above = y < horizon;
             for (let x = 0, i = y * W; x < W; x++, i++) {
-                if (y >= tops[x]) continue;
+                if (y >= tops[x] || solid[i]) continue;
                 let r = lr, g = lg, b = lb, n = 0;
                 if (above) {
                     const k = j + (x >> 1);
@@ -320,37 +395,94 @@ window.Land = (canvas) => {
                     r += (sr + (cr - sr) * l - r) * k; g += (sg + (cg - sg) * l - g) * k; b += (sb + (cb - sb) * l - b) * k;
                 }
                 if (inSun) {
-                    const dx = x - sunX, dy = y - sunY, far = Math.sqrt(dx * dx + dy * dy);
+                    const dx = x - sun.x, dy = y - sun.y, far = Math.sqrt(dx * dx + dy * dy);
                     if (far < glow) { const e = Math.min(1, 1 - (far - ball) / (glow - ball)), f = e * e * 0.7 * shining; r += (255 - r) * f; g += (226 - g) * f; b += (140 - b) * f; }
                     if (far < ball) { r += (255 - r) * disc; g += (blend(232, 250, warm) - g) * disc; b += (blend(128, 222, warm) - b) * disc; }
                 }
-                const d = (y & 7) << 3 | x & 7, e = D8[d], t = both ? T8[d] < share ? mixB : mixA : only;
+                const d = (y & 7) << 3 | x & 7, e = D8[d], t = both && T8[d] < share ? mixB : only;
                 dots[i] = t[(r * scale + e >> 4 << 8 | g * scale + e >> 4 << 4 | b * scale + e >> 4) << 4 | B4[d]];
             }
         }
-        if (night > 0.3) for (const [a, b, c] of stars) {
-            const x = a * W | 0, y = b * horizon | 0;
-            if (c * 0.7 + 0.3 < night && y < tops[x] && (c > 0.4 || Math.sin(view.time * 2 + a * 90) > -0.6)) dots[y * W + x] = c > 0.8 ? 0xffffffff : c > 0.6 ? 0xffb8d0ff : 0xffb08870;
+    }
+
+    // One place, whole.
+    function paint(page, place, share, hours, sunk, view) {
+        ({ dots, solid } = page);
+        solid.fill(0);
+        const [one, two, turn] = hours, m = HOURS[one], w = HOURS[two], air = { mixA: mixesOf(one), mixB: mixesOf(two), share: turn };
+        for (const key of ['top', 'low', 'cloud', 'shade', 'tint']) air[key] = m[key].map((v, i) => blend(v, w[key][i], turn));
+        for (const key of ['cover', 'haze', 'night']) air[key] = blend(m[key], w[key], turn);
+        for (let y = 0; y < H; y++) {
+            const k = Math.pow(Math.max(0, (horizon - y) / horizon), 0.72);
+            for (let i = 0; i < 3; i++) light[y * 3 + i] = blend(air.low[i], air.top[i], k);
         }
-        if (bay) landmarks(bay, up, air, view.time, smooth((air.haze * clear - 13000) / 7000));
+        // The sun stands over the Golden Gate, and only there.
+        const ball = Math.max(9, Math.round(focal * 0.052)), sun = { up: view.sun ?? 9, ball, x: -999, y: 0, warm: 0, shining: 0 };
+        const here = place.layers ? null : stand(place, share, view.look), bay = place.name === 'bay' && place.ready;
+        if (bay) {
+            sun.x = W / 2 + Math.tan(Math.atan2(GATE[0] - here.x, GATE[1] - here.y) - here.yaw) * focal;
+            sun.y = horizon - ball * 0.35 - sun.up * horizon;
+            sun.warm = clamp(sun.up * 3);
+            sun.shining = sun.up < 1.2 && sun.up > -0.4 ? smooth(view.turn || 1) : 0;
+        }
+        tops.fill(H);
+        if (place.ready && place.layers) { tops.fill(horizon); walk(place, share, view.look, sunk, air.mixA); }
+        else if (place.ready) fly(place, here, air, view.clear ?? 1, sun, view.time);
+        sky(air, view.look, view.drift, sun);
+        if (air.night > 0.3) for (const [a, b, c] of stars) {
+            const x = a * W | 0, y = b * horizon | 0;
+            if (c * 0.7 + 0.3 < air.night && y < tops[x] && (c > 0.4 || Math.sin(view.time * 2 + a * 90) > -0.6)) dots[y * W + x] = c > 0.8 ? 0xffffffff : c > 0.6 ? 0xffb8d0ff : 0xffb08870;
+        }
+        if (bay) landmarks(here, here.z, air, view.time, smooth((air.haze * (view.clear ?? 1) - 13000) / 7000));
+        const middle = Math.round(horizon * 0.45) * 3;
+        return { warm: light[middle] - light[middle + 2], top: air.top };
+    }
+
+    // view: { a, b: places, turn: how far a has become b, alongA, alongB, hoursA, hoursB: [from, to, how far], risen: how far each building has come up, look, drift, time, rain, leaves }
+    function draw(view) {
+        const A = PLACES[view.a], B = PLACES[view.b], { turn } = view, e = smooth(turn), up = (place) => 1 - smooth(view.risen?.[PLACES.indexOf(place)] ?? 1);
+        let seen;
+        if (turn <= 0 || turn >= 1) {
+            horizon = Math.round(H * B.level);
+            seen = paint(pages[0], B, view.alongB, view.hoursB, up(B), view);
+            screen.set(pages[0].dots);
+        } else {
+            // The old building sinks behind its lawn, the ground changes from the horizon forwards, and the new one comes up.
+            horizon = Math.round(H * blend(A.level, B.level, e));
+            const old = paint(pages[0], A, view.alongA, view.hoursA, Math.max(up(A), smooth(turn / 0.6)), view), now = paint(pages[1], B, view.alongB, view.hoursB, Math.max(up(B), 1 - smooth((turn - 0.32) / 0.68)), view);
+            const [{ dots: a, solid: s }, { dots: b, solid: t }] = pages;
+            for (let y = 0, i = 0; y < H; y++) {
+                const near = (y - horizon) / (H - horizon), share = y < horizon ? e : clamp((turn * 1.55 - near) / 0.55);
+                for (let x = 0; x < W; x++, i++) screen[i] = t[i] ? b[i] : s[i] ? a[i] : T8[(y & 7) << 3 | x & 7] < share ? b[i] : a[i];
+            }
+            seen = { warm: blend(old.warm, now.warm, e), top: old.top.map((v, i) => blend(v, now.top[i], e)) };
+        }
+        // How bright the picture is behind the words
+        let ink = 0;
+        for (let i = 0; i < 169; i++) { const c = screen[(H * (0.04 + (i / 13 | 0) * 0.037) | 0) * W + (W * (0.04 + i % 13 * (W < H * 1.1 ? 0.076 : 0.04)) | 0)]; ink += (c & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c >> 16 & 255) * 0.11; }
+        seen.ink = ink / 169;
         if (view.rain > 0) for (let n = 0; n < drops.length * view.rain; n++) {
             const [a, b, c] = drops[n], fall = (b + view.time * (1.5 + c)) % 1, y = fall * (H + 20) - 10 | 0, long = 4 + c * 6 | 0, x = ((a + fall * 0.05) % 1) * W | 0;
-            for (let k = 0; k < long; k++) { const at = (y + k) * W + x - (k >> 2); if (y + k >= 0 && y + k < H && at >= 0) dots[at] = 0xffe6e0d8; }
+            for (let k = 0; k < long; k++) { const at = (y + k) * W + x - (k >> 2); if (y + k >= 0 && y + k < H && at >= 0) screen[at] = 0xffe6e0d8; }
+        }
+        if (view.leaves > 0) for (let n = 0; n < 52 * view.leaves; n++) {
+            const [a, b, c] = drops[n], fall = (b + view.time * (0.075 + c * 0.06)) % 1, y = fall * (H + 12) - 6 | 0, x = ((a + fall * 0.22 + view.time * 0.006) % 1) * W + Math.sin(view.time * 1.6 + a * 40) * (4 + c * 6) | 0;
+            const wide = c > 0.45 ? 2 : 1, flat = Math.sin(view.time * 5 + b * 60) > 0, dye = [0xff2478d8, 0xff1e58bc, 0xff38a4ee][n % 3];
+            for (let j = 0; j < (flat ? 1 : wide); j++) for (let i = 0; i <= (flat ? wide : 0); i++) if (x + i >= 0 && x + i < W && y + j >= 0 && y + j < H) screen[(y + j) * W + x + i] = dye;
         }
         pen.putImageData(frame, 0, 0);
-        const middle = Math.round(horizon * 0.45) * 3;
-        return { ink: light[middle] * 0.3 + light[middle + 1] * 0.59 + light[middle + 2] * 0.11, warm: light[middle] - light[middle + 2], top: air.top };
+        return seen;
     }
 
     /* ---- The Golden Gate Bridge and the towers of San Francisco, where they really stand ---- */
     // Metres right and forward along the route over the bay, height and half width; the last mark is the pyramid.
-    const towers = [[-5994, 15630, 326, 24], [-5284, 15960, 260, 26, 1], [-5597, 16146, 237, 34], [-6066, 15505, 245, 15], [-5950, 15544, 197, 17], [-5608, 15837, 212, 20], [-5459, 15406, 174, 26], [-5660, 15520, 170, 22]];
+    const towers = [[-3475, 16375, 326, 24], [-2722, 16590, 260, 26, 1], [-3002, 16823, 237, 34], [-3566, 16263, 245, 15], [-3445, 16283, 197, 17], [-3062, 16519, 212, 20], [-2982, 16070, 174, 26], [-3162, 16214, 170, 22]];
     for (let i = 0; i < 70; i++) {
         const a = random() * 6.28, d = Math.sqrt(random());
-        towers.push([-5760 + Math.cos(a) * d * 760, 16050 + Math.sin(a) * d * 800, 46 + (1 - d) * 120 * random() + 34 * random(), 15 + random() * 17]);
+        towers.push([-3178 + Math.cos(a) * d * 760, 16753 + Math.sin(a) * d * 800, 46 + (1 - d) * 120 * random() + 34 * random(), 15 + random() * 17]);
     }
     towers.sort((a, b) => b[1] - a[1]);
-    const SOUTH = [-1386, 21689], NORTH = [-124, 21433], GATE = [-755, 21561], CITY = 15300, SUTRO = [-8268, 21449];
+    const SOUTH = [2024, 21639], NORTH = [3230, 21189], GATE = [2627, 21414], CITY = [-3178, 16753], SUTRO = [-4811, 22478];
     function landmarks(at, up, air, time, seen) {
         if (!seen) return;
         const relief = 1.8, day = 1 - air.night, [tr, tg, tb] = air.tint;

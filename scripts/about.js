@@ -1,6 +1,6 @@
-// About: the words type themselves while the page flies over the places they name.
+// About: the words type themselves while the page travels through the places they name.
 (() => {
-    const TYPING = 20;     // seconds from the first letter to the last
+    const TYPING = 18;     // seconds from the first letter to the last
     const DAYS = 7;        // seconds of days and nights going by after that
     const FAST = 9;        // how much quicker rewind and fast-forward run
     const byId = (id) => document.getElementById(id);
@@ -11,28 +11,22 @@
     const land = Land(byId('land'));
 
     /* ---- The typing ---- */
-    const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    // Plain text, { p: pause }, { x: typed, then deleted }, { go: where the flight turns to }
+    // Plain text, { p: pause }, { x: typed, then deleted }, { go: where the journey turns to }
     const script = [
         "I'm Andrea. ",
         { p: 500 },
-        pick(["I grew up in Artegna, ", "I'm from Artegna, "]),
-        { x: "a village" }, "a small town in Friuli, in the northeast ", { go: 'wales' }, "of Italy. ",
-        { p: 700 },
-        "I went to school in Wales, in Merthyr Tydfil, ",
-        { x: "and then" }, { go: 'princeton' }, "then to Princeton, where I studied politics",
-        pick([" and wrote a thesis on Italy and the euro. ", ". "]),
-        { p: 800 },
-        "I worked at Square, ", { go: 'bay' }, "then Algolia, ",
-        { x: "then spent" }, "then five years at the Solana Foundation running its capital team. ",
-        { p: 600 },
-        "Now I lead AI at Footwork, a venture firm. I live in Berkeley. ",
-        { p: 900 }, { go: 'evening' },
-        pick(["I'm learning Korean. ", "I'm slowly learning Korean. "]),
-        "I play chess. I support Inter. ",
-        { p: 400 },
-        "In July I ran the San Francisco half marathon in 1:27:49. ",
-        { p: 700 }, { go: 'days' },
+        "I grew up in Artegna, ", { x: "a village" }, "a small town in the northeast ", { go: 'wales' }, "of Italy. ",
+        { p: 500 },
+        "I left for school in Merthyr Tydfil, in Wales, ",
+        { p: 6500 }, { go: 'princeton' },
+        "then for Princeton, where I wrote my thesis about Italy. ",
+        { p: 6500 }, { go: 'bay' },
+        "Since then I've worked at Square, Algolia, the Solana Foundation and now Footwork. ",
+        { p: 300 },
+        "I live in ", { x: "San Francisco" }, "Berkeley. ",
+        { p: 500 }, { go: 'evening' },
+        "I make clothes, play chess and support Inter. ",
+        { p: 600 }, { go: 'days' },
         "My Duolingo streak is over ", { x: "1,000" }, "2,000 days.",
         { p: 300 }
     ];
@@ -105,8 +99,8 @@
         if (speed === 1 && at < typed && document.activeElement === document.body && (event.key === ' ' || event.key === 'ArrowRight')) { event.preventDefault(); run(FAST); }
     });
 
-    /* ---- The flight ---- */
-    const TURN = 1400 * pace;
+    /* ---- The journey ---- */
+    const TURN = 1200 * pace;
     const starts = [0, cue.wales, cue.princeton, cue.bay];
     const ends = [cue.wales + TURN, cue.princeton + TURN, cue.bay + TURN, cue.days + 1500 * pace];
     // One day over the bay, from sunset to sunset.
@@ -123,17 +117,17 @@
     const evening = (cue.days - cue.evening);
     const clockAt = () => at < cue.evening ? 0.86 : at < cue.days ? 0.86 + 0.14 * (at - cue.evening) / evening : 1 + 3 * (1 - (1 - (at - cue.days) / (length - cue.days)) ** 2);
 
+    const first = ['morning', 'rain', 'autumn'], risen = [1, 0, 0, 1];
     let clock = clockAt(), after = 0, look = 0, lookTo = 0, clear = 0, dark = false, top = '';
     function view(time) {
         let k = 0;
         while (k < 3 && at > starts[k + 1]) k++;
         const turn = k ? clamp((at - starts[k]) / TURN) : 1, turning = turn < 1;
         const along = (i) => { const u = clamp((at - starts[i]) / (ends[i] - starts[i])); return i < 3 ? u : 1 - (1 - u) * (1 - u); };
-        const now = dayAt(clock), first = ['morning', 'rain', 'autumn'];
+        const now = dayAt(clock), hours = (i) => i < 3 ? [first[i], first[i], 0] : now.hours, here = (i) => k === i ? turn : k === i + 1 && turning ? 1 - turn : 0;
         return {
-            a: turning ? k - 1 : k, b: k, turn: turning ? turn : 0, alongA: along(turning ? k - 1 : k), alongB: along(k),
-            hours: turning ? [first[k - 1], k < 3 ? first[k] : 'gold', turn] : k < 3 ? [first[k], first[k], 0] : now.hours,
-            sun: k < 3 ? 9 : now.sun, rain: k === 1 ? turn : k === 2 && turning ? 1 - turn : 0,
+            a: turning ? k - 1 : k, b: k, turn: turning ? turn : 0, alongA: along(turning ? k - 1 : k), alongB: along(k), hoursA: hours(turning ? k - 1 : k), hoursB: hours(k),
+            risen, sun: k < 3 ? 9 : now.sun, rain: here(1), leaves: here(2),
             look, drift: at / pace / 1000 * 1.1 + after * 0.12 + (k === 3 ? clock * 5 : 4.3), time, clear: 0.1 + 0.9 * clear * clear
         };
     }
@@ -152,6 +146,8 @@
         show();
         text.classList.toggle('resting', quiet > 300);
         if (land.PLACES[0].ready) clear = Math.min(1, clear + (still ? 1 : step / 1500));
+        // A building that arrives late comes up out of its lawn instead of popping in.
+        for (const i of [1, 2]) if (land.PLACES[i].ready) risen[i] = still ? 1 : Math.min(1, risen[i] + step / 900);
         look += (lookTo - look) * (1 - Math.exp(-step / 260));
         // Days never pass quickly enough to flash, however fast the tape runs.
         if (!speed && !held && !still) after += step / 1000;
@@ -179,8 +175,8 @@
     addEventListener('pointerdown', (event) => { if (event.pointerType !== 'mouse' && !event.target.closest('#player')) finger = event.clientX; });
     for (const name of ['pointerup', 'pointercancel']) addEventListener(name, () => { finger = null; if (matchMedia('(hover: none)').matches) lookTo = 0; });
 
-    /* ---- The slider is the outline of the land flown over ---- */
-    const outline = ['222221222223322124555679bbcbceedcb9988ac', '1111333433344456677778889998988888877777', '1111111111111111111122222222222223333322', '5543221110100000000000000333100002455443'];
+    /* ---- The slider is the outline of the places on the way ---- */
+    const outline = ['222221222223322124555679bbcbceedcb9988ac', '56555555555567766688888777cddcccb8a89b82', '5555555555555555555adb565666667666678878', '4455465866a785b76455443332110023622236320455665444'];
     const slide = byId('route').firstElementChild, pen = slide.getContext('2d');
     let ridge = null, drawn = -1;
     function profile() {
@@ -214,7 +210,7 @@
     function fit() {
         const own = window.devicePixelRatio || 1, wide = root.clientWidth, high = innerHeight, phone = wide <= 640;
         const want = phone ? clamp(wide / 195, 1.5, 3) : clamp(Math.min(wide / 720, high / 370), high < 480 ? 1.5 : 2, 8);
-        const p = Math.max(1, Math.round(want * own)) / own;
+        const p = Math.max(1, phone ? Math.floor(want * own + 0.01) : Math.round(want * own)) / own;
         root.style.setProperty('--p', `${p}px`);
         written.textContent = tape[tape.length - 1][1];
         let bottom = 0;
@@ -230,7 +226,12 @@
         const w = Math.ceil(wide / p), h = Math.ceil(high / p), canvas = byId('land');
         canvas.style.width = `${w * p}px`;
         canvas.style.height = `${h * p}px`;
-        land.size(w, h, clamp((bottom + 12 * p) / high, 0.6, 0.78), Math.max(w * 0.87, h * 0.9));
+        // How far down the words reach by the time each place is left
+        const reach = [cue.wales, cue.princeton, cue.bay].map((when) => {
+            written.textContent = tape[Math.max(0, tape.findIndex(([time]) => time > when + TURN * 0.6) - 1)][1];
+            return (text.getBoundingClientRect().bottom + scrollY) / p;
+        });
+        land.size(w, h, clamp((bottom + 12 * p) / high, 0.6, 0.78), Math.max(w * 0.87, h * 0.9), reach);
         slide.width = Math.round(slide.clientWidth / p);
         slide.height = Math.round(slide.clientHeight / p);
         ridge = null;
