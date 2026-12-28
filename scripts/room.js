@@ -1,5 +1,5 @@
-/* Draws the Studio: a lit wall, the names painted on it, the O's you can see through,
-   and the cloth with its shadow. Sizes are in CSS px and the wall is at z = 0. */
+/* Draws the Studio: a lit wall that gives, the names painted on it, the O's that open in it,
+   and the garments with their shadows. Sizes are in CSS px and the wall is at z = 0. */
 (() => {
     'use strict';
 
@@ -30,7 +30,7 @@
     const CLOTH_VERTEX = `${SHARED}
         in vec2 aSpot;
         uniform sampler2D uNodes, uSpots, uPull, uReliefA, uReliefB;
-        uniform float uSize, uPuff, uDyeing, uCast;
+        uniform float uSize, uPuff, uDyeing, uCast, uNear;
         uniform vec3 uSun;
         out vec3 vAt, vN, vT, vB, vAcross; out vec4 vFront, vBack; out vec3 vPull; out float vDye;
         vec4 node(ivec2 p) { return texelFetch(uNodes, clamp(p, ivec2(0), textureSize(uNodes, 0) - 1), 0); }
@@ -68,17 +68,16 @@
             P += N * sign(side) * h * uPuff * uSize * open * (1. - .85 * G);
             vN = N; vT = normalize(U); vB = normalize(V); vAt = P;
             if (uCast > .5) { float k = uSun.z / max(uSun.z - max(P.z, 0.), 60.); gl_Position = onScreen(uSun.xy + (P.xy - uSun.xy) * k, 0.); }
-            else gl_Position = onScreen(seen(P), P.z);
+            else gl_Position = onScreen(seen(P), P.z + uNear);
         }`;
 
     const CLOTH = `${SHARED}
         in vec3 vAt, vN, vT, vB, vAcross; in vec4 vFront, vBack; in vec3 vPull; in float vDye;
-        uniform sampler2D uColourA, uColourB, uReliefA, uReliefB, uWord;
-        uniform vec4 uHole;         // where the ring's picture sits: corner, size
-        uniform float uSize, uDyeing, uShine, uLining, uPart;
+        uniform sampler2D uColourA, uColourB, uReliefA, uReliefB;
+        uniform float uSize, uDyeing, uShine, uLining, uPart, uFade;
         uniform vec3 uPointer;
         out vec4 colour;
-        // many fine gathers running towards the ring, no two alike
+        // many fine gathers running towards the hand, no two alike
         float folds(vec2 q) {
             float wander = noise(vec2(q.x * 7., q.y * 3.1)) * 2.6 + noise(vec2(q.x * 19. + 4., q.y * 5.)) * 1.1;
             float a = sin(q.x * 52. + wander * 2.2), b = sin(q.x * 97. + wander * 3.1 + 1.7);
@@ -93,10 +92,6 @@
             vec3 r = texture(uReliefA, spot.xy).rgb;
             if (uDyeing > .5) { c = mix(c, texture(uColourB, spot.zw), dye); r = mix(r, texture(uReliefB, spot.zw).rgb, dye); }
             float cover = c.a;
-            if (vAt.z < 0.) {                                   // already through the ring
-                vec2 h = (seen(vAt) - uHole.xy) / uHole.zw;
-                cover *= h.x > 0. && h.y > 0. && h.x < 1. && h.y < 1. ? texture(uWord, h).g : 0.;
-            }
             if (cover < .04 || (uPart > 1.5 ? cover >= .5 : uPart > .5 && cover < .5)) discard;
             if (uPart > .5 && uPart < 1.5) cover = 1.;
             vec3 pale = c.rgb / max(c.a, .004);
@@ -130,8 +125,7 @@
             // printed lines that throw light back when it is close
             float line = smoothstep(.30, .62, l) * uShine, close = exp(-pow(distance(vAt.xy, uPointer.xy) / 150., 2.)) * uPointer.z;
             o += line * (close * 1.1 + sheen * .35) * vec3(.93, 1., .98);
-            if (vAt.z < 0.) o *= exp(vAt.z / 26.);
-            colour = vec4(o * cover, cover);
+            colour = vec4(o * cover, cover) * uFade;
         }`;
 
     const SHADOW = `${SHARED}
@@ -143,6 +137,76 @@
             if (mix(texture(uColourA, spot.xy).a, texture(uColourB, spot.zw).a, vDye) < .5 || vAt.z < -2.) discard;
             colour = vec4(1);
         }`;
+
+    // The wall gives. An O that is pulled open pushes everything around it aside, and what passes behind the wall bulges it.
+    const GIVE = `
+        uniform vec4 uRings[RINGS]; // every O: its middle, its radius at rest, its radius now
+        uniform vec4 uForms[RINGS]; // how far it is pulled aside, and how oval it is
+        uniform vec4 uGulp;         // the bulge: where, how wide, how high
+        float rim(vec2 v, vec4 form, float h) { vec2 n = v / (length(v) + 1e-4); return h + form.z * (n.x * n.x - n.y * n.y) + form.w * 2. * n.x * n.y; }`;
+
+    const FLIGHT_VERTEX = `${SHARED}
+        in vec4 aAt, aFace, aSpots; in float aDim;
+        uniform vec3 uSun; uniform float uCast;
+        out vec3 vAt, vN; out vec4 vSpots; out vec2 vLight;
+        void main() {
+            vAt = aAt.xyz; vN = aFace.xyz; vSpots = aSpots; vLight = vec2(aAt.w, aDim);
+            if (uCast > .5) { float k = uSun.z / max(uSun.z - max(vAt.z, 0.), 60.); gl_Position = onScreen(uSun.xy + (vAt.xy - uSun.xy) * k, 0.); }
+            else gl_Position = onScreen(seen(vAt), vAt.z);
+        }`;
+
+    const FLIGHT = `${SHARED}${GIVE}
+        in vec3 vAt, vN; in vec4 vSpots; in vec2 vLight;
+        uniform sampler2D uColourA;
+        uniform vec3 uPaint, uPointer; uniform float uSize, uFree, uShine, uSeen, uSpun; uniform int uWhich;
+        out vec4 colour;
+        const vec3 LUM = vec3(.3, .59, .11);
+        float bright(vec4 c) { return dot(c.rgb, LUM); }
+        void main() {
+            float cover = 1.;
+            if (vAt.z < 0.) {       // behind the wall, so only what lies in the opening can be seen
+                vec4 form = uForms[uWhich]; vec2 v = seen(vAt) - uRings[uWhich].xy - form.xy;
+                cover = smoothstep(.6, -.6, length(v) - rim(v, form, uRings[uWhich].w));
+                if (cover < .02) discard;
+            }
+            bool out_ = gl_FrontFacing; float face = out_ ? 1. : -1.;
+            vec2 spot = out_ ? vSpots.xy : vSpots.zw, texel = 1. / vec2(textureSize(uColourA, 0));
+            // the inside of the fabric has the colour of the outside, without its print
+            vec4 c = out_ || uSeen > .5 ? texture(uColourA, spot) : textureLod(uColourA, spot, 4.);
+            vec3 pale = c.rgb / max(c.a, .02), N = normalize(vN) * face;
+            float l = dot(pale, LUM);
+            // the photo was lit from its own side: in the air that light is evened out, and the room lights it instead
+            vec4 low = textureLod(uColourA, spot, 5.), all = textureLod(uColourA, spot, 12.);
+            float even = min(1.45, bright(all) / max(all.a, .02) / max(bright(low) / max(low.a, .02), .02));
+            vec3 base = pale * mix(1., even * (out_ ? 1. : .8), uFree);
+            // the weave
+            vec2 weave = vec2(bright(texture(uColourA, spot + vec2(texel.x, 0))) - bright(texture(uColourA, spot - vec2(texel.x, 0))),
+                              bright(texture(uColourA, spot + vec2(0, texel.y))) - bright(texture(uColourA, spot - vec2(0, texel.y)))) / (l + .12) * .16 * (1. - uShine);
+            vec3 px = dFdx(vAt), py = dFdy(vAt); vec2 sx = dFdx(spot), sy = dFdy(spot);
+            vec3 T = cross(py, N) * sx.x + cross(N, px) * sy.x, B = cross(py, N) * sx.y + cross(N, px) * sy.y;
+            float big = max(dot(T, T), dot(B, B));
+            vec3 M = big > 0. && (out_ || uSeen > .5) ? normalize(N - (T * weave.x + B * weave.y) * inversesqrt(big) * face) : N;
+            vec3 toLight = uLight - vAt, toEye = normalize(vec3(uEye.xy, uEye.z) - vAt);
+            float far = length(toLight); vec3 D = toLight / far;
+            float lit = max(dot(M, D) * .78 + .22, 0.), straight = max(D.z * .78 + .22, .05), reach = clamp(1.32 / (1. + pow(far / (uEye.z * .62), 2.) * .9), 0., 1.);
+            lit = mix(lit, .42 + .58 * lit, uSpun);     // the walls light it from all sides while it spins
+            float open = .22 + .95 * clamp(out_ ? vLight.x : vLight.y, 0., 1.);
+            float shade = mix(mix(.50, lit / straight, .74) * mix(.62, 1.12, reach), (.28 + .98 * lit) * open * (.62 + .5 * reach), uFree);
+            vec3 o = base * shade;
+            float edge = pow(1. - max(dot(M, toEye), 0.), 3.2) * mix(1., .5 * open, uFree);
+            o += (base * .55 * lit + .035) * edge * (1. - uShine);
+            o += uPaint * base * .45 * max(0., .25 - M.z * .6) * open * uFree;      // colour thrown back by the wall
+            float sheen = pow(max(dot(M, normalize(D + toEye)), 0.), 26.);
+            o += vec3(.92, .96, 1.) * sheen * uShine * .20;
+            float line = smoothstep(.30, .62, l) * uShine, close = exp(-pow(distance(vAt.xy, uPointer.xy) / 150., 2.)) * uPointer.z;
+            o += line * (close * 1.1 + sheen * .35) * vec3(.93, 1., .98);
+            if (vAt.z < 0.) o *= exp(vAt.z / (.06 * uSize));
+            colour = vec4(o * cover, cover);
+        }`;
+
+    const FLIGHT_SHADOW = `${SHARED}
+        in vec3 vAt, vN; in vec4 vSpots; in vec2 vLight; out vec4 colour;
+        void main() { if (vAt.z < 0.) discard; colour = vec4(1); }`;
 
     const FLAT_VERTEX = `${SHARED}
         in vec2 aSpot; uniform vec4 uFrame; out vec2 vSpot, vAt;
@@ -156,8 +220,23 @@
             colour = vec4(s / w);
         }`;
 
-    const PAINT = `
+    const PAINT = `${GIVE}
         uniform sampler2D uShadow;
+        // where a point of the wall was before it gave
+        vec2 before(vec2 p) {
+            vec2 q = p;
+            for (int i = 0; i < RINGS; i++) {
+                float r = uRings[i].z;
+                vec2 v = p - uRings[i].xy - uForms[i].xy; float d = length(v) + 1e-3, h = rim(v, uForms[i], uRings[i].w), keep = 1.;
+                // next to another open O, that one decides
+                for (int k = 0; k < RINGS; k++) if (k != i) keep *= mix(1., smoothstep(.9, 2., distance(p, uRings[k].xy + uForms[k].xy) / uRings[k].w), smoothstep(0., 4., abs(uRings[k].w - uRings[k].z)));
+                q += (v * (sqrt(max(d * d - h * h + r * r, 0.)) / d - 1.) - uForms[i].xy * exp(-max(d - h, 0.) / (2. * r))) * keep;
+            }
+            vec2 g = p - uGulp.xy;
+            return q - g * .5 * uGulp.w / uGulp.z * exp(-dot(g, g) / (uGulp.z * uGulp.z));
+        }
+        // how much brighter a slope of the wall is than the flat of it
+        float turned(vec3 N, vec2 p) { vec3 D = normalize(uLight - vec3(p, 0.)); return (max(dot(N, D), 0.) * .85 + .15) / (D.z * .85 + .15); }
         uniform vec3 uRoomA, uRoomB, uInkA, uInkB;
         vec3 wall(vec2 p, vec3 paint) {
             float d = distance(p, uLight.xy) / max(uView.x, uView.y);
@@ -165,6 +244,8 @@
             float grain = (texture(uGrain, p / 1400.).r - .5) * .09 + (fine.g + fine.b - 1.) * .04 + (texture(uGrain, p / 256.).a - .5) * .016;
             vec3 c = paint * (.70 + .46 / (1. + d * d * 5.5) + grain);
             float s = texture(uShadow, vec2(p.x / uView.x, 1. - p.y / uView.y)).r;
+            vec2 g = p - uGulp.xy;
+            if (uGulp.w > .01) c *= turned(normalize(vec3(g * 2. * uGulp.w / (uGulp.z * uGulp.z) * exp(-dot(g, g) / (uGulp.z * uGulp.z)), 1.)), p);
             return c * mix(vec3(1), pow(max(paint, vec3(.02)), vec3(.22)) * .58, s * .75);
         }`;
 
@@ -177,23 +258,35 @@
 
     const WORD = `${SHARED}${PAINT}
         in vec2 vSpot, vAt; out vec4 colour;
-        uniform sampler2D uWord; uniform vec4 uFrame, uRing; uniform vec3 uVeil; uniform float uOpen, uOn, uSwell;
+        uniform sampler2D uWord; uniform vec4 uFrame; uniform vec3 uVeil; uniform vec2 uOn; uniform float uOpen, uSunk; uniform int uWhich;
+        // A round shaft through the wall. The piece of wall that closed the O sinks into it.
+        vec3 shaft(vec2 v, vec2 c, float h, vec3 paint) {
+            v *= min(1., h * .985 / (length(v) + 1e-3));
+            vec2 u = (c + v - uEye.xy) / uEye.z;
+            float a = dot(u, u) + 1e-6, b = dot(v, u), side = (sqrt(max(b * b - a * (dot(v, v) - h * h), 0.)) - b) / a, deep = min(side, uSunk);
+            vec2 q = v + u * deep; vec3 toLight = uLight - vec3(c + q, -deep);
+            // light falls in at an angle, so the upper edge throws a shadow
+            float soft = .22 + .5 * deep / h, open = 1. - smoothstep(1. - soft, 1. + soft, length(q + toLight.xy * deep / toLight.z) / h);
+            vec3 floor_ = wall(c + q, paint) * mix(.30, 1., open), wall_ = paint * (.20 + .86 * open * max(dot(vec3(-q / h, 0.), normalize(toLight)), 0.));
+            return (side < uSunk ? wall_ : floor_) * exp(-deep / (h * 1.15));
+        }
         void main() {
-            // the ring swells as cloth goes through it, and pushes its neighbours
-            vec2 away = vAt - uRing.xy; float d = length(away) / uRing.w;
-            away /= 1. + uSwell * exp(-d * d * .16);
-            vec2 t = texture(uWord, (uRing.xy + away - uFrame.xy) / uFrame.zw).rg;
-            float k = soaked(vAt);
+            vec2 t = texture(uWord, (before(vAt) - uFrame.xy) / uFrame.zw).rg;
+            float k = soaked(vAt), on = mix(uOn.x, uOn.y, k);
             vec3 paint = mix(uRoomA, uRoomB, k), ink = mix(uInkA, uInkB, k);
             // names that are not chosen are a deeper or brighter tone of the wall
             vec3 quiet = mix(paint * 1.55 + .035, pow(paint, vec3(1.28)) * .84, smoothstep(.16, .36, dot(paint, vec3(.3, .59, .11))));
-            vec3 face = wall(vAt, mix(quiet, ink, uOn));
-            // behind the ring it is dark, darkest under the upper edge
-            vec2 q = away / uRing.z;
-            vec3 hole = wall(vAt, paint) * mix(.42, .10, smoothstep(1.25, -.9, q.y * .8 + q.x * .25 + length(q) * .15));
-            float a = t.r, g = t.g * uOpen;
+            vec3 face = wall(vAt, mix(quiet, ink, on)), hole = vec3(0);
+            float a = t.r, g = 0.;
+            if (uOpen > .002) {
+                vec4 ring = uRings[uWhich], form = uForms[uWhich]; vec2 v = vAt - ring.xy - form.xy; float d = length(v) + 1e-3, h = rim(v, form, ring.w);
+                // its edge is round, like a lip
+                float bend = clamp(1. - (d - h) / (ring.z * .40), 0., 1.) * uOpen;
+                if (d < h + ring.z) face *= turned(normalize(vec3(-v / d * bend, sqrt(max(1. - bend * bend, .03)))), vAt);
+                g = t.g; hole = shaft(v, ring.xy + form.xy, h, paint);
+            }
             vec3 o = (hole * g + face * a) / max(a + g, 1e-4);
-            float c = clamp(a + g, 0., 1.) * mix(1., smoothstep(uVeil.z - 60., uVeil.z, distance(vAt, uVeil.xy)), 1. - uOn);
+            float c = clamp(a + g, 0., 1.) * mix(1., smoothstep(uVeil.z - 60., uVeil.z, distance(vAt, uVeil.xy)), 1. - on);
             colour = vec4(o * c, c);
         }`;
 
@@ -220,12 +313,14 @@
     };
 
     class Room {
-        constructor(canvas) {
+        /** rings is how many O's there are. */
+        constructor(canvas, rings) {
+            this.rings = rings;
             const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
             if (!gl) throw new Error('No WebGL 2');
             this.canvas = canvas;
             // All are started before any is waited for, so they can be prepared side by side.
-            const started = Object.entries({ cloth: [CLOTH_VERTEX, CLOTH], shadow: [CLOTH_VERTEX, SHADOW], blur: [FLAT_VERTEX, BLUR], wall: [FLAT_VERTEX, WALL], word: [FLAT_VERTEX, WORD] })
+            const started = Object.entries({ cloth: [CLOTH_VERTEX, CLOTH], shadow: [CLOTH_VERTEX, SHADOW], flight: [FLIGHT_VERTEX, FLIGHT], flightShadow: [FLIGHT_VERTEX, FLIGHT_SHADOW], blur: [FLAT_VERTEX, BLUR], wall: [FLAT_VERTEX, WALL], word: [FLAT_VERTEX, WORD] })
                 .map(([name, sources]) => [name, this.begin(...sources)]);
             this.programs = Object.fromEntries(started.map(([name, p]) => [name, this.finish(p)]));
             this.square = gl.createVertexArray();
@@ -241,9 +336,9 @@
             const gl = this.gl, p = gl.createProgram();
             for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
                 const s = gl.createShader(type);
-                gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s);
+                gl.shaderSource(s, source.replace('precision', `#define RINGS ${this.rings}\n        precision`)); gl.compileShader(s); gl.attachShader(p, s);
             }
-            gl.bindAttribLocation(p, 0, 'aSpot');
+            ['aSpot', 'aAt', 'aFace', 'aSpots', 'aDim'].forEach((name, i) => gl.bindAttribLocation(p, i, name));
             gl.linkProgram(p);
             return p;
         }
@@ -253,7 +348,7 @@
             if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join('\n'));
             for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
                 const { name } = gl.getActiveUniform(p, i);
-                at[name] = gl.getUniformLocation(p, name);
+                at[name.replace('[0]', '')] = gl.getUniformLocation(p, name);
             }
             return { p, at };
         }
@@ -341,6 +436,28 @@
             return sewn;
         }
 
+        /** The same for a garment on its way. */
+        cut(flight) {
+            const gl = this.gl, { shape } = flight, made = { array: gl.createVertexArray(), points: gl.createBuffer(), spots: gl.createBuffer(), counts: shape.counts.map((c) => c * 12) };
+            gl.bindVertexArray(made.array);
+            gl.bindBuffer(gl.ARRAY_BUFFER, made.points);
+            gl.bufferData(gl.ARRAY_BUFFER, flight.points.byteLength, gl.DYNAMIC_DRAW);
+            for (const [i, count, at] of [[1, 4, 0], [2, 4, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, count, gl.FLOAT, false, 32, at); }
+            gl.bindBuffer(gl.ARRAY_BUFFER, made.spots);
+            for (const [i, count, at] of [[3, 4, 0], [4, 1, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, count, gl.FLOAT, false, 32, at); }
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, shape.faces, gl.STATIC_DRAW);
+            gl.bindVertexArray(null);
+            return made;
+        }
+
+        /** Which places of the photo a garment on its way shows. */
+        print(made, spots) {
+            const gl = this.gl;
+            gl.bindBuffer(gl.ARRAY_BUFFER, made.spots);
+            gl.bufferData(gl.ARRAY_BUFFER, spots, gl.STATIC_DRAW);
+        }
+
         size(w, h, ratio) {
             const gl = this.gl, sw = Math.ceil(w / 5), sh = Math.ceil(h / 5);
             this.canvas.width = Math.round(w * ratio);
@@ -370,10 +487,10 @@
         use(name, scene, values = {}, pictures = {}) {
             const gl = this.gl, { p, at } = this.programs[name];
             gl.useProgram(p);
-            const all = { uView: this.view, uEye: scene.eye, uLight: scene.light, uWave: scene.wave, uFrame: [0, 0, ...this.view], ...values };
+            const all = { uView: this.view, uEye: scene.eye, uLight: scene.light, uWave: scene.wave, uRings: scene.rings, uForms: scene.forms, uGulp: scene.gulp, uFrame: [0, 0, ...this.view], ...values };
             for (const [k, v] of Object.entries(all)) {
                 if (!at[k]) continue;
-                if (typeof v === 'number') gl.uniform1f(at[k], v); else gl[`uniform${v.length}fv`](at[k], v);
+                if (k === 'uWhich') gl.uniform1i(at[k], v); else if (typeof v === 'number') gl.uniform1f(at[k], v); else gl[`uniform${Math.min(v.length, 4)}fv`](at[k], v);
             }
             let unit = 0;
             for (const [k, t] of Object.entries({ uGrain: this.grain, ...pictures })) {
@@ -388,26 +505,39 @@
 
         /** part 0 is all of it; 1 is the solid fabric only and 2 its soft edge, for when layers cross. */
         garment(name, scene, g, part = 0) {
-            const gl = this.gl, { sewn, from, to } = g, word = scene.words[g.word], hole = [word.frame[0], word.frame[1] + word.shift, word.frame[2], word.frame[3]];
+            const gl = this.gl, { sewn, from, to } = g;
             this.use(name, scene, {
                 uPart: part, uSize: g.size, uPuff: PUFF, uDyeing: to ? 1 : 0, uCast: name === 'shadow' ? 1 : 0, uSun: scene.sun, uPointer: scene.pointer,
-                uShine: g.shine, uLining: g.lining ? 1 : 0, uHole: hole
+                uShine: g.shine, uLining: g.lining ? 1 : 0, uFade: g.fade, uNear: g.fade < 1 ? 14 : 0
             }, {
                 uNodes: sewn.nodes, uSpots: sewn.spots, uPull: sewn.pull, uColourA: from.colour, uReliefA: from.relief,
-                uColourB: (to || from).colour, uReliefB: (to || from).relief, uWord: word.texture
+                uColourB: (to || from).colour, uReliefB: (to || from).relief
             });
             gl.bindVertexArray(sewn.array);
             gl.drawElements(gl.TRIANGLES, sewn.count, gl.UNSIGNED_INT, 0);
         }
 
+        /** A garment on its way: its front, its back, and the inside seen past an edge. */
+        flight(name, scene, g) {
+            const gl = this.gl, { made } = g.flight, [front, back, inside] = made.counts;
+            this.use(name, scene, { uSize: g.size, uCast: name === 'flight' ? 0 : 1, uSun: scene.sun, uPointer: scene.pointer, uShine: g.shine, uFree: g.free, uSpun: g.state === 'leaving' ? Math.abs(Math.sin(g.left)) : 0, uPaint: scene.roomB, uWhich: g.word, uSeen: 0 }, { uColourA: g.from.colour });
+            gl.bindVertexArray(made.array);
+            gl.drawElements(gl.TRIANGLES, front + back, gl.UNSIGNED_INT, 0);
+            const { at } = this.programs[name];
+            if (at.uSeen) gl.uniform1f(at.uSeen, 1);
+            gl.drawElements(gl.TRIANGLES, inside, gl.UNSIGNED_INT, (front + back) * 4);
+        }
+
         draw(scene) {
             const gl = this.gl, [one, two] = this.shades;
+            for (const { flight } of scene.flights) { gl.bindBuffer(gl.ARRAY_BUFFER, flight.made.points); gl.bufferData(gl.ARRAY_BUFFER, flight.points, gl.DYNAMIC_DRAW); }
             for (const g of scene.garments) this.put(g.sewn.nodes, g.cloth.nx, g.cloth.ny, g.cloth.fill(g.size, g.at));
             gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.frontFace(gl.CW);
             gl.bindFramebuffer(gl.FRAMEBUFFER, one.frame);
             gl.viewport(0, 0, one.w, one.h);
             gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-            for (const g of scene.garments) this.garment('shadow', scene, g);
+            for (const g of scene.garments) if (g.fade === 1) this.garment('shadow', scene, g);
+            for (const g of scene.flights) this.flight('flightShadow', scene, g);
             for (const k of [1.6, 1.6, 0.9, 0.9].map((v, i) => (i % 2 ? [0, v / one.h] : [v / one.w, 0]))) {
                 const [from, to] = k[0] ? [one, two] : [two, one];
                 gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame);
@@ -421,11 +551,12 @@
             this.use('wall', scene, paint, shade);
             this.flat();
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            for (const w of [...scene.words].sort((a, b) => a.on - b.on)) {
-                this.use('word', scene, { ...paint, uFrame: [w.frame[0], w.frame[1] + w.shift, w.frame[2], w.frame[3]], uRing: [w.ring.x, w.ring.y + w.shift, w.ring.r, w.ring.half], uVeil: scene.veil, uOpen: w.open, uOn: w.on, uSwell: w.swell }, { ...shade, uWord: w.texture });
+            for (const w of [...scene.words].sort((a, b) => a.on + a.was - b.on - b.was)) {
+                this.use('word', scene, { ...paint, uFrame: [w.frame[0], w.frame[1] + w.shift, w.frame[2], w.frame[3]], uWhich: scene.words.indexOf(w), uVeil: scene.veil, uOpen: w.open, uSunk: w.sunk, uOn: [w.was, w.on] }, { ...shade, uWord: w.texture });
                 this.flat();
             }
             gl.enable(gl.DEPTH_TEST);
+            for (const g of scene.flights) this.flight('flight', scene, g);
             for (const part of scene.crossing ? [1, 2] : [0]) {
                 gl.depthMask(part < 2);
                 for (const g of scene.garments) this.garment('cloth', scene, g, part);

@@ -1,5 +1,5 @@
-/* A garment as a sheet of threads. It hangs, sways, can be tugged and spun round,
-   and can be drawn through a ring. Lengths are in garment heights: 1 is collar to cuff.
+/* A garment as a sheet of threads. It hangs, sways, and can be tugged and spun round.
+   Lengths are in garment heights: 1 is collar to cuff.
    x runs right, y down, z towards the viewer, all measured from the garment's middle. */
 (() => {
     'use strict';
@@ -33,7 +33,6 @@
             this.weave((q, j) => solid(x0 + q * cell, y0 + j * cell));
             this.nodes = new Float32Array(this.n * 4);
             this.pull = new Float32Array(this.n * 2);
-            this.ride = null;
         }
 
         /** Finds which threads are really fabric, ties them together, and lists what to draw. */
@@ -200,74 +199,40 @@
         /** Starts folds running from a grip towards the shoulders. */
         pinch(hand) {
             const { list, far, arc, gather, restX, restY } = this, at = { x: restX[hand.i], y: restY[hand.i] };
-            this.converge(at, restX, restY, Math.atan2(PIVOT - at.y, -at.x));
+            this.converge(at, Math.atan2(PIVOT - at.y, -at.x));
             hand.folds = list.map((i) => Math.exp(-far[i] / 0.3) * smooth(-0.1, 0.8, Math.cos(arc[i])) * 0.75);
             gather.fill(0);
         }
 
         /** Folds run towards a point: works out how far from it, and how far round it, every thread lies. */
-        converge(point, X, Y, axis = null) {
-            const { list, far, arc, restX, restY } = this;
-            let near = Infinity, most = 0, mx = 0, my = 0;
-            for (const i of list) {
-                const ex = X[i] - point.x, ey = Y[i] - point.y, d = Math.hypot(ex, ey) + 1e-6;
-                far[i] = d; arc[i] = Math.atan2(ey, ex);
-                near = Math.min(near, d); most = Math.max(most, d); mx += ex; my += ey;
+        converge(point, axis) {
+            const { list, far, arc, restX, restY, pull } = this;
+            for (const i of [...list, ...this.fringe.map(([k]) => k)]) {
+                const ex = restX[i] - point.x, ey = restY[i] - point.y;
+                far[i] = Math.hypot(ex, ey) + 1e-6; arc[i] = halfTurn(Math.atan2(ey, ex) - axis);
             }
-            axis ??= Math.atan2(my, mx);
-            for (const i of list) arc[i] = halfTurn(arc[i] - axis);
-            for (const [i, around] of this.fringe) {
-                const k = around[0], ex = restX[i] + X[k] - restX[k] - point.x, ey = restY[i] + Y[k] - restY[k] - point.y;
-                far[i] = Math.hypot(ex, ey); arc[i] = halfTurn(Math.atan2(ey, ex) - axis);
-            }
-            for (let i = 0; i < this.n; i++) { this.pull[i * 2] = arc[i]; this.pull[i * 2 + 1] = far[i]; }
-            return { near, far: most, axis };
+            for (let i = 0; i < this.n; i++) { pull[i * 2] = arc[i]; pull[i * 2 + 1] = far[i]; }
         }
 
-        /** Gets ready to pass through a ring, from where it is now or from where it is about to hang. */
-        aim(ring, [X, Y, Z]) {
-            this.ride = { ring, ...this.converge(ring, X, Y), x: Float32Array.from(X), y: Float32Array.from(Y), z: Float32Array.from(Z), fresh: true };
-        }
-
-        /** Draws it through the ring: 0 is untouched, 1 + late is gone.
-            puff bunches it up, so that what shows looks like a pocket square. */
-        through(gone, dt, time, { swirl, late, puff = 0 }) {
-            const { list, x, y, z, vx, vy, vz, far, arc, gather, ride } = this, { ring, axis } = ride, hole = ring.r;
-            for (const i of list) {
-                const after = late * (far[i] - ride.near) / (ride.far - ride.near);    // the far side follows a moment later
-                const s = lerp(far[i], ride.far, puff * 0.72) - (ride.far + 0.24) * clamp(gone - after * (1 - puff));
-                const flat = clamp(s / far[i]), loose = 1 - flat, fold = Math.sqrt(1 - flat * flat), reach = Math.max(s, 0);
-                const width = arc[i] * far[i], bundle = smooth(hole * 2.4, 0, s);
-                const angle = axis + arc[i] * (1 - 0.35 * loose * loose + puff * 0.9) + swirl * Math.pow(loose, 1.6) * (0.75 + 0.25 * arc[i]);
-                const ripple = Math.sin(s * 15 + time * 17) * 0.022 * fold * (1 - bundle);
-                const pleat = Math.sin(width * 21 + Math.sin(far[i] * 4 + 1.3) * 1.1) * 0.03 * fold;
-                const lift = Math.sin(Math.PI * flat) * 0.16 * smooth(0, 0.25, loose);
-                const level = ride.z[i] * smooth(0, 0.5, flat) + lift + (pleat + 0.045 * fold) * (1 - bundle * 0.6) + ripple;
-                const wx = ring.x + Math.cos(angle) * reach + Math.cos(width * 26 + 0.4) * hole * 0.6 * bundle;
-                const wy = ring.y + Math.sin(angle) * reach + Math.sin(width * 26 + 0.4) * hole * 0.6 * bundle + ripple * 0.5;
-                const wz = s >= 0 ? level * (1 - Math.exp(-s / 0.17)) + 0.012 * (1 - bundle) : s * 0.9;
-                const join = smooth(0, 0.06, loose);
-                const nx = lerp(ride.x[i], wx, join), ny = lerp(ride.y[i], wy, join), nz = lerp(ride.z[i], wz, join);
-                if (ride.fresh) { vx[i] = vy[i] = vz[i] = 0; } else if (dt) { vx[i] = (nx - x[i]) / dt; vy[i] = (ny - y[i]) / dt; vz[i] = (nz - z[i]) / dt; }
-                x[i] = nx; y[i] = ny; z[i] = nz;
-                gather[i] = smooth(0.02, 0.5, loose);
-            }
-            ride.fresh = false;
-        }
-
-        /** Everything the drawing needs to know about where the threads are, in screen px. */
-        fill(size, at) {
-            const { x, y, z, gather, nodes, restX, restY } = this;
+        /** Carries the edge of the fabric outwards. */
+        hem() {
+            const { x, y, z, tx, ty, tz, gather } = this;
             for (const [i, around] of this.fringe) {
                 let sx = 0, sy = 0, sz = 0, sum = 0;
                 for (let f = 0; f < around.length; f += 3) {
                     const a = around[f], b = around[f + 1], w = around[f + 2] * (b < 0 ? 0.3 : 1);
-                    if (b < 0) { sx += (x[a] + restX[i] - restX[a]) * w; sy += (y[a] + restY[i] - restY[a]) * w; sz += z[a] * w; }
+                    if (b < 0) { sx += (x[a] + tx[i] - tx[a]) * w; sy += (y[a] + ty[i] - ty[a]) * w; sz += (z[a] + tz[i] - tz[a]) * w; }
                     else { sx += (2 * x[a] - x[b]) * w; sy += (2 * y[a] - y[b]) * w; sz += (2 * z[a] - z[b]) * w; }
                     sum += w;
                 }
                 x[i] = sx / sum; y[i] = sy / sum; z[i] = sz / sum; gather[i] = gather[around[0]];
             }
+        }
+
+        /** Everything the drawing needs to know about where the threads are, in screen px. */
+        fill(size, at) {
+            const { x, y, z, gather, nodes } = this;
+            this.hem();
             for (let i = 0, k = 0; i < this.n; i++, k += 4) {
                 nodes[k] = x[i] * size + at.x; nodes[k + 1] = y[i] * size + at.y; nodes[k + 2] = z[i] * size; nodes[k + 3] = gather[i];
             }
@@ -275,5 +240,6 @@
         }
     }
 
+    Cloth.PIVOT = PIVOT;
     window.Cloth = Cloth;
 })();

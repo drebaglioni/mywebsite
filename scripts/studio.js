@@ -1,12 +1,13 @@
 /* Studio: one garment at a time hangs in a coloured room as moving cloth.
    Every name has an O. A garment leaves by being pulled through one, and the next comes out of its own.
-   Needs scripts/cloth.js (how fabric moves) and scripts/room.js (how it is drawn).
+   Needs scripts/cloth.js (how fabric hangs), scripts/flight.js (how it goes through an O) and scripts/room.js (how it is drawn).
    Without WebGL, or with motion turned off, the same page shows still pictures. */
 (async () => {
     'use strict';
 
     const FONT = 'Boldonse', CAP = 1.19;        // how tall its capitals are, in font sizes
     const PITCH = 0.93;                         // the O's touch, like links in a chain
+    const MOTION = 20270108;                    // the version of the files in assets/motion
     const EMAIL = 'aristotlecheckmate@gmail.com';
 
     const $ = (selector) => document.querySelector(selector);
@@ -74,7 +75,7 @@
             const ring = { x: x + (spans[i].before + O.x) * size, y: y + (CAP + O.y) * size, r: O.r * size, half: O.half * size };
             const button = names.children[i];
             Object.assign(button.style, { left: `${x}px`, top: `${y}px`, fontSize: `${size}px` });
-            return { ...(view.words[i] || { on: i === now.piece ? 1 : 0, open: 0, swell: 0, speed: 0, wish: 0, flow: 0, shift: 0 }), x, y, size, ring, width: spans[i].all * size };
+            return { ...(view.words[i] || { on: i === now.piece ? 1 : 0, was: i === now.piece ? 1 : 0, open: 0, sunk: 0, pull: [0, 0, 0, 0, 0], shift: 0 }), x, y, size, ring, width: spans[i].all * size };
         });
         const inner = wide ? start + (left + right) * size + gutter : gutter * 0.5;
         const box = wide ? { x: inner, y: head, w: w - inner - gutter, h: h - head - gutter * 0.75 } : { x: inner, y: head, w: w - inner * 2, h: top - head - 10 };
@@ -141,12 +142,12 @@
     const open = (yes) => { if (yes === now.open) return; now.open = yes; if (yes) write(); dress(); };
 
     const choose = (i, through = null) => {
-        if (i === now.piece) { if (now.open) open(false); else stage.poke(); return; }
+        if (i === now.piece) { stage.stay(); if (now.open) open(false); else stage.poke(); return; }
         stage.queue(() => {
             Object.assign(now, { piece: i, colour: looks[i], open: false });
             dress();
             return stage.change(i, through);
-        });
+        }, true);
     };
     const next = (by) => choose((now.piece + by + pieces.length) % pieces.length);
     const dye = (i, from) => {
@@ -189,18 +190,18 @@
             still.replaceChildren(make('img', { src: side.image, width: side.size[0], height: side.size[1], alt: `${pieces[now.piece].name}, ${look.name.toLowerCase()}${back ? ', from the back' : ''}` }));
         };
         const start = () => { back = false; show(); window.roomIsReady?.(); };
-        return { queue: (job) => job(), change: start, dye: show, turn: () => { back = !back; show(); }, poke() {}, tease() {}, start, placed() {} };
+        return { queue: (job) => job(), change: start, dye: show, turn: () => { back = !back; show(); }, stay() {}, poke() {}, tease() {}, start, placed() {} };
     };
 
     // ------------------------------------------------------------ moving cloth
 
     const movingStage = () => {
-        const room = new Room(canvas), files = new Map(), pictures = new Map();
+        const room = new Room(canvas, pieces.length), files = new Map(), pictures = new Map();
         const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: 0, here: false };
         const wave = { x: 0, y: 0, r: 1e5 };
-        const scene = { eye: [0, 0, 1], light: [0, 0, 0], sun: [0, 0, 1], pointer: [0, 0, 0], wave: [0, 0, 1e5, 60], veil: [0, 0, 0], words: view.words, garments: [] };
+        const scene = { eye: [0, 0, 1], light: [0, 0, 0], sun: [0, 0, 1], pointer: [0, 0, 0], wave: [0, 0, 1e5, 60], veil: [0, 0, 0], words: view.words, rings: new Float32Array(pieces.length * 4), forms: new Float32Array(pieces.length * 4), gulp: [0, 0, 1, 0], garments: [], flights: [] };
         const lean = [0, 0];
-        let time = 0, ratio = Math.min(devicePixelRatio || 1, 2), veil = 0, hand = null, change = null, dyeing = null, waiting = null, busy = false, haste = 1;
+        let time = 0, ratio = Math.min(devicePixelRatio || 1, 2), veil = 0, hand = null, change = null, dyeing = null, waiting = null, impatient = false, busy = false, haste = 1;
 
         // ---- pictures
 
@@ -243,7 +244,7 @@
                 const fx = (px - x) / step, fy = (py - y) / step, a = Math.floor(fx), b = Math.floor(fy), at = (q, r) => (q < 0 || r < 0 || q >= across || r >= down ? 0 : cover.charCodeAt(r * across + q) - 48);
                 return lerp(lerp(at(a, b), at(a + 1, b), fx - a), lerp(at(a, b + 1), at(a + 1, b + 1), fx - a), fy - b) / 9;
             };
-            return { piece: i, p, solid, state: 'away', yaw: 0, turned: 0, speed: 0, aside: 0, tip: 0, tipSpeed: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
+            return { piece: i, p, solid, state: 'away', flights: {}, flight: null, time: 0, since: 9, free: 0, fade: 1, drop: 0, yaw: 0, turned: 0, speed: 0, aside: 0, tip: 0, tipSpeed: 0, whirl: 0, left: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
         });
         const cut = (g) => {
             if (g.cloth) return;
@@ -269,59 +270,111 @@
             room.put(g.sewn.spots, cloth.nx, cloth.ny * 2, spots);
             g.colour = from.colour; g.from = a; g.to = to && b;
         };
+        /** Its movements, which differ between a wide screen and a tall one. */
+        const flightOf = (g, key = view.wide ? 'desk' : 'phone') => (g.flights[key] ||= Flight.load(`assets/motion/${g.p.id}-${key}`, MOTION)
+            .then((flight) => { flight.made = room.cut(flight); return flight; })
+            .catch((error) => { console.warn(error); g.flights[key] = null; return null; }));
         const ready = async (piece, colour) => {
-            const g = garments[piece], made = await load(piece, colour);
+            const g = garments[piece], [made] = await Promise.all([load(piece, colour), flightOf(g)]);
             cut(g);
             if (g.colour !== colour || !g.from) wear(g, { made, colour });
             return g;
         };
+        /** Tells a garment on its way which part of the photos each of its points shows. */
+        const print = (g) => {
+            const { flight } = g;
+            if (flight.colour === g.colour) return;
+            const { shape } = flight, { threads, split, front, back, dim } = shape, all = new Float32Array(threads.length * 8), own = g.p.colours[0].back ? back : front;
+            const show = (side, list, i) => spot(g.piece, g.colour, g.from, side, list[i * 2], list[i * 2 + 1]);
+            threads.forEach((i, s) => all.set([...(s < split ? show('front', front, i) : show('back', own, i)), ...show('front', front, i), dim[i]], s * 8));
+            room.print(flight.made, shape.spread(all, new Float32Array(shape.points * 8)));
+            flight.colour = g.colour;
+        };
 
-        const hang = (g) => g.cloth.pose({
-            yaw: g.yaw + Math.sin(time * 0.55) * 0.09 + lean[0] * 0.5, pitch: Math.sin(time * 0.43 + 1) * 0.035 + lean[1] * 0.18, roll: Math.sin(time * 0.37 + 2) * 0.016,
-            x: Math.sin(time * 0.31) * 0.008 + (hand ? hand.dx * 0.16 : 0), y: Math.sin(time * 0.8) * 0.008 + (hand ? hand.dy * 0.12 : 0), z: DEPTH + Math.sin(time * 0.5) * 0.01
-        });
         const DEPTH = 0.13;
-        const ringFor = (g, word) => { const r = view.words[word].ring; return { x: (r.x - g.at.x) / g.size, y: (r.y - g.at.y) / g.size, r: r.r / g.size }; };
+        /** How it turns, tips and drifts as it hangs. When it arrives it swings past its place and back. */
+        const sway = (g) => {
+            const late = g.since - 1, swing = late < 4 ? Math.sin(late * 6.5) * smooth(-0.5, -0.05, late) * Math.exp(-2.2 * Math.max(late, 0)) : 0;
+            return {
+                pivot: Cloth.PIVOT, yaw: g.yaw + Math.sin(time * 0.55) * 0.09 + lean[0] * 0.5, pitch: Math.sin(time * 0.43 + 1) * 0.035 + lean[1] * 0.18, roll: Math.sin(time * 0.37 + 2) * 0.016 - swing * (view.wide ? 0.05 : 0.025),
+                x: Math.sin(time * 0.31) * 0.008 + (hand ? hand.dx * 0.16 : 0), y: Math.sin(time * 0.8) * 0.008 + (hand ? hand.dy * 0.12 : 0) + g.drop - swing * (view.wide ? 0 : 0.022), z: DEPTH + Math.sin(time * 0.5) * 0.01
+            };
+        };
+        const hang = (g) => g.cloth.pose(sway(g));
         const folds = (g) => room.put(g.sewn.pull, g.cloth.nx, g.cloth.ny, g.cloth.pull, 'RG32F');
-        const aim = (g, word, from) => { g.word = word; g.cloth.aim(ringFor(g, word), from); folds(g); };
-        const enter = (g) => { g.yaw = g.turned = g.speed = g.aside = 0; fit(g); hang(g); aim(g, g.piece, [g.cloth.tx, g.cloth.ty, g.cloth.tz]); };
 
         // ---- changing outfits
 
-        const OUT = 0.86, IN = 0.95, TIP = 0.25, IN_SWIRL = { swirl: -0.5, late: 0.2 }, OUT_SWIRL = { swirl: 0.55, late: 0.24 };
+        /** Where a garment is on this screen, and the O it goes through. */
+        const about = (g) => { const w = view.words[g.word]; return { size: g.size, at: g.at, ring: { x: w.ring.x, y: w.ring.y + w.shift }, depth: DEPTH }; };
+        const NEXT = 0.70;          // when the next garment sets off, in seconds after the first
+        const FREE = 0.62;          // when all of it is out, so that it can be sent away again
+        const PEEK = 0.27;          // how far one peeks out when it is pointed at
+        const hanging = (g) => g.state === 'here' || g.state === 'coming';
+
+        const depart = async (g, by) => {
+            const flight = await flightOf(g).then(async (f) => { await f?.fetch(); return f; }).catch(() => null);
+            if (g.state === 'coming' && flight !== g.flight) land(g, 1);
+            g.speed = 0;
+            if (!flight) { g.state = 'dropping'; g.time = 0; return; }
+            const hung = g.state === 'here', turn = Math.PI * 2;
+            let turned = false;
+            Object.assign(g, { flight, freed: hung ? 0 : g.free, layer: hung, whirl: 0 });
+            if (hung) {
+                // if it is not facing us it whirls round on its way in, the sleeve that goes first in front
+                g.whirl = ((g.yaw % turn) + turn) % turn;
+                if (g.whirl > turn * 0.75) g.whirl -= turn;
+                turned = g.whirl > turn / 4 && Boolean(g.p.colours[0].back);
+                g.cloth.hem();
+                flight.copy(g.cloth, about(g), turned);
+            }
+            print(g);
+            Object.assign(g, { word: by, state: 'leaving', time: 0 });
+            flight.leave({ ...about(g), whirl: g.whirl }, hung && g.cloth, turned);
+        };
+        const changeTo = async (piece, through) => {
+            const g = await ready(piece, looks[piece]), old = garments.find((o) => o !== g && hanging(o)), by = through ?? old?.piece;
+            hand = null;
+            if (old) await depart(old, by);
+            if (g.state !== 'peeking') { Object.assign(g, { state: 'away', time: 0, tip: 0, yaw: 0, turned: 0, speed: 0, aside: 0, drop: 0, word: piece }); fit(g); }
+            g.flight = await flightOf(g);
+            if (g.flight) print(g);
+            await new Promise((done) => { change = { t: 0, g, old, by, start: !old ? 0 : by === piece ? (old.flight?.in?.seconds || NEXT) - 0.05 : NEXT, done }; });
+        };
+        /** It has arrived, and from here on it is cloth that hangs. */
+        const land = (g, step) => {
+            const { cloth } = g, on = ['x', 'y', 'z'];
+            cloth.pose(g.swung);
+            const before = on.map((k) => Float32Array.from(cloth[`t${k}`]));
+            hang(g);
+            cloth.settle();
+            on.forEach((k, i) => { for (const j of cloth.list) cloth[`v${k}`][j] = (cloth[k][j] - before[i][j]) / step; });
+            cloth.gather.fill(0);
+            Object.assign(g, { state: 'here', fade: 0 });
+        };
+
         // The new colour spreads from a point, faster the further it gets.
         const SLOW = 0.5, FAST = 1.7;
         const flood = (look, x, y) => {
             const most = Math.max(view.w, view.h);
             Object.assign(scene, { roomA: scene.roomB, inkA: scene.inkB, roomB: rgb(look.room), inkB: rgb(look.ink) });
             Object.assign(wave, { x, y, r: 0 });
+            view.words.forEach((w, i) => { w.was = w.on; w.on = i === now.piece ? 1 : 0; });
             tint((a, b) => Math.log(1 + Math.hypot(a - x, b - y) / most * FAST / SLOW) / FAST / haste);
         };
         const reach = () => Math.hypot(Math.max(wave.x, view.w - wave.x), Math.max(wave.y, view.h - wave.y)) + 260;
 
-        /** How far through a garment is when only its tip shows, this far out of the ring. */
-        const showing = (g, tip) => { const { far } = g.cloth.ride; return clamp((far - tip) / (far + 0.24)); };
-
-        const changeTo = async (piece, through) => {
-            const g = await ready(piece, looks[piece]), old = garments.find((o) => o.state === 'here');
-            if (g.state !== 'tease') enter(g);
-            const puff = g.state === 'tease' ? 1 : 0, from = puff ? showing(g, lerp(-0.2, TIP, g.tip)) : 1;
-            hand = null;
-            await new Promise((done) => {
-                const by = through ?? old?.piece;
-                change = { t: 0, g, old, from, puff, by, start: !old ? 0 : by === piece ? 0.7 : 0.48, done };
-                if (old) { old.state = 'leaving'; aim(old, by, [old.cloth.x, old.cloth.y, old.cloth.z]); }
-                g.state = 'next';
-            });
-        };
         const dyeTo = async (colour, x, y) => {
-            const g = garments[now.piece], from = { made: g.from, colour: g.colour }, made = await load(now.piece, colour);
+            const g = garments[now.piece], made = await load(now.piece, colour);
+            while (g.state !== 'here' || g.fade < 1) await new Promise((go) => setTimeout(go, 16));
+            const from = { made: g.from, colour: g.colour };
             wear(g, from, { made, colour });
             flood(g.p.colours[colour], x, y);
             await new Promise((done) => { dyeing = { g, made, colour, done }; });
         };
-        const queue = async (job) => {
-            waiting = job;
+        /** One thing at a time. quick: it need not wait until the garment before it has quite settled. */
+        const queue = async (job, quick = false) => {
+            waiting = job; impatient = quick;
             if (busy) { haste = 1.7; return; }
             busy = true;
             while (waiting) { const next = waiting; waiting = null; if (!waiting) haste = 1; await next(); }
@@ -329,35 +382,53 @@
         };
 
         const advance = (dt) => {
-            for (const w of view.words) { w.wish = 0; w.flow = 0; }
+            const go = dt * haste;
+            for (const w of view.words) w.wish = 0;
             if (change) {
-                const { g, old } = change, t = change.t += dt * haste;
-                if (old && old.state === 'leaving') {
-                    const k = clamp(t / OUT), w = view.words[change.by];
-                    old.cloth.through((1 + OUT_SWIRL.late) * Math.pow(k, 2.3), dt, time, OUT_SWIRL);
-                    if (k < 0.97) w.wish = 1;
-                    w.flow = smooth(0.35, 0.6, k) * smooth(1, 0.9, k);
-                    if (k === 1) old.state = 'away';
-                }
-                if (t >= change.start) {
-                    const k = clamp((t - change.start) / IN), w = view.words[g.piece];
-                    if (g.state === 'next') { g.state = 'coming'; if (old) flood(g.p.colours[g.colour], w.ring.x, w.ring.y); }
-                    const puff = change.puff * (1 - smooth(0, 0.22, k)), gone = (change.from + IN_SWIRL.late) * Math.pow(1 - k, 2.5) - IN_SWIRL.late * puff;
-                    g.cloth.through(gone, dt, time, { ...IN_SWIRL, puff });
-                    if (k < 0.8) w.wish = 1;
-                    w.flow = Math.max(w.flow, smooth(0, 0.1, k) * smooth(0.75, 0.4, k));
-                    // the last of the way is left to the cloth itself, so it arrives with a swing
-                    if (k > 0.5 && gone < 0.014) { g.cloth.ride = null; g.state = 'here'; const { done } = change; change = null; done(); }
-                }
+                const { g, old, by, start, done } = change, t = change.t += go;
+                if (t > start - 0.13 && t < start) view.words[g.piece].wish = 1;
+                if (t >= start && !hanging(g)) {
+                    const { ring } = view.words[g.piece];
+                    if (old) flood(g.p.colours[g.colour], ring.x, ring.y);
+                    if (g.flight) Object.assign(g, { state: 'coming', time: g.state === 'waiting' ? g.time : 0, fade: 0 });
+                    else { Object.assign(g, { state: 'here', drop: -1.9, fade: 1 }); hang(g); g.cloth.settle(); }
+                } else if (g.state === 'here' || (waiting && impatient && g.time > FREE)) { change = null; done(); }
+                // what was swallowed travels behind the wall to the next O
+                const k = old && by !== g.piece ? clamp((t - NEXT + 0.12) / 0.36) : 0, a = view.words[by ?? g.piece].ring, b = view.words[g.piece].ring, way = smooth(0, 1, k);
+                scene.gulp = [lerp(a.x, b.x, way), lerp(a.y, b.y, way), a.half * 0.95, Math.sin(Math.PI * k) * a.half * 0.5];
             }
             for (const g of garments) {
-                if (g.state !== 'tease' && !(g.wanted && g.state === 'away' && g.from && !busy)) continue;
-                if (g.state === 'away') { enter(g); g.state = 'tease'; g.tip = 0; }
-                g.tipSpeed += (((g.wanted && !busy ? 1 : 0) - g.tip) * 130 - g.tipSpeed * 13) * dt;
-                g.tip += g.tipSpeed * dt;
-                g.cloth.through(showing(g, lerp(-0.2, TIP, g.tip)), dt, time, { ...IN_SWIRL, puff: 1 });
-                view.words[g.piece].wish = clamp(g.tip * 3);
-                if (g.tip < 0.01 && !g.wanted) { g.state = 'away'; g.tipSpeed = 0; }
+                if (g.wanted && g.state === 'away' && g.from && !busy && !g.asked) {
+                    g.asked = true;
+                    flightOf(g).then((flight) => { g.asked = false; if (flight && g.state === 'away') { Object.assign(g, { flight, state: 'peeking', word: g.piece, tip: 0, tipSpeed: 0, yaw: 0, turned: 0, aside: 0, drop: 0 }); fit(g); print(g); } });
+                }
+                if (g.state === 'peeking' && change?.g === g) g.state = 'waiting';
+                const { flight } = g, { ring } = view.words[g.word];
+                if (g.state === 'peeking' || g.state === 'waiting') {
+                    g.tipSpeed += (((g.wanted && !busy) || g.state === 'waiting' ? 1 : 0) - g.tip) * 120 * dt - g.tipSpeed * 12 * dt;
+                    g.tip += g.tipSpeed * dt;
+                    g.time = clamp(g.tip + (g.tip > 0.5 ? Math.sin(time * 5) * 0.03 : 0), 0, 1.3) * PEEK;
+                    if (g.tip < 0.02 && g.state === 'peeking' && !g.wanted) { g.state = 'away'; continue; }
+                    flight.fly(flight.out, g.time, about(g));
+                    g.free = 1; use(g, flight.out, 1);
+                } else if (g.state === 'coming') {
+                    g.time += go;
+                    if (g.time >= flight.out.seconds) { land(g, Math.max(dt, 0.004)); use(g, flight.out, 0); continue; }
+                    g.since = g.time; g.swung = sway(g);
+                    flight.fly(flight.out, g.time, { ...about(g), settled: smooth(0.5, 1, g.time), sway: g.swung, much: smooth(0.4, 1.2, g.time) });
+                    g.free = 1 - smooth(0.92, 1.28, g.time); use(g, flight.out, g.time < 0.56 ? 1 : 0);
+                } else if (g.state === 'leaving') {
+                    g.time += go;
+                    if (g.time >= flight.in.seconds) { g.state = 'away'; use(g, flight.in, 0); continue; }
+                    g.left = g.whirl * (1 - smooth(-0.06, 0.36, g.time));
+                    flight.fly(flight.in, g.time, { ...about(g), settled: 1 - smooth(0.1, 0.4, g.time), left: 1 - smooth(0, 0.24, g.time), whirl: g.left });
+                    g.free = Math.max(g.freed, smooth(0, 0.3, g.time)); use(g, flight.in, 1);
+                    g.fade = g.layer ? 1 - smooth(0, 0.13, g.time) : 0;
+                    if (g.fade > 0) flight.tow(g.cloth, about(g));
+                } else if (g.state === 'dropping') {
+                    g.time += go; g.drop = g.time * g.time * 3.4;
+                    if (g.drop > 2.2) g.state = 'away';
+                }
             }
             if (dyeing && wave.r > reach()) {
                 const { g, made, colour, done } = dyeing;
@@ -367,6 +438,8 @@
             if (wave.r < 1e5) wave.r += dt * haste * most * (SLOW + wave.r / most * FAST);
         };
 
+        /** An O takes the shape that the fabric in it gives it. */
+        const use = (g, move, wish) => { const w = view.words[g.word]; w.pull = move.ring(g.time).map((v) => v * g.size); w.wish = Math.max(w.wish, wish); };
         /** What stirs the cloth: a passing pointer or, when there is none, a little air every few seconds. */
         const wind = (g) => {
             if (pointer.here) return { x: (pointer.x - g.at.x) / g.size, y: (pointer.y - g.at.y) / g.size, vx: pointer.vx / g.size, vy: pointer.vy / g.size };
@@ -389,7 +462,9 @@
             scene.pointer = [pointer.x, pointer.y, pointer.on];
 
             advance(dt);
-            for (const g of garments) if (g.state === 'here') {
+            for (const g of garments) if (g.state === 'here' || g.state === 'dropping') {
+                g.since += dt;
+                if (g.state === 'here') g.drop -= g.drop * ease(4.5);
                 g.aside += ((now.open ? 1 : 0) - g.aside) * ease(8);
                 fit(g);
                 const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, weight = g.p.weight;
@@ -400,24 +475,31 @@
                     hang(g);
                     g.cloth.step(h, time, { weight, hand, whirl: g.speed * g.speed * 0.16, wind: hand ? null : wind(g) });
                 }
+                // for a moment both are drawn, the hanging cloth over the one that brought it
+                if (g.fade < 1) { g.fade = Math.min(1, g.fade + dt / 0.17); g.free = 0; if (g.fade < 1) { g.cloth.fill(g.size, g.at); g.flight.copy(g.cloth, about(g)); } }
             }
             pointer.vx *= Math.exp(-dt * 10); pointer.vy *= Math.exp(-dt * 10);
 
             const shown = change && change.t < change.start && change.old ? change.old.piece : now.piece;
             view.words.forEach((w, i) => {
-                w.on += ((i === shown ? 1 : garments[i].wanted ? 0.4 : 0) - w.on) * ease(7);
+                w.on += ((i === shown ? 1 : garments[i].wanted || i === now.piece ? 0.4 : 0) - w.on) * ease(7);
                 w.shift += ((now.open && i === now.piece ? -i * view.line - view.lift : 0) - w.shift) * ease(9);
-                w.open += (w.wish - w.open) * ease(14);
-                w.speed += ((w.flow * 0.5 - w.swell) * 520 - w.speed * 13) * dt;
-                w.swell += w.speed * dt;
+                w.open += (w.wish - w.open) * ease(20);
+                w.sunk += ((w.wish ? w.ring.r * 5 : 0) - w.sunk) * ease(w.wish ? 8 : 17);
+                if (w.open < 0.002) w.sunk = 0;
+                const [h, cx, cy, a, b] = w.pull, { r } = w.ring;
+                scene.rings.set([w.ring.x, w.ring.y + w.shift, r, lerp(r, Math.max(h, r * 0.8), w.open)], i * 4);
+                scene.forms.set([cx, cy, a, b].map((v) => v * w.open), i * 4);
             });
             const ring = view.words[now.piece].ring;
             veil += ((now.open ? 1 : 0) - veil) * ease(now.open ? 6 : 8);
             scene.veil = [ring.x, ring.y + view.words[now.piece].shift, veil * view.span * 1.2];
             scene.wave = [wave.x, wave.y, wave.r, 64];
             scene.words = view.words;
-            scene.garments = garments.filter((g) => g.state !== 'away' && g.state !== 'next');
-            scene.crossing = scene.garments.length > 1 || Boolean(change || hand) || scene.garments.some((g) => Math.abs(g.speed) > 0.3);
+            scene.garments = garments.filter((g) => g.state === 'here' || g.state === 'dropping' || (g.state === 'leaving' && g.fade > 0));
+            scene.flights = garments.filter((g) => ['peeking', 'waiting', 'coming', 'leaving'].includes(g.state) || (g.state === 'here' && g.fade < 1));
+            scene.crossing = scene.garments.length > 1 || Boolean(hand) || scene.garments.some((g) => Math.abs(g.speed) > 0.3);
+            for (const { flight } of scene.flights) flight.fill();
         };
 
         // ---- hands
@@ -490,7 +572,7 @@
         const placed = () => {
             room.size(view.w, view.h, ratio);
             paint();
-            for (const g of garments) if (g.cloth) { fit(g); if (g.cloth.ride) aim(g, g.word, [g.cloth.ride.x, g.cloth.ride.y, g.cloth.ride.z]); }
+            for (const g of garments) if (g.cloth) fit(g);
             if (change) { const { ring } = view.words[change.g.piece]; Object.assign(wave, { x: ring.x, y: ring.y }); }
         };
 
@@ -530,25 +612,30 @@
             document.documentElement.classList.add('is-moving');
             // Drawing once out of sight gets the slow first time over with, before the way in opens.
             const g = await ready(now.piece, now.colour);
-            enter(g);
-            g.cloth.through(1 + IN_SWIRL.late, 0, 0, IN_SWIRL);
-            room.draw({ ...scene, garments: [g], crossing: true });
+            fit(g);
+            g.flight = await flightOf(g);
+            if (g.flight) { print(g); g.flight.fly(g.flight.out, 0, about(g)); g.flight.fill(); }
+            room.draw({ ...scene, garments: [g], flights: g.flight ? [g] : [], crossing: true });
             room.draw(scene);
             window.roomIsReady?.();
             // The first garment comes out of its ring while the way in is still opening.
             const opening = await window.roomOpens;
             if (opening) await new Promise((go) => setTimeout(go, opening * 0.4));
             await queue(() => changeTo(now.piece, null));
+            const away = async (one) => { const flight = await flightOf(one); await flight?.fetch().catch(() => {}); flight?.match(one.cloth); };
+            await away(g);
             for (let c = 0; c < 4; c++) for (const [i, p] of pieces.entries()) {
                 if (!p.colours[c]) continue;
                 do await idle(); while (busy);
-                if (c) await load(i, c); else await ready(i, looks[i]);
+                if (c) await load(i, c); else { await ready(i, looks[i]); await away(garments[i]); }
             }
         };
 
         return {
             queue, placed, start, change: changeTo, dye: dyeTo,
             turn() { const g = garments[now.piece]; if (g.state === 'here') g.turned += Math.PI; },
+            /** The last click counts, so one that asks for what is already on its way takes back the one before it. */
+            stay() { if (impatient) waiting = null; },
             poke() { const g = garments[now.piece]; if (g.state === 'here') g.speed += 9; },
             tease(i, yes) { garments[i].wanted = yes && i !== now.piece && !now.open; }
         };
