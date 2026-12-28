@@ -1,8 +1,9 @@
 """Draws the big figures on Home as bundles of lines and stores each one in assets/shapes/<name>.bin.
 
 scripts/home.js hangs the dots along these lines. Every figure is one unit tall, faces out of the page (+z) and
-stands upright (+y). Each bend of a line also keeps which way it faces and how much ink it holds: full for a pen
-stroke, none for open marble, something in between for a fold or a hollow.
+stands upright (+y). Each bend of a line also keeps which way it faces, how much ink it holds (full for a pen stroke,
+none for open marble, something in between for a fold or a hollow) and how much of the light something else keeps
+from it. Where the lines lie very close, every other one is marked, so that a coarse screen can leave it out.
 
     python3 scripts/make_shapes.py <name> <folder with the sources> <where to write>
 
@@ -18,6 +19,7 @@ import numpy as np
 
 UNIT = 30000  # whole steps in one unit of length
 STEP = 10     # and the size of one step between two bends
+KEY = np.array([.55, .62, .56])  # where the light comes from when a figure looks to the right, as in scripts/home.js
 
 
 # ---- lines -------------------------------------------------------------------------------------------------------
@@ -38,7 +40,7 @@ def even(points, others, step):
     return along(points), [along(other) for other in others]
 
 
-def simplify(points, facing, ink, slack=.0006, reach=.04, turn=.982, shade=.07):
+def simplify(points, facing, shades, slack=.0005, reach=.04, turn=.985, shade=.06):
     """Drops the bends a line can do without: those that change neither its course, its light nor its ink."""
     keep, at, last = [0], 0, len(points) - 1
     while at < last:
@@ -55,63 +57,127 @@ def simplify(points, facing, ink, slack=.0006, reach=.04, turn=.982, shade=.07):
             guess = unit(facing[at] * (1 - t) + facing[to] * t)
             if (guess * facing[middle]).sum(1).min() < turn:
                 break
-            if np.abs(ink[at] * (1 - t[:, 0]) + ink[to] * t[:, 0] - ink[middle]).max() > shade:
+            if np.abs(shades[at] * (1 - t) + shades[to] * t - shades[middle]).max() > shade:
                 break
             good = to
         keep.append(good)
         at = good
-    return points[keep], facing[keep], ink[keep]
+    return points[keep], facing[keep], shades[keep]
 
 
 class Lines:
     def __init__(self, step):
-        self.all = []  # points, which way they face, their ink, and whether both sides show, as on paper
+        self.all = []  # points, which way they face, their ink and shadow, and a mark: 1 = both sides show, 2 = every other line
         self.step = step
 
-    def add(self, points, facing, ink=0., both=False, least=.01):
+    def add(self, points, facing, ink=0., mark=0, least=.01):
         points = np.asarray(points, float)
         facing = np.broadcast_to(np.asarray(facing, float), points.shape)
-        ink = np.broadcast_to(np.asarray(ink, float), (len(points),))
+        shades = np.stack([np.broadcast_to(np.asarray(ink, float), (len(points),)), np.zeros(len(points))], 1)
         if len(points) > 1 and length(points) >= least:
-            points, (facing, ink) = even(points, [facing, ink[:, None]], self.step)
-            self.all.append((points, unit(facing), ink[:, 0], both))
+            points, (facing, shades) = even(points, [facing, shades], self.step)
+            self.all.append((points, unit(facing), shades, mark))
 
     def mirrored(self):
-        return [(p * [-1, 1, 1], n * [-1, 1, 1], ink, both) for p, n, ink, both in self.all]
+        return [(p * [-1, 1, 1], n * [-1, 1, 1], shades, mark) for p, n, shades, mark in self.all]
 
     def total(self):
         return sum(length(line[0]) for line in self.all)
 
     def write(self, path):
         # From foot to crown, so the dots travel as little as they can when one figure becomes the next.
-        lines = sorted(((*simplify(p, n, ink), both) for p, n, ink, both in self.all), key=lambda line: line[0][:, 1].mean())
-        counts, starts, steps, facings, inks = [], [], [], [], []
-        for points, facing, ink, both in lines:
+        lines = sorted(((*simplify(p, n, shades), mark) for p, n, shades, mark in self.all), key=lambda line: line[0][:, 1].mean())
+        counts, starts, steps, facings, tones = [], [], [], [], []
+        for points, facing, shades, mark in lines:
             at = np.round(points[0] * UNIT).astype(int)
             starts.append(at.copy())
-            sides, shades = [facing[0]], [ink[0]]
-            for p, n, shade in zip(points[1:], facing[1:], ink[1:]):
+            sides, held = [facing[0]], [shades[0]]
+            for p, n, shade in zip(points[1:], facing[1:], shades[1:]):
                 gap = p * UNIT - at
                 for k in range(pieces := int(np.ceil(np.abs(gap).max() / (127 * STEP))) or 1):
                     move = np.clip(np.round((p * UNIT - at) / (pieces - k) / STEP), -127, 127).astype(int)
                     at += move * STEP
                     steps.append(move)
                     sides.append(n)
-                    shades.append(shade)
-            counts.append(len(sides) | (0x8000 if both else 0))
+                    held.append(shade)
+            counts.append(len(sides) | (mark & 1) << 15 | (mark & 2) << 13)
             n = np.array(sides)
             n = n / np.abs(n).sum(1, keepdims=True)
             fold = (1 - np.abs(n[:, [1, 0]])) * np.where(n[:, :2] >= 0, 1, -1)
             facings.append(np.where(n[:, 2:] < 0, fold, n[:, :2]))
-            inks += shades
+            tones += held
         with open(path, 'wb') as f:
-            f.write(struct.pack('<II', len(lines), len(inks)))
+            f.write(struct.pack('<II', len(lines), len(tones)))
             f.write(np.array(counts, '<u2').tobytes())
             f.write(np.array(starts).astype('<i2').tobytes())
             f.write(np.array(steps).astype('i1').tobytes())
             f.write(np.round(np.concatenate(facings) * 127).astype('i1').tobytes())
-            f.write(np.round(np.clip(inks, 0, 1) * 255).astype('u1').tobytes())
-        return len(lines), len(inks)
+            f.write(np.round(np.clip(tones, 0, 1) * 255).astype('u1').tobytes())
+        return len(lines), len(tones)
+
+
+# ---- light and sight ---------------------------------------------------------------------------------------------
+
+def reaches(points, facing, solid, towards, fine=250, slack=.016, lift=.009):
+    """Which of these points can be seen from far away in each direction, with a cloud of points for the solid."""
+    from scipy import ndimage
+    points = points + facing * lift
+    seen = np.zeros((len(points), len(towards)), bool)
+    for i, d in enumerate(unit(np.asarray(towards, float))):
+        a = unit(np.cross(d, [0, 1, 0] if abs(d[1]) < .9 else [1, 0, 0]))
+        b = np.cross(d, a)
+        spot = lambda some: np.round(np.stack([some @ a, some @ b], 1) * fine).astype(int) + fine
+        sheet = np.full((2 * fine + 1, 2 * fine + 1), -9.)
+        x, y = spot(solid).T
+        np.maximum.at(sheet, (y, x), solid @ d)
+        x, y = spot(points).T
+        seen[:, i] = points @ d > ndimage.maximum_filter(sheet, 3)[y, x] - slack
+    return seen
+
+
+def around(middle, wide, count):
+    """Evenly scattered directions no further than this from the middle one."""
+    k = np.arange(count) + .5
+    up, turn = 1 - k / count * (1 - np.cos(wide)), k * np.pi * (3 - 5 ** .5)
+    side = np.sqrt(1 - up ** 2)
+    middle = unit(np.asarray(middle, float))
+    a = unit(np.cross(middle, [0, 1, 0] if abs(middle[1]) < .9 else [1, 0, 0]))
+    return (np.outer(np.cos(turn) * side, a) + np.outer(np.sin(turn) * side, np.cross(middle, a)) + np.outer(up, middle))
+
+
+def spin(v, angle):
+    c, s = np.cos(angle), np.sin(angle)
+    x, y, z = np.moveaxis(np.asarray(v, float), -1, 0)
+    return np.stack([c * x + s * z, y, c * z - s * x], -1)
+
+
+def light_up(lines, solid, look, way=1, about=.44):
+    """Darkens the hollows, casts the shadows, and leaves out whatever never comes into sight."""
+    cuts = np.cumsum([len(line[0]) for line in lines.all])[:-1]
+    p, n, shades = (np.concatenate([line[i] for line in lines.all]) for i in range(3))
+
+    everywhere = around([0, 1, 0], np.pi, 220)
+    weight = np.maximum(n @ everywhere.T, 0)
+    open_to_light = (reaches(p, n, solid, everywhere) * weight).sum(1) / weight.sum(1)
+    key = spin(KEY * [way, 1, 1], -look)
+    shadow = 1 - reaches(p, n, solid, around(key, .11, 28)).mean(1)
+    shades = np.stack([np.clip(1.06 - open_to_light, 0, 1), shadow], 1)
+
+    looks = [spin(spin_up([0, 0, 1.], nod), -look - turn) for turn in np.linspace(-about, about, 7) for nod in (-.2, .05, .3)]
+    sight = reaches(p, n, solid, looks, slack=.022).any(1)
+    kept = []
+    for q, m, shade, stays, mark in zip(*(np.split(some, cuts) for some in (p, n, shades, sight)), [line[3] for line in lines.all]):
+        stays = np.convolve(stays, np.ones(19), 'same') > 0  # a little past what is seen, so no line ends in plain view
+        for part in np.split(np.arange(len(q)), np.flatnonzero(np.diff(stays.astype(int))) + 1):
+            if stays[part[0]] and len(part) > 3:
+                kept.append((q[part], m[part], shade[part], mark))
+    lines.all = kept
+    return lines
+
+
+def spin_up(v, angle):
+    c, s = np.cos(angle), np.sin(angle)
+    return np.array([v[0], c * v[1] + s * v[2], c * v[2] - s * v[1]])
 
 
 # ---- drawings ----------------------------------------------------------------------------------------------------
@@ -131,11 +197,11 @@ def pen(lines, high, tall, middle, soft):
     slope_y, slope_x = np.gradient(ndimage.gaussian_filter(high, soft) * tall)
     calm = ndimage.gaussian_filter(high, 14)
 
-    def lay(x, y, up, ink):
+    def lay(x, y, up, ink, other=0):
         look = lambda sheet: ndimage.map_coordinates(sheet, [y, x], order=1)
         n = unit(np.stack([-look(slope_x), look(slope_y), np.ones(len(x))], 1))
         p = np.stack([(x - middle[0]) / tall, (middle[1] - y) / tall, look(calm if ink == 1 else high) + .006], 1) + n * up
-        lines.add(p, n, ink, both=True)
+        lines.add(p, n, ink, 1 + 2 * other)
     return lay
 
 
@@ -155,13 +221,13 @@ def strokes(ink, fine, width, lay, soft, least, first, apart, rings=None):
                 lay(np.interp(t, far, x), np.interp(t, far, y), .003, 1.)
 
 
-def level_lines(mask, rows, lay, least, ink):
-    for y in rows:
+def level_lines(mask, rows, lay, least, ink, close=False):
+    for k, y in enumerate(rows):
         edge = np.flatnonzero(np.diff(np.r_[0, mask[int(round(y))].astype(int), 0]))
         for a, b in zip(edge[::2], edge[1::2]):
             if b - a >= least:
                 x = np.linspace(a, b - 1, max(2, int((b - a) / 9) + 1))
-                lay(x, np.full(len(x), y), 0., ink)
+                lay(x, np.full(len(x), y), 0., ink, k % 2 * close)
 
 
 def feathered(source, width, spine=None):
@@ -245,14 +311,14 @@ def cape(_):
     lines = Lines(.006)
     lay = pen(lines, high, tall, middle, 6)
     strokes(ink, fine, .0034 * tall, lay, .8, 8, .45, .55, rings=2)
-    level_lines(drawn & (ndimage.distance_transform_edt(drawn) > 4), np.arange(top + 4, foot, 7.6), lay, 6, .9)
+    level_lines(drawn & (ndimage.distance_transform_edt(drawn) > 4), np.arange(top + 4, foot, 7.6), lay, 6, .9, close=True)
     level_lines(body & (ndimage.distance_transform_edt(~drawn) > 5), np.arange(top + 8.2, foot, 12), lay, 12, 0.)
     lines.all = lines.mirrored()
     return lines
 
 
-# ---- statues and chess pieces ------------------------------------------------------------------------------------
-# Cut into level lines that carry the fine relief and the shadows of the original.
+# ---- statues -----------------------------------------------------------------------------------------------------
+# Cut into level lines that carry the fine relief of the original.
 
 def statue_mesh(path):
     """Opens a scan: its corners, which way they face, where they lie on its pictures, and its triangles."""
@@ -273,35 +339,22 @@ def statue_mesh(path):
     return [np.concatenate(some) for some in (points, facing, spots, faces)]
 
 
-def piece_mesh(path, name):
-    """The same for one piece out of a glTF file."""
-    file = json.loads(path.read_text())
-    raw = (path.parent / file['buffers'][0]['uri']).read_bytes()
-
-    def read(index):
-        some = file['accessors'][index]
-        view = file['bufferViews'][some['bufferView']]
-        kind = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}[some['componentType']]
-        wide = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[some['type']]
-        assert view.get('byteStride', np.dtype(kind).itemsize * wide) == np.dtype(kind).itemsize * wide
-        return np.frombuffer(raw, kind, some['count'] * wide, view.get('byteOffset', 0) + some.get('byteOffset', 0)).reshape(-1, wide)
-
-    part = next(mesh for mesh in file['meshes'] if mesh['name'] == name)['primitives'][0]
-    p, n, uv = (read(part['attributes'][key]).astype(float) for key in ('POSITION', 'NORMAL', 'TEXCOORD_0'))
-    return p, n, np.stack([uv[:, 0], 1 - uv[:, 1]], 1), read(part['indices']).reshape(-1, 3).astype(int)
+def object_mesh(path):
+    """The same out of an .obj file, which has no pictures to go with it."""
+    rows = [line.split() for line in path.read_text().splitlines()]
+    read = lambda key: np.array([row[1:4] for row in rows if row and row[0] == key], float)
+    p, n = read('v'), read('vn')
+    corners = [[[int(i or 0) - 1 for i in corner.split('/')] for corner in row[1:]] for row in rows if row and row[0] == 'f']
+    corners = np.array([face[k] for face in corners for i in range(1, len(face) - 1) for k in (0, i, i + 1)])
+    return p[corners[:, 0]], n[corners[:, 2]], None, np.arange(len(corners)).reshape(-1, 3)
 
 
-def cover(points, facing, spots, faces, relief, shade, count):
-    """A few million points all over it, each with its fine relief and with how open it is to the light."""
+def cover(points, facing, spots, faces, relief, count):
+    """A few million points all over it, each with its fine relief."""
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
     corner = lambda some, i: some[faces[:, i]]
     e1, e2 = corner(points, 1) - corner(points, 0), corner(points, 2) - corner(points, 0)
-    d1, d2 = corner(spots, 1) - corner(spots, 0), corner(spots, 2) - corner(spots, 0)
-    size = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
-    size = np.where(np.abs(size) < 1e-14, 1e-14, size)[:, None]
-    along, upward = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / size, (e2 * d1[:, :1] - e1 * d2[:, :1]) / size
-
     dice = np.random.default_rng(1)
     area = np.linalg.norm(np.cross(e1, e2), axis=1) / 2
     which = np.searchsorted(np.cumsum(area) / area.sum(), (np.arange(count) + dice.random(count)) / count).clip(0, len(faces) - 1)
@@ -309,23 +362,26 @@ def cover(points, facing, spots, faces, relief, shade, count):
     r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
     share = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[:, :, None]
     mix = lambda some: (some[faces[which]] * share).sum(1)
-    p, n, uv = mix(points), unit(mix(facing)), mix(spots)
+    p, n = mix(points), unit(mix(facing))
+    if not relief:
+        return p, n
 
-    def look(picture):
-        sheet = np.asarray(picture, float).reshape(picture.height, picture.width, -1) / 255
-        x, y = (uv[:, 0] % 1) * picture.width - .5, (1 - uv[:, 1] % 1) * picture.height - .5
-        x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
-        fx, fy = (x - x0)[:, None], (y - y0)[:, None]
-        at = lambda i, j: sheet[np.clip(j, 0, picture.height - 1), np.clip(i, 0, picture.width - 1)]
-        return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
-
-    lean = look(Image.open(relief).convert('RGB')) * 2 - 1
-    shade = Image.open(shade)
-    open_to_light = look(shade.getchannel('R') if shade.mode == 'RGB' else shade.convert('L'))[:, 0]
-    t, b = along[which], upward[which]
+    d1, d2 = corner(spots, 1) - corner(spots, 0), corner(spots, 2) - corner(spots, 0)
+    size = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+    size = np.where(np.abs(size) < 1e-14, 1e-14, size)[:, None]
+    t, b = ((e1 * d2[:, 1:] - e2 * d1[:, 1:]) / size)[which], ((e2 * d1[:, :1] - e1 * d2[:, :1]) / size)[which]
     t = unit(t - (t * n).sum(1, keepdims=True) * n)
     b = unit(b - (b * n).sum(1, keepdims=True) * n - (b * t).sum(1, keepdims=True) * t)
-    return p, unit(t * lean[:, :1] + b * lean[:, 1:2] + n * lean[:, 2:]), open_to_light
+
+    picture = Image.open(relief).convert('RGB')
+    sheet, uv = np.asarray(picture, np.float32) / 255, mix(spots)
+    x, y = (uv[:, 0] % 1) * picture.width - .5, (1 - uv[:, 1] % 1) * picture.height - .5
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+    at = lambda i, j: sheet[np.clip(j, 0, picture.height - 1), np.clip(i, 0, picture.width - 1)]
+    lean = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+    lean = lean * 2 - 1
+    return p, unit(t * lean[:, :1] + b * lean[:, 1:2] + n * lean[:, 2:])
 
 
 def weld(points, faces, slack=1e-6):
@@ -374,66 +430,245 @@ def cut(points, faces, field, levels):
                 yield crossing[[place[edge] for edge in run]]
 
 
-def engrave(mesh, relief, shade, count, gap, low=0., turn=0., fray=0.):
+def engrave(mesh, relief, gap, look, way=1, low=0., turn=0., fray=0., count=2_500_000):
     """Level lines from this part of its height to the top, turned to face the page. The lower edge can crumble away."""
     from scipy.spatial import cKDTree
-    p, n, open_to_light = cover(*mesh, relief, shade, count)
+    p, n = cover(*mesh, relief, count)
     points, faces = weld(mesh[0], mesh[3])
-    a = np.radians(turn)
-    turned = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]).T
-    foot, tall = points[:, 1].min(), np.ptp(points[:, 1])
-    bottom, top = foot + low * tall, foot + tall
-    points = points @ turned
+    points, p, n = (spin(some, np.radians(turn)) for some in (points, p, n))
+    top, foot = points[:, 1].max(), points[:, 1].min()
+    bottom = foot + low * (top - foot)
     kept = points[points[:, 1] >= bottom]
     middle = np.array([(kept[:, 0].min() + kept[:, 0].max()) / 2, (bottom + top) / 2, (kept[:, 2].min() + kept[:, 2].max()) / 2])
-    points, p = (points - middle) / (top - bottom), (p @ turned - middle) / (top - bottom)
+    points, p = (points - middle) / (top - bottom), (p - middle) / (top - bottom)
     near = np.abs(p[:, 1]) < .52
-    p, n, open_to_light = p[near], n[near] @ turned, open_to_light[near]
+    p, n = p[near], n[near]
 
-    lines = Lines(.0052)
+    lines = Lines(.0045)
     for run in cut(points, faces, points[:, 1], np.arange(-.5 + gap / 2, .5, gap)):
-        lines.add(run, [0, 0, 1.], least=.012)
+        lines.add(run, [0, 0, 1.], mark=2 * (round((run[0, 1] + .5) / gap - .5) % 2), least=.012)
     at = np.concatenate([line[0] for line in lines.all])
     far, which = cKDTree(p).query(at, k=8)
     share = 1 / (far + 1e-4)
-    share /= share.sum(1, keepdims=True)
-    facing = unit((n[which] * share[:, :, None]).sum(1))
-    ink = np.clip(1 - (open_to_light[which] * share).sum(1), 0, 1)
-    cuts = np.cumsum([len(line[0]) for line in lines.all])[:-1]
-    lines.all = [(*line, False) for line in zip(np.split(at, cuts), np.split(facing, cuts), np.split(ink, cuts))]
+    facing = unit((n[which] * (share / share.sum(1, keepdims=True))[:, :, None]).sum(1))
+    lines.all = [(line[0], some, *line[2:]) for line, some in zip(lines.all, np.split(facing, np.cumsum([len(line[0]) for line in lines.all])[:-1]))]
+    light_up(lines, p[::4], look, way)
     if not fray:
         return lines
 
     whole, lines.all = lines.all, []
-    for q, m, shades, both in whole:
+    for q, m, shades, mark in whole:
         rough = .5 + .28 * np.sin(q[:, 0] * 31 + q[:, 1] * 17) + .22 * np.sin(q[:, 0] * 73 - q[:, 2] * 41 + q[:, 1] * 50 + 1.7)
         stays = (q[:, 1] + .5) / fray > rough * .95
         for part in np.split(np.arange(len(q)), np.flatnonzero(np.diff(stays.astype(int))) + 1):
             if stays[part[0]] and len(part) > 1:
-                lines.all.append((q[part], m[part], shades[part], both))
+                lines.all.append((q[part], m[part], shades[part], mark))
     return lines
 
 
-def statue(source, name, **how):
-    folder = source / 'ThreeDScans' / name
-    return engrave(statue_mesh(folder / f'{name}.fbx'), folder / f'{name}_normals.png', folder / f'{name}_occlusion.png', 2_500_000, **how)
+def statue(scan, relief, **how):
+    return engrave(statue_mesh(scan), relief, **how)
 
 
-def piece(source, name, pictures, **how):
-    folder = source / 'ABeautifulGame'
-    return engrave(piece_mesh(folder / 'ABeautifulGame.gltf', f'{name}_Shared'), folder / f'{pictures}_normal.jpg', folder / f'{pictures}_ORM.jpg', 1_500_000, **how)
+# ---- chess pieces ------------------------------------------------------------------------------------------------
+# Turned as on a lathe, then carved, after the Staunton pattern that tournament sets have followed since 1849. The
+# foot is two across, and the king a little under five tall.
+
+class Outline:
+    """How far out a turned piece is, from the foot up."""
+
+    def __init__(self, *start):
+        self.at = [start]
+
+    def to(self, *spots):
+        for spot in spots:
+            self.bend(spot)
+        return self
+
+    def bend(self, *controls):
+        p = np.array([self.at[-1], *controls], float)[:, None]
+        t = np.linspace(0, 1, 2 + int(300 * np.linalg.norm(np.diff(p, axis=0), axis=-1).sum()))[1:, None]
+        while len(p) > 1:
+            p = p[:-1] * (1 - t) + p[1:] * t
+        self.at += [tuple(spot) for spot in p[0]]
+        return self
+
+    def bead(self, out, top):
+        """A half-round moulding from here up to this height."""
+        r, y = self.at[-1]
+        a = np.linspace(-np.pi / 2, np.pi / 2, 90)[1:]
+        self.at += list(zip(r + out * np.cos(a), y + (top - y) * (1 + np.sin(a)) / 2))
+        return self
+
+
+def foot():
+    """What every piece stands on: a plinth, a bell and a ring."""
+    return (Outline(0, 0).to((.955, 0)).bend((1, 0), (1, .045)).to((1, .235)).bend((1, .285), (.95, .285)).to((.895, .295), (.895, .335), (.925, .345))
+            .bend((.985, .37), (.985, .60), (.86, .715)).bend((.765, .80), (.69, .84), (.672, .935)).to((.66, .945)).bead(.056, 1.07).to((.632, 1.08), (.632, 1.112)))
+
+
+def turned(outline):
+    """How far any place is from the surface of a turned piece: less than nothing inside."""
+    from scipy import ndimage
+    from scipy.spatial import cKDTree
+    from skimage import draw
+    rim, fine = np.array(outline.at), 320
+    rim, _ = even(rim, [], .0012)
+    high, wide = int((rim[:, 1].max() + .2) * fine), int(1.25 * fine)
+    y, x = np.mgrid[0:high, 0:wide]
+    far = cKDTree(rim).query(np.stack([x.ravel() / fine, y.ravel() / fine - .1], 1))[0].reshape(high, wide)
+    inside = np.zeros((high, wide), bool)
+    inside[draw.polygon((rim[:, 1] + .1) * fine, rim[:, 0] * fine, (high, wide))] = True
+    sheet = ndimage.spline_filter(np.where(inside, -far, far))
+    return lambda x, y, z: ndimage.map_coordinates(sheet, [(np.broadcast_to(y, x.shape) + .1) * fine, np.hypot(x, z) * fine], order=3, prefilter=False, mode='nearest')
+
+
+def both(a, b, round=.02):
+    """Where two solids overlap, with the edge between them a little rounded."""
+    return np.maximum(a, b) + np.maximum(round - np.abs(a - b), 0) ** 2 / (4 * round)
+
+
+def rings(outline, y, step):
+    """The circles at one height of a turned piece, and which way it faces along them."""
+    rim = np.array(outline.at)
+    lean = unit(np.gradient(rim, axis=0))
+    for i in np.flatnonzero((rim[:-1, 1] < y) != (rim[1:, 1] < y)):
+        t = (y - rim[i, 1]) / (rim[i + 1, 1] - rim[i, 1])
+        r, (dr, dy) = rim[i, 0] * (1 - t) + rim[i + 1, 0] * t, unit(lean[i] * (1 - t) + lean[i + 1] * t)
+        a = np.linspace(0, 2 * np.pi, max(24, int(r * 2 * np.pi / step)))
+        ring = np.stack([np.cos(a), np.zeros(len(a)), np.sin(a)], 1)
+        yield ring * r + [0, y, 0], ring * dy - [0, dr, 0]
+
+
+def skin(solid, tall, cell=.016):
+    """Points all over the surface of a solid."""
+    span = np.arange(-1.05, 1.05, cell)
+    grid = np.stack(np.meshgrid(span, np.arange(0, tall + .02, cell), span, indexing='ij'), -1).reshape(-1, 3)
+    return grid[np.abs(solid(*grid.T)) < cell * .75]
+
+
+def carve(outline, solid, special, look, gap):
+    """Level lines round a piece: true circles where it is turned, and cuts through the solid where it is carved."""
+    from skimage import measure
+    tall = max(max(y for _, y in outline.at), special[1])
+    lines, scale = Lines(.0045), lambda p: (p - [0, tall / 2, 0]) / tall
+    cells = np.linspace(-1.06, 1.06, 440)
+    X, Z = np.meshgrid(cells, cells)
+
+    def slope(p, h=.003):
+        return unit(np.stack([solid(*(p + d).T) - solid(*(p - d).T) for d in np.eye(3) * h], 1))
+
+    for k, y in enumerate(np.arange(gap / 2, 1, gap) * tall):
+        if special[0] < y < special[1]:
+            for run in measure.find_contours(solid(X, y, Z), 0):
+                p = np.stack([np.interp(run[:, 1], np.arange(440), cells), np.full(len(run), y), np.interp(run[:, 0], np.arange(440), cells)], 1)
+                lines.add(scale(p), slope(p), mark=k % 2 * 2, least=.004)
+        else:
+            for p, n in rings(outline, y, .0045 * tall):
+                lines.add(scale(p), n, mark=k % 2 * 2, least=.004)
+    return light_up(lines, scale(skin(solid, tall)), look)
+
+
+def king(_):
+    outline = (foot().bend((.52, 1.30), (.37, 1.75), (.345, 2.25)).bend((.338, 2.42), (.345, 2.56), (.41, 2.665)).to((.50, 2.675)).bead(.12, 2.865)
+               .to((.45, 2.875), (.45, 2.905)).bead(.062, 3.005).to((.42, 3.015), (.42, 3.07)).bead(.072, 3.18).to((.415, 3.19), (.415, 3.205))
+               .bend((.44, 3.42), (.53, 3.64), (.635, 3.80)).bend((.668, 3.85), (.655, 3.905), (.59, 3.92)).bend((.42, 3.96), (.25, 3.985), (.185, 4.05))
+               .to((.15, 4.06)).bead(.045, 4.15).to((.11, 4.16)).bend((.085, 4.19), (.08, 4.22), (.08, 4.26)).to((0, 4.26)))
+    lathe = turned(outline)
+
+    def cross(x, y, z):
+        y, arms = y - 4.47, []
+        for along, across, far in ((x, y, .235), (-x, y, .235), (y, x, .285), (-y, x, .30)):
+            flare = .05 + .072 * np.clip(along / far, 0, 1.2) ** 2.2
+            arms.append(both(np.abs(across) - flare, np.maximum(along - far + 1.6 * across ** 2, -along - .05), .03))
+        return both(np.minimum.reduce(arms), np.abs(z) - .068 - .30 * (x ** 2 + y ** 2), .05)
+    return carve(outline, lambda x, y, z: np.minimum(lathe(x, y, z), cross(x, y, z)), (4.16, 4.76), .22, .0025)
+
+
+def queen(_):
+    outline = (foot().bend((.51, 1.28), (.365, 1.66), (.342, 2.10)).bend((.335, 2.28), (.345, 2.43), (.405, 2.54)).to((.49, 2.55)).bead(.12, 2.74)
+               .to((.445, 2.75), (.445, 2.78)).bead(.06, 2.88).to((.415, 2.89), (.415, 2.94)).bead(.068, 3.045).to((.40, 3.055), (.40, 3.075))
+               .bend((.395, 3.30), (.43, 3.56), (.665, 3.86)).bend((.69, 3.895), (.65, 3.92), (.61, 3.885)).bend((.53, 3.80), (.50, 3.76), (.475, 3.70))
+               .bend((.465, 3.87), (.32, 4.0), (.13, 4.035)).to((.10, 4.045), (.10, 4.07)))
+    a = np.linspace(-.93, np.pi / 2, 80)
+    outline.at += list(zip(.128 * np.cos(a), 4.17 + .128 * np.sin(a)))
+    lathe = turned(outline)
+
+    def solid(x, y, z):
+        r, part = np.hypot(x, z), 2 * np.pi / 9
+        a = (np.arctan2(z, x) + part / 2) % part - part / 2
+        gouge = np.maximum(np.hypot(r * np.sin(a), y - 3.93) - .172, .5 - r)
+        return both(lathe(x, y, z), -gouge, .03)
+    return carve(outline, solid, (3.70, 3.93), .1, .0025)
+
+
+def outer(run, facing):
+    """Whether a closed line runs round the outside of a hollow figure and not round its inside."""
+    x, z = run[:, 0], run[:, 2]
+    dx, dz = np.gradient(x), np.gradient(z)
+    turning = np.sign((x * dz - z * dx).sum())
+    return ((facing[:, 0] * dz - facing[:, 2] * dx) * turning).sum() > 0
+
+
+def mend(runs, reach):
+    """Joins lines whose ends nearly meet, across the small tears in a surface."""
+    whole, apart = [], lambda a, b: np.linalg.norm(a - b)
+    while runs:
+        run, runs = runs[0], runs[1:]
+        while near := [(apart(run[-1], other[0]), i, other) for i, one in enumerate(runs) for other in (one, one[::-1]) if apart(run[-1], other[0]) < reach]:
+            _, i, other = min(near, key=lambda some: some[0])
+            run, runs = np.concatenate([run, other]), runs[:i] + runs[i + 1:]
+        whole.append(np.concatenate([run, run[:1]]) if apart(run[-1], run[0]) < reach else run)
+    return whole
+
+
+def knight(source):
+    """A carved horse on a turned foot."""
+    from itertools import groupby
+    from scipy.spatial import cKDTree
+    gap, look, start = .0028, .2, 1.15
+    points, facing, _, faces = object_mesh(source / 'Staunton' / 'knight.obj')
+    size = np.percentile(np.hypot(points[:, 0], points[:, 2])[points[:, 1] < points[:, 1].min() + .1], 98)
+    points = spin((points - [0, points[:, 1].min(), 0]) / size, np.pi / 2)
+    facing = spin(facing, np.pi / 2)
+    tall = points[:, 1].max()
+    p, n = cover(points, facing, None, faces, None, 1_500_000)
+    p, n = p[p[:, 1] > start - .02], n[p[:, 1] > start - .02]
+    tree = cKDTree(p)
+    base = foot().to((.632, start + .03), (0, start + .03))
+    lines, scale = Lines(.0045), lambda q: (q - [0, tall / 2, 0]) / tall
+    rows = np.arange(gap / 2, 1, gap) * tall
+    for k, y in enumerate(rows):
+        for q, m in rings(base, y, .0045 * tall):
+            lines.add(scale(q), m, mark=k % 2 * 2, least=.004)
+
+    def faces_out(run):
+        """Which way the outer skin faces along a line, taking in as much of the carving as one line stands for. The
+        tuft between the ears is finer than the lines, so it is softened."""
+        near = n[tree.query(run, k=40)[1]]
+        facing = (near * ((near * near[:, :1]).sum(-1, keepdims=True) > .3)).mean(1)
+        tuft = np.linalg.norm(run * [1, 1, 0] - [.32, 3.14, 0], axis=1) < .17
+        if tuft.any():
+            near = n[tree.query(run[tuft], k=1500)[1]]
+            facing[tuft] = (near * ((near * unit(facing[tuft])[:, None]).sum(-1, keepdims=True) > .1)).mean(1)
+        return facing
+
+    points, faces = weld(points, faces)
+    for y, runs in groupby(cut(points, faces, points[:, 1], rows[rows > start]), key=lambda run: run[0, 1].round(6)):
+        runs = [even(run, [], .0045 * tall)[0] for run in runs if length(run) > .02]
+        for run in mend([run for run in runs if outer(run, faces_out(run))], .12):
+            lines.add(scale(run), faces_out(run), mark=round(y / tall / gap - .5) % 2 * 2, least=.012)
+    return light_up(lines, scale(np.concatenate([p[::3], skin(turned(base), start)])), look)
 
 
 FIGURES = {
     'cape': cape,
     'man': man,
     'pair': pair,
-    'athena': lambda source: statue(source, 'Athena', gap=.0045, low=.55, fray=.14),
-    'plato': lambda source: statue(source, 'Plato', gap=.0046, low=.1, fray=.1),
-    'penelope': lambda source: statue(source, 'Penelope', gap=.0047, low=.33, fray=.12),
-    'knight': lambda source: piece(source, 'Knight', 'Knight', gap=.0046, turn=-90),
-    'king': lambda source: piece(source, 'King', 'King_white', gap=.0042),
-    'queen': lambda source: piece(source, 'Queen', 'Queen_white', gap=.0042),
+    'penelope': lambda source: statue(source / 'ThreeDScans/Penelope/Penelope.fbx', source / 'ThreeDScans/Penelope/Penelope_normals.png', gap=.0036, look=.1, way=-1, low=.33, fray=.12),
+    'king': king,
+    'knight': knight,
+    'queen': queen,
 }
 
 

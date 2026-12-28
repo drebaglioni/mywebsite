@@ -6,17 +6,17 @@ man, pair          A drawing by Andrea Baglioni, 2020: once alone, once back to 
 
 cape               The caped figure from this site's Projects page: assets/images/projects/dark-figure.png
 
-athena             Museum scans from Three D Scans by Oliver Laric, free to use without restriction, in the versions
-plato              prepared by Keijiro Takahashi. Partly cropped and reduced to lines.
-penelope           https://threedscans.com
+penelope           A museum scan from Three D Scans by Oliver Laric, free to use without restriction, in the version
+                   prepared by Keijiro Takahashi. Cropped and reduced to lines. It is of a plaster cast at the Institut
+                   für Klassische Archäologie in Vienna.
+                   https://threedscans.com
                    https://github.com/keijiro/ThreeDScans
-                   Athena is the Minerva of Arezzo, a bronze of 300 to 270 BC. Plato and Penelope are plaster casts at
-                   the Institut für Klassische Archäologie in Vienna.
                    Source folder: ThreeDScans, copied from Assets/ThreeDScans in that repository
 
-king               Made from "A Beautiful Game" by Moeen Sayed and Mujtaba Sayed for SideFX, released by the Academy
-queen              Software Foundation, glTF version by Ed Mackey, licensed CC BY 4.0. Reduced to lines, without its
-knight             colours.
-                   https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame
-                   https://creativecommons.org/licenses/by/4.0/
-                   Source folder: ABeautifulGame, copied from the glTF folder in that model
+king, queen        Made for this site after the Staunton pattern of 1849, which tournament sets still follow. They need
+                   no source files.
+
+knight             The foot is made for this site like those of the king and queen. The horse is from the "3D Chess
+                   Pieces Pack" by Polyy.AI, a model made with AI and released under CC0 1.0. Reduced to lines.
+                   https://github.com/youssefmohammed12/staunton
+                   Source folder: Staunton, copied from models-hi in that repository
