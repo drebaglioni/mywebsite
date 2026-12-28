@@ -60,6 +60,7 @@
             const light = luminance(wall) > 0.2;
             section.style.setProperty('--wall', wall);
             section.style.setProperty('--on-wall', light ? '#0b0b0c' : '#f2f0e6');
+            section.style.setProperty('--name', colour.name_color || '');
             photo.src = colour[state.view];
             photo.alt = `${piece.name}, ${colour.name}, ${state.view}`;
             colourName.textContent = colour.name;
@@ -86,7 +87,7 @@
     detail.addEventListener('click', (event) => { if (event.target === detail) detail.close(); });
     window.addEventListener('scroll', paintHeader, { passive: true });
 
-    fetch('data/swag.json')
+    fetch('data/swag.json?v=20261229')
         .then((response) => {
             if (!response.ok) throw new Error(`Studio data returned ${response.status}`);
             return response.json();
