@@ -23,7 +23,7 @@
         athena: { set: 'statue', wide: 0.8, tall: 1, way: 1, look: 0.3, nod: 0.03, gap: 0.0045, loose: 0.8, face: [-0.12, 0.24, 0.08, 0.27] },
         knight: { set: 'chess', wide: 0.6, tall: 1, way: 1, side: true, look: 0.2, nod: 0.08, gap: 0.0046, loose: 0.8, face: [0.1, 0.33, 0, 0.26] },
         man: { set: 'drawing', wide: 0.6, tall: 1, way: 1, side: true, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.0069, dot: 0.0019, loose: 0.42, face: [-0.15, 0.25, 0, 0.2] },
-        plato: { set: 'statue', wide: 0.72, tall: 1, less: 0.78, way: 1, look: 0.35, nod: 0.03, gap: 0.0046, loose: 0.8, face: [0, 0.14, 0.12, 0.34] },
+        plato: { set: 'statue', wide: 0.6, tall: 1, less: [0.78, 0.84], way: 1, look: 0.35, nod: 0.03, gap: 0.0046, loose: 0.8, face: [0, 0.14, 0.12, 0.34] },
         king: { set: 'chess', wide: 0.37, tall: 1, way: 1, look: 0.4, nod: 0.12, gap: 0.0042, loose: 0.8, face: [0, 0.42, 0, 0.12] },
         pair: { set: 'drawing', wide: 0.86, tall: 1, way: 1, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.0069, dot: 0.0027, loose: 0.42, face: [0, 0.3, 0, 0.3] },
         penelope: { set: 'statue', wide: 0.88, tall: 1, way: -1, fixed: true, look: 0.1, nod: 0.03, gap: 0.0047, loose: 0.8, face: [-0.02, 0.33, 0.05, 0.22] },
@@ -567,7 +567,7 @@
         stations.forEach(([x, tallest, widest, lean, looks], i) => {
             const body = bodies[i];
             body.now = body.now || makeThing(...waiting.splice(Math.max(0, nextFor(body)), 1));
-            const fit = ({ wide, tall, less = 1 }) => Math.min((full * tallest * (upright ? 1 : less)) / tall, (width * widest) / wide);
+            const fit = ({ wide, tall, less = [1, 1] }) => Math.min((full * tallest * less[Number(upright)]) / tall, (width * widest) / wide);
             const down = (thing) => Math.max(above * 0.53, 64 + (fit(thing) * thing.tall) / 2);
             const settled = body.station;
             Object.assign(body, { station: { x: x * width, fit, down }, size: full, lean, looks, stray: upright ? 0.4 : 1 });
