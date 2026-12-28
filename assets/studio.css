@@ -7,16 +7,17 @@
 }
 
 :root {
-    --room: #f2b01e;
-    --on-room: #141a38;
+    --room: #dfff00;
+    --quiet: #f6b300;
+    --on-room: #5200ff;
     --header-ink: var(--on-room);
     --display: "Boldonse", "Arial Black", sans-serif;
 }
 
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: pinch-zoom; }
 body { color: var(--on-room); font-family: var(--display); transition: background-color 600ms linear; }
 
-#room { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: pinch-zoom; }
+#room { position: fixed; inset: 0; width: 100%; height: 100%; }
 #room, #still { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* ---------- Header ---------- */
@@ -127,7 +128,7 @@ body { color: var(--on-room); font-family: var(--display); transition: backgroun
 #still img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.32)); }
 .is-still #room { display: none; }
 .is-still #still { display: block; }
-.is-still #names button { color: color-mix(in oklab, var(--on-room) 26%, var(--room)); }
+.is-still #names button { color: var(--quiet); }
 .is-still #names button[aria-pressed="true"] { color: var(--on-room); }
 .is-still #names:has([inert]) button[inert] { visibility: hidden; }
 

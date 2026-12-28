@@ -146,11 +146,11 @@
         float rim(vec2 v, vec4 form, float h) { vec2 n = v / (length(v) + 1e-4); return h + form.z * (n.x * n.x - n.y * n.y) + form.w * 2. * n.x * n.y; }`;
 
     const FLIGHT_VERTEX = `${SHARED}
-        in vec4 aAt, aFace, aSpots; in float aDim;
-        uniform vec3 uSun; uniform float uCast;
+        in vec4 aAt, aFace, aSpots; in vec3 aDim;
+        uniform vec3 uSun; uniform float uCast, uClear;
         out vec3 vAt, vN; out vec4 vSpots; out vec2 vLight;
         void main() {
-            vAt = aAt.xyz; vN = aFace.xyz; vSpots = aSpots; vLight = vec2(aAt.w, aDim);
+            vAt = aAt.xyz; vN = aFace.xyz; vSpots = aSpots + vec4(aDim.yz * uClear, 0., 0.); vLight = vec2(aAt.w, aDim.x);
             if (uCast > .5) { float k = uSun.z / max(uSun.z - max(vAt.z, 0.), 60.); gl_Position = onScreen(uSun.xy + (vAt.xy - uSun.xy) * k, 0.); }
             else gl_Position = onScreen(seen(vAt), vAt.z);
         }`;
@@ -196,8 +196,11 @@
             lit = mix(lit, .42 + .58 * lit, uSpun);     // the walls light it from all sides while it spins
             float open = .22 + .95 * clamp(out_ ? vLight.x : vLight.y, 0., 1.);
             float shade = mix(mix(.50, lit / straight, .74) * mix(.62, 1.12, reach), (.28 + .98 * lit) * open * (.62 + .5 * reach), uFree);
-            // dark wool keeps its folds in the shade
-            shade = mix(shade, pow(shade, .5) * 1.06, dark * .85);
+            // dark wool keeps its folds in the shade, pale wool keeps them in the light
+            float peak = max(base.r, max(base.g, base.b)), top = 1.02 / max(peak, .05), knee = top * .62;
+            float light = smoothstep(.45, .85, mean) * (1. - uShine) * uFree, bold = max(light, smoothstep(.6, .95, peak) * (1. - uShine) * uFree);
+            shade = mix(shade, pow(shade, .5) * .90, dark * .85) * (1. - .22 * light);
+            if (shade > knee) shade = mix(shade, knee + (top - knee) * (1. - exp((knee - shade) / (top - knee))), bold);
             vec3 o = base * shade;
             float edge = pow(1. - max(dot(M, toEye), 0.), 3.2) * mix(1., .5 * open, uFree);
             o += (base * .55 * lit + .035 + .05 * dark * lit) * edge * (1. - uShine);
@@ -243,53 +246,56 @@
         }
         // how much brighter a slope of the wall is than the flat of it
         float turned(vec3 N, vec2 p) { vec3 D = normalize(uLight - vec3(p, 0.)); return (max(dot(N, D), 0.) * .85 + .15) / (D.z * .85 + .15); }
-        uniform vec3 uRoomA, uRoomB, uInkA, uInkB;
-        vec3 wall(vec2 p, vec3 paint) {
+        uniform vec3 uRoomA, uRoomB, uShadeA, uShadeB, uQuietA, uQuietB, uInkA, uInkB;
+        // paint is its colour in the light, shade the one it falls into away from the light and in a shadow
+        vec3 wall(vec2 p, vec3 paint, vec3 shade) {
             float d = distance(p, uLight.xy) / max(uView.x, uView.y);
             vec4 fine = texture(uGrain, p / 300.);
             float grain = (texture(uGrain, p / 1400.).r - .5) * .09 + (fine.g + fine.b - 1.) * .04 + (texture(uGrain, p / 256.).a - .5) * .016;
-            vec3 c = paint * (.70 + .46 / (1. + d * d * 5.5) + grain);
+            float light = 1. / (1. + d * d * 5.5);
+            vec3 c = mix(paint, shade, (1. - light) * .28) * (.985 + .05 * light + grain);
             float s = texture(uShadow, vec2(p.x / uView.x, 1. - p.y / uView.y)).r;
             vec2 g = p - uGulp.xy;
             if (uGulp.w > .01) c *= turned(normalize(vec3(g * 2. * uGulp.w / (uGulp.z * uGulp.z) * exp(-dot(g, g) / (uGulp.z * uGulp.z)), 1.)), p);
-            return c * mix(vec3(1), pow(max(paint, vec3(.02)), vec3(.22)) * .58, s * .75);
+            return mix(c, shade * (.80 + grain), s * .88);
         }`;
 
     const WALL = `${SHARED}${PAINT}
         in vec2 vSpot, vAt; out vec4 colour;
         void main() {
             float k = soaked(vAt), wet = k * (1. - k) * 4.;
-            colour = vec4(wall(vAt, mix(uRoomA, uRoomB, k)) * (1. - wet * .07), 1.);
+            colour = vec4(wall(vAt, mix(uRoomA, uRoomB, k), mix(uShadeA, uShadeB, k)) * (1. - wet * .07), 1.);
         }`;
 
     const WORD = `${SHARED}${PAINT}
         in vec2 vSpot, vAt; out vec4 colour;
         uniform sampler2D uWord; uniform vec4 uFrame; uniform vec3 uVeil; uniform vec2 uOn; uniform float uOpen, uSunk; uniform int uWhich;
         // A round shaft through the wall. The piece of wall that closed the O sinks into it.
-        vec3 shaft(vec2 v, vec2 c, float h, vec3 paint) {
+        vec3 shaft(vec2 v, vec2 c, float h, vec3 paint, vec3 shade) {
             v *= min(1., h * .985 / (length(v) + 1e-3));
             vec2 u = (c + v - uEye.xy) / uEye.z;
             float a = dot(u, u) + 1e-6, b = dot(v, u), side = (sqrt(max(b * b - a * (dot(v, v) - h * h), 0.)) - b) / a, deep = min(side, uSunk);
             vec2 q = v + u * deep; vec3 toLight = uLight - vec3(c + q, -deep);
             // light falls in at an angle, so the upper edge throws a shadow
             float soft = .22 + .5 * deep / h, open = 1. - smoothstep(1. - soft, 1. + soft, length(q + toLight.xy * deep / toLight.z) / h);
-            vec3 floor_ = wall(c + q, paint) * mix(.30, 1., open), wall_ = paint * (.20 + .86 * open * max(dot(vec3(-q / h, 0.), normalize(toLight)), 0.));
+            vec3 floor_ = wall(c + q, paint, shade) * mix(.30, 1., open), wall_ = paint * (.20 + .86 * open * max(dot(vec3(-q / h, 0.), normalize(toLight)), 0.));
             return (side < uSunk ? wall_ : floor_) * exp(-deep / (h * 1.15));
         }
         void main() {
             vec2 t = texture(uWord, (before(vAt) - uFrame.xy) / uFrame.zw).rg;
             float k = soaked(vAt), on = mix(uOn.x, uOn.y, k);
-            vec3 paint = mix(uRoomA, uRoomB, k), ink = mix(uInkA, uInkB, k);
-            // names that are not chosen are a deeper or brighter tone of the wall
-            vec3 quiet = mix(paint * 1.55 + .035, pow(paint, vec3(1.28)) * .84, smoothstep(.16, .36, dot(paint, vec3(.3, .59, .11))));
-            vec3 face = wall(vAt, mix(quiet, ink, on)), hole = vec3(0);
+            vec3 paint = mix(uRoomA, uRoomB, k), shade = mix(uShadeA, uShadeB, k), ink = mix(uInkA, uInkB, k);
+            vec3 quiet = mix(uQuietA, uQuietB, k);
+            // on its way to being chosen a name first takes the full colour of the shade, never a mud of the two
+            vec3 tone = mix(mix(quiet, shade, min(on * 2.2, 1.)), ink, smoothstep(.5, 1., on));
+            vec3 face = wall(vAt, tone, mix(shade, ink * .55, on)), hole = vec3(0);
             float a = t.r, g = 0.;
             if (uOpen > .002) {
                 vec4 ring = uRings[uWhich], form = uForms[uWhich]; vec2 v = vAt - ring.xy - form.xy; float d = length(v) + 1e-3, h = rim(v, form, ring.w);
                 // its edge is round, like a lip
                 float bend = clamp(1. - (d - h) / (ring.z * .40), 0., 1.) * uOpen;
                 if (d < h + ring.z) face *= turned(normalize(vec3(-v / d * bend, sqrt(max(1. - bend * bend, .03)))), vAt);
-                g = t.g; hole = shaft(v, ring.xy + form.xy, h, paint);
+                g = t.g; hole = shaft(v, ring.xy + form.xy, h, paint, shade);
             }
             vec3 o = (hole * g + face * a) / max(a + g, 1e-4);
             float c = clamp(a + g, 0., 1.) * mix(1., smoothstep(uVeil.z - 60., uVeil.z, distance(vAt, uVeil.xy)), 1. - on);
@@ -450,7 +456,7 @@
             gl.bufferData(gl.ARRAY_BUFFER, flight.points.byteLength, gl.DYNAMIC_DRAW);
             for (const [i, count, at] of [[1, 4, 0], [2, 4, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, count, gl.FLOAT, false, 32, at); }
             gl.bindBuffer(gl.ARRAY_BUFFER, made.spots);
-            for (const [i, count, at] of [[3, 4, 0], [4, 1, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, count, gl.FLOAT, false, 32, at); }
+            for (const [i, count, at] of [[3, 4, 0], [4, 3, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, count, gl.FLOAT, false, 32, at); }
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
             gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, shape.faces, gl.STATIC_DRAW);
             gl.bindVertexArray(null);
@@ -526,7 +532,7 @@
         /** A garment on its way: its front, its back, and the inside seen past an edge. */
         flight(name, scene, g) {
             const gl = this.gl, { made } = g.flight, [front, back, inside] = made.counts;
-            this.use(name, scene, { uSize: g.size, uCast: name === 'flight' ? 0 : 1, uSun: scene.sun, uPointer: scene.pointer, uShine: g.shine, uFree: g.free, uSpun: g.state === 'leaving' ? Math.abs(Math.sin(g.left)) : 0, uPaint: scene.roomB, uWhich: g.word, uSeen: 0 }, { uColourA: g.from.colour });
+            this.use(name, scene, { uSize: g.size, uCast: name === 'flight' ? 0 : 1, uSun: scene.sun, uPointer: scene.pointer, uShine: g.shine, uFree: g.free, uClear: g.clear, uSpun: g.state === 'leaving' ? Math.abs(Math.sin(g.left)) : 0, uPaint: scene.roomB, uWhich: g.word, uSeen: 0 }, { uColourA: g.from.colour });
             gl.bindVertexArray(made.array);
             gl.drawElements(gl.TRIANGLES, front + back, gl.UNSIGNED_INT, 0);
             const { at } = this.programs[name];
@@ -553,7 +559,7 @@
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             gl.clear(gl.DEPTH_BUFFER_BIT);
-            const paint = { uRoomA: scene.roomA, uRoomB: scene.roomB, uInkA: scene.inkA, uInkB: scene.inkB }, shade = { uShadow: one.texture };
+            const paint = { uRoomA: scene.roomA, uRoomB: scene.roomB, uShadeA: scene.shadeA, uShadeB: scene.shadeB, uQuietA: scene.quietA, uQuietB: scene.quietB, uInkA: scene.inkA, uInkB: scene.inkB }, shade = { uShadow: one.texture };
             this.use('wall', scene, paint, shade);
             this.flat();
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

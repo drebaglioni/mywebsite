@@ -7,7 +7,7 @@
 
     const FONT = 'Boldonse', CAP = 1.19;        // how tall its capitals are, in font sizes
     const PITCH = 0.93;                         // the O's touch, like links in a chain
-    const MOTION = 20270108;                    // the version of the files in assets/motion
+    const MOTION = 20270109;                    // the version of the files in assets/motion
     const EMAIL = 'aristotlecheckmate@gmail.com';
 
     const $ = (selector) => document.querySelector(selector);
@@ -20,7 +20,7 @@
 
     const canvas = $('#room'), names = $('#names'), facts = $('#facts'), colours = $('#colours'), turnButton = $('#turn'), factsButton = $('#facts-button'), email = $('#email'), said = $('#said'), still = $('#still');
     const [{ lattice, pieces }] = await Promise.all([
-        fetch('data/swag.json?v=20270106').then((r) => r.json()),
+        fetch('data/swag.json?v=20270109').then((r) => r.json()),
         document.fonts.load(`100px ${FONT}`).catch(() => {})
     ]);
 
@@ -111,6 +111,7 @@
         const parts = [...document.querySelectorAll('.site-name, .site-links a, .menu-button, #controls > *')].map((el) => [el, el.getBoundingClientRect()]);
         for (const [el, r] of parts) el.style.transitionDelay = `${when(r.x + r.width / 2, r.y + r.height / 2).toFixed(2)}s`;
         root.style.setProperty('--room', look.room);
+        root.style.setProperty('--quiet', look.quiet);
         root.style.setProperty('--on-room', look.ink);
         $('meta[name="theme-color"]').content = look.room;
     };
@@ -244,7 +245,7 @@
                 const fx = (px - x) / step, fy = (py - y) / step, a = Math.floor(fx), b = Math.floor(fy), at = (q, r) => (q < 0 || r < 0 || q >= across || r >= down ? 0 : cover.charCodeAt(r * across + q) - 48);
                 return lerp(lerp(at(a, b), at(a + 1, b), fx - a), lerp(at(a, b + 1), at(a + 1, b + 1), fx - a), fy - b) / 9;
             };
-            return { piece: i, p, solid, state: 'away', flights: {}, flight: null, time: 0, since: 9, free: 0, fade: 1, drop: 0, yaw: 0, turned: 0, speed: 0, aside: 0, tip: 0, tipSpeed: 0, whirl: 0, left: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
+            return { piece: i, p, solid, state: 'away', flights: {}, flight: null, time: 0, since: 9, free: 0, clear: 0, fade: 1, drop: 0, yaw: 0, turned: 0, speed: 0, aside: 0, tip: 0, tipSpeed: 0, whirl: 0, left: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
         });
         const cut = (g) => {
             if (g.cloth) return;
@@ -284,9 +285,13 @@
         const print = (g) => {
             const { flight } = g;
             if (flight.colour === g.colour) return;
-            const { shape } = flight, { threads, split, front, back, dim } = shape, all = new Float32Array(threads.length * 8), own = g.p.colours[0].back ? back : front;
-            const show = (side, list, i) => spot(g.piece, g.colour, g.from, side, list[i * 2], list[i * 2 + 1]);
-            threads.forEach((i, s) => all.set([...(s < split ? show('front', front, i) : show('back', own, i)), ...show('front', front, i), dim[i]], s * 8));
+            const { shape } = flight, { threads, split, front, back, dim, clearFront, clearBack } = shape, all = new Float32Array(threads.length * 8);
+            const faces = [['front', front, clearFront], g.p.colours[0].back ? ['back', back, clearBack] : ['back', front, clearFront]];
+            const show = ([side, list, clear], i, k) => spot(g.piece, g.colour, g.from, side, list[i * 2] + clear[i * 2] * k, list[i * 2 + 1] + clear[i * 2 + 1] * k);
+            threads.forEach((i, s) => {
+                const face = faces[s < split ? 0 : 1], at = show(face, i, 0), clear = show(face, i, 1);
+                all.set([...at, ...show(faces[0], i, 1), dim[i], clear[0] - at[0], clear[1] - at[1]], s * 8);
+            });
             room.print(flight.made, shape.spread(all, new Float32Array(shape.points * 8)));
             flight.colour = g.colour;
         };
@@ -360,7 +365,7 @@
         const SLOW = 0.5, FAST = 1.7;
         const flood = (look, x, y) => {
             const most = Math.max(view.w, view.h);
-            Object.assign(scene, { roomA: scene.roomB, inkA: scene.inkB, roomB: rgb(look.room), inkB: rgb(look.ink) });
+            Object.assign(scene, { roomA: scene.roomB, shadeA: scene.shadeB, quietA: scene.quietB, inkA: scene.inkB, roomB: rgb(look.room), shadeB: rgb(look.shade), quietB: rgb(look.quiet), inkB: rgb(look.ink) });
             Object.assign(wave, { x, y, r: 0 });
             view.words.forEach((w, i) => { w.was = w.on; w.on = i === now.piece ? 1 : 0; });
             tint((a, b) => Math.log(1 + Math.hypot(a - x, b - y) / most * FAST / SLOW) / FAST / haste);
@@ -413,19 +418,19 @@
                     g.time = clamp(g.tip + (g.tip > 0.5 ? Math.sin(time * 5) * 0.03 : 0), 0, 1.3) * PEEK;
                     if (g.tip < 0.02 && g.state === 'peeking' && !g.wanted) { g.state = 'away'; continue; }
                     flight.fly(flight.out, g.time, about(g));
-                    g.free = 1; use(g, flight.out, 1);
+                    g.free = g.clear = 1; use(g, flight.out, 1);
                 } else if (g.state === 'coming') {
                     g.time += go * rate('out', g.time);
                     if (g.time >= flight.out.seconds) { land(g, Math.max(dt, 0.004)); use(g, flight.out, 0); continue; }
                     g.since = g.time; g.swung = sway(g);
                     flight.fly(flight.out, g.time, { ...about(g), settled: smooth(0.5, 1, g.time), sway: g.swung, much: smooth(0.4, 1.2, g.time) });
-                    g.free = 1 - smooth(0.92, 1.28, g.time); use(g, flight.out, g.time < 0.56 ? 1 : 0);
+                    g.free = 1 - smooth(0.92, 1.28, g.time); g.clear = 1 - smooth(1.18, 1.31, g.time); use(g, flight.out, g.time < 0.56 ? 1 : 0);
                 } else if (g.state === 'leaving') {
                     g.time += go * rate('in', g.time);
                     if (g.time >= flight.in.seconds) { g.state = 'away'; use(g, flight.in, 0); continue; }
                     g.left = g.whirl * (1 - smooth(-0.06, 0.36, g.time));
                     flight.fly(flight.in, g.time, { ...about(g), settled: 1 - smooth(0.1, 0.4, g.time), left: 1 - smooth(0, 0.24, g.time), whirl: g.left });
-                    g.free = Math.max(g.freed, smooth(0, 0.3, g.time)); use(g, flight.in, 1);
+                    g.free = Math.max(g.freed, smooth(0, 0.3, g.time)); g.clear = Math.max(g.freed, smooth(0, 0.12, g.time)); use(g, flight.in, 1);
                     g.fade = g.layer ? 1 - smooth(0, 0.13, g.time) : 0;
                     if (g.fade > 0) flight.tow(g.cloth, about(g));
                 } else if (g.state === 'dropping') {
@@ -538,18 +543,23 @@
             if (hand) { const [x, y] = local(g, e.clientX, e.clientY); Object.assign(hand, { x0: x, y0: y, x, y, dx: 0, dy: 0 }); g.cloth.pinch(hand); folds(g); canvas.style.cursor = 'grabbing'; }
             canvas.setPointerCapture(e.pointerId);
         });
+        // a swipe counts wherever it starts, also on a name or a button
+        addEventListener('pointerdown', (e) => {
+            if (e.target !== canvas && e.pointerType !== 'mouse' && e.isPrimary && !e.target.closest?.('.site-menu')) press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, most: 0, beside: true };
+        });
         const release = (e) => {
             if (!press || press.id !== e.pointerId) return;
-            const quick = e.timeStamp - press.at < (press.most > 90 ? 520 : 320), dx = e.clientX - press.x, dy = e.clientY - press.y, was = press;
+            // a slow swipe on a garment tugs it; anywhere else it is still a swipe
+            const quick = e.timeStamp - press.at < (press.most < 90 ? 320 : press.cloth ? 520 : 1200), dx = e.clientX - press.x, dy = e.clientY - press.y, was = press;
             hand = null; press = null; canvas.style.cursor = '';
             if (e.type === 'pointerup') {
-                if (was.most < 8) { if (was.cloth) { if (pieces[now.piece].colours[0].back) stage.turn(); else stage.poke(); } else if (now.open) open(false); }
+                if (was.most < 8 && !was.beside) { if (was.cloth) { if (pieces[now.piece].colours[0].back) stage.turn(); else stage.poke(); } else if (now.open) open(false); }
                 else if (quick && e.pointerType !== 'mouse' && was.most > 44) next(Math.abs(dx) > Math.abs(dy) ? -Math.sign(dx) : -Math.sign(dy));
             }
             if (e.pointerType !== 'mouse') pointer.here = false;
         };
-        canvas.addEventListener('pointerup', release);
-        canvas.addEventListener('pointercancel', release);
+        addEventListener('pointerup', release);
+        addEventListener('pointercancel', release);
         document.documentElement.addEventListener('pointerleave', () => { pointer.here = false; });
 
         // ---- the names, drawn once at the size they are shown
@@ -608,6 +618,8 @@
         const start = async () => {
             const look = pieces[now.piece].colours[now.colour];
             scene.roomA = scene.roomB = rgb(look.room);
+            scene.shadeA = scene.shadeB = rgb(look.shade);
+            scene.quietA = scene.quietB = rgb(look.quiet);
             scene.inkA = scene.inkB = rgb(look.ink);
             scene.light = [view.middle.x - view.w * 0.2, view.middle.y - view.h * 0.3, 0];
             tick(0.001);

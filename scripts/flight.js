@@ -34,13 +34,14 @@
     class Shape {
         constructor(bytes) {
             const view = new DataView(bytes.buffer, bytes.byteOffset), whole = (i) => view.getUint32(i * 4, true);
-            const n = this.n = whole(0), hidden = whole(4), unit = whole(5), wide = bytes.subarray(32, 40), read = reader(bytes, 40);
+            const n = this.n = whole(0), hidden = whole(4), unit = whole(5), close = whole(8), wide = bytes.subarray(36, 47), read = reader(bytes, 48);
             this.counts = [whole(1), whole(2), whole(3)];                               // front, back, and the inside of the back seen past an edge
             this.hangs = [view.getFloat32(24, true), view.getFloat32(28, true)];        // where the garment's middle is, from the O
             const total = this.counts[0] + this.counts[1] + this.counts[2];
             const place = read(n * 2, wide[0]), back = read(n * 2, wide[1]), far = read(hidden, wide[2]), shift = read(hidden * 2, wide[3]), dim = read(n, wide[4]);
             const [a, b, c] = [5, 6, 7].map((k) => read(total, wide[k])), corners = this.corners = new Uint32Array(total * 3);
             for (let i = 0, q = 0; i < total; i++) { q += a[i]; corners[i * 3] = q; corners[i * 3 + 1] = q - b[i]; corners[i * 3 + 2] = q - c[i]; }
+            const beside = read(close, wide[8]), aside = [9, 10].map((k) => read(close * 2, wide[k]));
             this.meet();
             for (const [list, rows] of [[place, 2], [back, 2], [dim, 1]]) this.undo(list, rows);
             this.place = Float32Array.from({ length: n * 2 }, (_, i) => place[(i & 1) * n + (i >> 1)] / unit);      // on the front photo
@@ -52,6 +53,13 @@
                 i += far[k]; this.hidden[i] = 1;
                 this.front[i * 2] += shift[k] / unit; this.front[i * 2 + 1] += shift[hidden + k] / unit;
             }
+            // Beside the line between body and sleeve, how far to stay clear of it on the front photo and on the back one,
+            // so that neither piece shows an edge of the other once they part.
+            [this.clearFront, this.clearBack] = aside.map((list) => {
+                const clear = new Float32Array(n * 2);
+                for (let k = 0, i = 0; k < close; k++) { i += beside[k]; clear[i * 2] = list[k] / unit; clear[i * 2 + 1] = list[close + k] / unit; }
+                return clear;
+            });
             this.refine();
         }
 
