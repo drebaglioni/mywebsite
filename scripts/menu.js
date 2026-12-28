@@ -14,7 +14,8 @@
 
     const [ROWS, LINES] = [72, 36];
     const COUNT = ROWS * LINES;
-    const INKS = ['#3f6cf0', '#2850d8', '#1238bc', '#0424a0'];
+    const INKS = ['#312c28', '#221e1b', '#12100e', '#030302'];
+    const WORDS = '#ff4f00'; // the dots take the colour of the name as they spell the pages
     const body = turnPawn(ROWS, LINES);
     const dots = Array.from({ length: COUNT }, (_, i) => ({
         at: body.subarray(i * 6, i * 6 + 3),
@@ -154,7 +155,7 @@
             const shade = 1 - between((fx * -0.451 + fy * 0.621 + fz * 0.641 + 0.35) / 1.3, 0, 1);
             const size = (grain * (0.75 + shade * 0.95) * (0.35 + front * 0.65)) * (1 - k) + coarse * k;
             pen.globalAlpha = Math.max(front, k) * faint * (k ? 1 - settled * k : 1);
-            pen.fillStyle = INKS[k > 0.5 ? 2 : Math.min(3, Math.floor(shade * 3 + dot.b * 1.2))];
+            pen.fillStyle = k > 0.5 ? WORDS : INKS[Math.min(3, Math.floor(shade * 3 + dot.b * 1.2))];
             pen.fillRect(x - size / 2, y - size / 2, size, size);
         }
         pen.globalAlpha = 1;

@@ -1,7 +1,7 @@
 // Home: drawings, statues and chess pieces adrift, slowly taking turns. Each is engraved in lines (assets/shapes) with
 // dots strung along them, fine in the light and heavy in the shadows, and the dots do not quite hold. They lift off in
 // veils and break away when stirred, and now and then one thing comes apart and gathers as another. Pick it up and
-// throw it, or click it to break it.
+// throw it, or click it to break it. The ink is black, and the name is a lamp: it lights them from below.
 (() => {
     const canvas = document.getElementById('shape');
     const stage = document.querySelector('.stage');
@@ -38,6 +38,7 @@
         uniform float uDot;            // how wide a dot is at full ink
         uniform float uReach;
         uniform vec4 uMenu;            // left, top, right, bottom
+        uniform vec2 uLamp;            // the top of the name, and how far up its light reaches
         uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
 
         uniform mat3 uTurned;
@@ -71,6 +72,7 @@
         varying float vSeed;
         varying float vAlpha;
         varying float vTone;
+        varying float vGlow;
 
         float patches(vec3 p) {
             return 0.5 + 0.25 * sin(p.x * 5.1 + p.y * 3.7 + 1.3) * cos(p.y * 6.3 - p.z * 4.1)
@@ -183,7 +185,13 @@
             float page = 1.0 - open * min(1.0, 0.12 + 1.02 * lit + 0.16 * max(0.0, dot(facing, normalize(vec3(uLooks * 0.5, -0.55, 0.7)))));
             page = max(page, 0.55 * edge);
             float tone = clamp(mix(mix(marble, wood, uGloss), page, paper), 0.0, 1.0);
-            tone = mix(tone, 0.62, free);
+            // What faces down towards the name catches its orange, less and less the further up it is. Just over the
+            // letters it stays dark, so they keep their edges.
+            float close = smoothstep(uLamp.x - uLamp.y, uLamp.x - uLamp.y * 0.2, spot.y)
+                * (1.0 - 0.94 * smoothstep(uLamp.x - uLamp.y * 0.2, uLamp.x - uLamp.y * 0.05, spot.y));
+            float glow = open * smoothstep(0.0, 0.75, dot(facing, normalize(vec3(-0.25 * uLooks, -0.80, 0.55)))) * close;
+            tone = mix(max(tone, glow * 0.62), 0.62, free);
+            vGlow = mix(min(1.0, glow * 1.7), 0.35 * close, free);
             float front = mix(smoothstep(-0.3, 0.05, facing.z), 0.7, free);
             // The dots thin out behind the menu so its letters stay readable.
             vec2 off = max(max(uMenu.xy - spot, spot - uMenu.zw), 0.0);
@@ -203,6 +211,7 @@
         #else
         precision mediump float;
         #endif
+        varying float vGlow;
         varying float vNear;
         varying float vSeed;
         varying float vAlpha;
@@ -216,7 +225,8 @@
                 gl_FragColor = vec4(floor(fine) / 255.0, fract(fine), 0.0, 1.0);
                 return;
             }
-            vec3 ink = mix(vec3(0.10, 0.33, 0.96), vec3(0.0, 0.05, 0.42), clamp(vTone * 1.25 - 0.3 + vSeed * 0.12, 0.0, 1.0));
+            vec3 ink = mix(vec3(0.22, 0.196, 0.176), vec3(0.0), clamp(vTone * 1.25 - 0.3 + vSeed * 0.12, 0.0, 1.0));
+            ink = mix(ink, vec3(1.0, 0.31, 0.0), vGlow);
             float alpha = (1.0 - smoothstep(0.28, 0.5, far)) * vAlpha;
             gl_FragColor = vec4(ink * alpha, alpha);
         }
@@ -648,6 +658,7 @@
         if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels; // this also wipes it
         gl.viewport(0, 0, ...pixels);
         gl.uniform2f(uniform.uView, width, canvas.clientHeight);
+        gl.uniform2f(uniform.uLamp, above, height * 0.54);
         sizeNotes();
         gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 44 : 64) ** 2);
         findMenu();

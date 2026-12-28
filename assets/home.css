@@ -54,15 +54,14 @@ body {
 .name span:first-child { font-size: 1.122em; }
 
 /* The menu is a small pawn, made of the same dots as the giant things, and its dots spell the pages
-   (scripts/menu.js). The words are set in the letters of the name. */
+   (scripts/menu.js). The words are set in the letters of the name, and in its colour. */
 .site-header {
     --pawn: clamp(84px, 7vw, 124px);
-    --dots: #1238bc;
     align-items: flex-start;
     justify-content: flex-end;
     height: auto;
     padding-top: 10px;
-    color: var(--dots);
+    color: var(--orange);
     pointer-events: none;
 }
 
@@ -113,11 +112,11 @@ body {
     visibility: hidden;
 }
 
-.site-links a:focus-visible { color: var(--orange); }
+.site-links a:focus-visible { color: var(--ink); }
 
 /* Only where there is a pointer: on phones a tap would leave the word stuck. */
 @media (hover: hover) {
-    .site-links a:hover { color: var(--orange); }
+    .site-links a:hover { color: var(--ink); }
 }
 
 /* A word folds and opens when touched. */
