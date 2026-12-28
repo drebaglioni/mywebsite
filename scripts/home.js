@@ -12,18 +12,18 @@
     const DOTS = innerWidth <= 760 ? 57600 : 72800; // on each thing
     const FEW = 3; // every third dot is enough to work out what stands in front of what
 
-    // How wide and tall each thing looks, the side it likes to show and how far it swings from there (the ball turns
-    // for ever), its nod, the gap between its lines and how easily the wind lifts them. Some are seen from the side,
-    // others face the room; one is tilted, one stands a little back so its face stays on the page.
+    // How wide and tall each thing looks, its best side, its nod, the gap between its lines and how easily the wind
+    // lifts them. Some are seen from the side, others face the room. All of them turn, except the man, who is nearly
+    // flat and only swings; the shoe is tilted, and the fly stands back a little so its face stays on the page.
     const THINGS = {
-        man: { wide: 0.62, tall: 1.06, side: true, look: -0.2, swing: 0.26, nod: 0.05, gap: 0.008, loose: 0.6 },
-        ball: { wide: 1.04, tall: 1.04, nod: 0.2, gap: 0.0155, loose: 1 },
-        fly: { wide: 1, tall: 0.78, aside: -0.1, look: 0.66, swing: 0.4, nod: 0.22, gap: 0.0085, loose: 1 },
-        shoe: { wide: 0.98, tall: 0.56, side: true, tilt: -0.34, look: -0.5, swing: 0.5, nod: 0.2, gap: 0.009, loose: 1 },
-        knight: { wide: 0.72, tall: 1, side: true, look: -0.42, swing: 0.4, nod: 0.1, gap: 0.0145, loose: 1 },
-        book: { wide: 1.16, tall: 1.02, look: 0.12, swing: 0.4, nod: 0.5, gap: 0.0205, loose: 0.48 },
-        brain: { wide: 1, tall: 0.78, look: 1.05, swing: 0.4, nod: 0.18, gap: 0.0092, loose: 1 },
-        tape: { wide: 1.06, tall: 0.64, look: 0.25, swing: 0.45, nod: 0.12, gap: 0.0105, loose: 0.8 }
+        man: { wide: 0.62, tall: 1.06, side: true, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.008, loose: 0.6 },
+        fly: { wide: 1, tall: 0.78, aside: 0.12, look: 0.66, nod: 0.22, gap: 0.0085, loose: 1 },
+        ball: { wide: 1.04, tall: 1.04, look: 0, nod: 0.2, gap: 0.0155, loose: 1 },
+        shoe: { wide: 0.98, tall: 0.56, side: true, tilt: -0.34, look: -0.1, nod: 0.2, gap: 0.009, loose: 1 },
+        knight: { wide: 0.72, tall: 1, side: true, look: -0.15, nod: 0.1, gap: 0.0145, loose: 1 },
+        book: { wide: 1.16, tall: 1.02, look: 0.05, nod: 0.5, gap: 0.0205, loose: 0.48 },
+        brain: { wide: 1, tall: 0.78, look: 1.4, nod: 0.18, gap: 0.0092, loose: 1 },
+        tape: { wide: 1.06, tall: 0.64, look: 0.15, nod: 0.12, gap: 0.0105, loose: 0.8 }
     };
 
     const vertexShader = `
@@ -303,13 +303,13 @@
     let frame = 0;
     let grip = null;
     let pointer = null;
-    let untilChange = 4.2;
+    let untilChange = 6;
     let slow = 0;
     let thin = 1; // 2 = every other line, for machines that cannot keep up
     let turn = 0;
 
     // Each thing drifts about its own station and leans its own way. Upright screens have room for one.
-    const makeThing = (kind) => ({ kind, yaw: Math.random() * 6, spin: 0 });
+    const makeThing = (kind) => ({ kind, yaw: 0, spin: 0 });
     const bodies = [0, 1].map((i) => ({
         now: null, next: null, change: 0, own: i * 2.7 + 0.4, arrive: -i * 0.22,
         station: null, size: 1, lean: 0, looks: 1,
@@ -325,25 +325,31 @@
 
     const between = (value, low, high) => Math.max(low, Math.min(high, value));
 
-    // Everything but the ball keeps its best side to the room and only looks about.
-    function gaze(thing, body) {
-        const { side, look, swing } = THINGS[thing.kind];
-        const angle = look + swing * Math.sin(time * 0.23 + body.own);
-        if (body.looks > 0) return angle;
-        return side ? Math.PI - angle : -angle;
+    function bestSide(thing, body) {
+        const { side, look } = THINGS[thing.kind];
+        if (body.looks > 0) return look;
+        return side ? Math.PI - look : -look;
     }
 
+    // A thing arrives a little before its best side, so it shows it once it has gathered.
+    const pose = (thing, body) => Object.assign(thing, {
+        yaw: bestSide(thing, body) - body.looks * (THINGS[thing.kind].swing ? 0 : 0.6),
+        spin: body.looks * 0.17
+    });
+
+    // It turns slowly past its best side and quicker past its back.
     function turnThing(thing, body, seconds) {
-        if (THINGS[thing.kind].swing) thing.spin += (Math.sin(gaze(thing, body) - thing.yaw) * 1.5 - thing.spin * 1.6) * seconds;
-        else thing.spin += (0.2 - thing.spin) * (1 - Math.exp(-seconds / 1.7));
+        const { swing } = THINGS[thing.kind];
+        const off = thing.yaw - bestSide(thing, body);
+        if (swing) thing.spin += (Math.sin(body.looks * swing * Math.sin(time * 0.3 + body.own) - off) * 1.5 - thing.spin * 1.6) * seconds;
+        else thing.spin += (body.looks * (0.15 + 0.3 * Math.sin(off / 2) ** 2) - thing.spin) * (1 - Math.exp(-seconds));
         thing.yaw += thing.spin * seconds;
     }
 
     function breakUp(body) {
         const ready = waiting.findIndex((kind) => strung[kind]);
         if (body.next || body.arrive < 1 || ready < 0) return;
-        body.next = makeThing(...waiting.splice(ready, 1));
-        if (THINGS[body.next.kind].swing) body.next.yaw = gaze(body.next, body);
+        body.next = pose(makeThing(...waiting.splice(ready, 1)), body);
         waiting.push(body.now.kind);
         untilChange = Math.max(untilChange, CHANGE + 1.2);
     }
@@ -365,7 +371,7 @@
             const held = grip?.body === body;
             if (!strung[body.now.kind]) {
                 const ready = waiting.findIndex((kind) => strung[kind]);
-                if (missing.has(body.now.kind) && ready >= 0) body.now = makeThing(...waiting.splice(ready, 1));
+                if (missing.has(body.now.kind) && ready >= 0) body.now = pose(makeThing(...waiting.splice(ready, 1)), body);
                 return;
             }
             body.arrive = Math.min(1, body.arrive + seconds / 1.8);
@@ -420,7 +426,7 @@
     // Each thing is as big as its station allows, and floats over the name if it is not tall enough to stand behind it.
     const scaleOf = (thing, body) => body.station.fit(THINGS[thing.kind]) / body.size;
     const centreOf = (body) => ({
-        x: body.station.x + (body.at.x + body.looks * blend(body, (thing) => (THINGS[thing.kind].aside || 0) * scaleOf(thing, body))) * body.size,
+        x: body.station.x + (body.at.x - blend(body, (thing) => (THINGS[thing.kind].aside || 0) * Math.sin(thing.yaw) * scaleOf(thing, body))) * body.size,
         y: blend(body, (thing) => body.station.down(THINGS[thing.kind])) + body.at.y * body.size
     });
 
@@ -506,7 +512,7 @@
         shown.forEach((body) => {
             body.arrive = 1;
             [body.roll, body.pitch] = [body.lean + tiltOf(body.now, body), THINGS[body.now.kind].nod];
-            if (THINGS[body.now.kind].swing) body.now.yaw = gaze(body.now, body);
+            body.now.yaw = bestSide(body.now, body);
         });
         render();
     }
@@ -537,7 +543,7 @@
             const settled = body.station;
             Object.assign(body, { station: { x: x * width, fit, down }, size: full, lean, looks, stray: upright ? 0.4 : 1 });
             if (!settled) [body.roll, body.pitch] = [lean + tiltOf(body.now, body), THINGS[body.now.kind].nod];
-            if (body.arrive <= 0 && THINGS[body.now.kind].swing) body.now.yaw = gaze(body.now, body);
+            if (body.arrive <= 0) pose(body.now, body);
         });
 
         const pixels = [width, canvas.clientHeight].map((length) => Math.round(length * ratio));
