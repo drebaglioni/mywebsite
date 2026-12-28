@@ -175,6 +175,10 @@
                 vx[b] -= dx; vy[b] -= dy; vz[b] -= dz;
             }
             for (let i = 0; i < this.n; i++) this.gather[i] *= Math.exp(-dt * 9);
+            if (hand) {
+                const tug = smooth(0.02, 0.3, Math.hypot(hand.dx, hand.dy));
+                list.forEach((i, k) => { this.gather[i] = Math.max(this.gather[i], hand.folds[k] * tug); });
+            }
         }
 
         /** A grip on the thread nearest to a point, or null if there is no fabric there. */
@@ -193,23 +197,36 @@
             return { i: best, threads, x, y, z: this.z[best] };
         }
 
-        /** Gets ready to pass through a ring, from where it is now or from where it is about to hang. */
-        aim(ring, from) {
-            const { list, far, arc, restX, restY } = this, [X, Y, Z] = from;
+        /** Starts folds running from a grip towards the shoulders. */
+        pinch(hand) {
+            const { list, far, arc, gather, restX, restY } = this, at = { x: restX[hand.i], y: restY[hand.i] };
+            this.converge(at, restX, restY, Math.atan2(PIVOT - at.y, -at.x));
+            hand.folds = list.map((i) => Math.exp(-far[i] / 0.3) * smooth(-0.1, 0.8, Math.cos(arc[i])) * 0.75);
+            gather.fill(0);
+        }
+
+        /** Folds run towards a point: works out how far from it, and how far round it, every thread lies. */
+        converge(point, X, Y, axis = null) {
+            const { list, far, arc, restX, restY } = this;
             let near = Infinity, most = 0, mx = 0, my = 0;
             for (const i of list) {
-                const ex = X[i] - ring.x, ey = Y[i] - ring.y, d = Math.hypot(ex, ey) + 1e-6;
+                const ex = X[i] - point.x, ey = Y[i] - point.y, d = Math.hypot(ex, ey) + 1e-6;
                 far[i] = d; arc[i] = Math.atan2(ey, ex);
                 near = Math.min(near, d); most = Math.max(most, d); mx += ex; my += ey;
             }
-            const axis = Math.atan2(my, mx);
+            axis ??= Math.atan2(my, mx);
             for (const i of list) arc[i] = halfTurn(arc[i] - axis);
             for (const [i, around] of this.fringe) {
-                const k = around[0], ex = restX[i] + X[k] - restX[k] - ring.x, ey = restY[i] + Y[k] - restY[k] - ring.y;
+                const k = around[0], ex = restX[i] + X[k] - restX[k] - point.x, ey = restY[i] + Y[k] - restY[k] - point.y;
                 far[i] = Math.hypot(ex, ey); arc[i] = halfTurn(Math.atan2(ey, ex) - axis);
             }
             for (let i = 0; i < this.n; i++) { this.pull[i * 2] = arc[i]; this.pull[i * 2 + 1] = far[i]; }
-            this.ride = { ring, near, far: most, axis, x: Float32Array.from(X), y: Float32Array.from(Y), z: Float32Array.from(Z), fresh: true };
+            return { near, far: most, axis };
+        }
+
+        /** Gets ready to pass through a ring, from where it is now or from where it is about to hang. */
+        aim(ring, [X, Y, Z]) {
+            this.ride = { ring, ...this.converge(ring, X, Y), x: Float32Array.from(X), y: Float32Array.from(Y), z: Float32Array.from(Z), fresh: true };
         }
 
         /** Draws it through the ring: 0 is untouched, 1 + late is gone.

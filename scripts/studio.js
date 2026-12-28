@@ -5,8 +5,8 @@
 (async () => {
     'use strict';
 
-    const FONT = 'Boldonse', CAP = 1.19, LINE = 1.26;       // capital height and matching line height, in font sizes
-    const PITCH = 0.93;                                     // the O's touch, like links in a chain
+    const FONT = 'Boldonse', CAP = 1.19;        // how tall its capitals are, in font sizes
+    const PITCH = 0.93;                         // the O's touch, like links in a chain
     const EMAIL = 'aristotlecheckmate@gmail.com';
 
     const $ = (selector) => document.querySelector(selector);
@@ -24,8 +24,8 @@
     ]);
 
     const now = { piece: 0, colour: 0, open: false };
-    const looks = pieces.map(() => 0);                      // the colour last chosen for each garment
-    const view = { words: [] };
+    const looks = pieces.map(() => 0);          // the colour last chosen for each garment
+    const view = { words: [], lift: 0 };
 
     // ------------------------------------------------------------ measuring and placing
 
@@ -83,12 +83,15 @@
         write();
     };
 
-    /** The chosen name moves to the top, and the facts stand under it, every line exactly as wide as the name. */
+    /** The chosen name moves to the top, and the facts stand under it, every line exactly as wide as the name.
+        On a small screen the garment gives up some of its space for them. */
     const write = () => {
         const { name, facts: lines } = pieces[now.piece], word = view.words[now.piece], [from, to] = inkOf(name), gap = view.size * 0.11;
-        const start = view.top + CAP * view.size + gap, inks = lines.map(inkOf), full = (to - from) * view.size;
-        const need = CAP * full * inks.reduce((sum, [l, r]) => sum + 1 / (r - l), 0) + gap * (lines.length - 1), wide = full * Math.min(1, (view.h - view.foot + 12 - start) / need);
-        let y = start;
+        const inks = lines.map(inkOf), full = (to - from) * view.size, under = view.h - view.foot - view.top - CAP * view.size - gap;
+        const need = CAP * full * inks.reduce((sum, [l, r]) => sum + 1 / (r - l), 0) + gap * (lines.length - 1);
+        view.lift = clamp(need - under, 0, view.wide ? view.top - view.head : view.box.h * 0.3);
+        const wide = full * Math.min(1, (under + view.lift) / need);
+        let y = view.top - view.lift + CAP * view.size + gap;
         facts.replaceChildren(...lines.map((text, i) => {
             const [l, r] = inks[i], size = wide / (r - l), el = make('span', { textContent: text });
             Object.assign(el.style, { left: `${word.x + from * view.size - l * size}px`, top: `${y}px`, fontSize: `${size}px` });
@@ -96,20 +99,24 @@
             return el;
         }));
         facts.style.setProperty('--x', `${word.ring.x}px`);
-        facts.style.setProperty('--y', `${word.ring.y - now.piece * view.line}px`);
+        facts.style.setProperty('--y', `${word.ring.y - now.piece * view.line - view.lift}px`);
     };
 
     // ------------------------------------------------------------ the words and buttons
 
-    /** head and foot: how long the new colour takes to reach the menu and the buttons, in ms. */
-    const dress = (head = 0, foot = 0) => {
-        const p = pieces[now.piece], look = p.colours[now.colour], root = document.documentElement;
-        root.style.setProperty('--wait-head', `${head}ms`);
-        root.style.setProperty('--wait-foot', `${foot}ms`);
-        [...names.children].forEach((b, i) => { b.setAttribute('aria-pressed', i === now.piece); b.inert = now.open && i !== now.piece; b.style.transform = now.open && i === now.piece ? `translateY(${-i * view.line}px)` : ''; });
+    /** Puts the room's colours on the menu and the buttons. when(x, y) is how many seconds the new colour needs to get there. */
+    const tint = (when = () => 0) => {
+        const look = pieces[now.piece].colours[now.colour], root = document.documentElement;
+        const parts = [...document.querySelectorAll('.site-name, .site-links a, .menu-button, #controls > *')].map((el) => [el, el.getBoundingClientRect()]);
+        for (const [el, r] of parts) el.style.transitionDelay = `${when(r.x + r.width / 2, r.y + r.height / 2).toFixed(2)}s`;
         root.style.setProperty('--room', look.room);
         root.style.setProperty('--on-room', look.ink);
         $('meta[name="theme-color"]').content = look.room;
+    };
+
+    const dress = () => {
+        const p = pieces[now.piece], look = p.colours[now.colour];
+        [...names.children].forEach((b, i) => { b.setAttribute('aria-pressed', i === now.piece); b.inert = now.open && i !== now.piece; b.style.transform = now.open && i === now.piece ? `translateY(${-i * view.line - view.lift}px)` : ''; });
         if (colours.dataset.piece !== p.id) {
             colours.dataset.piece = p.id;
             colours.replaceChildren(...p.colours.map((c, i) => {
@@ -137,7 +144,7 @@
         if (i === now.piece) { if (now.open) open(false); else stage.poke(); return; }
         stage.queue(() => {
             Object.assign(now, { piece: i, colour: looks[i], open: false });
-            dress(700, 760);
+            dress();
             return stage.change(i, through);
         });
     };
@@ -147,7 +154,7 @@
         const r = from.getBoundingClientRect();
         stage.queue(() => {
             looks[now.piece] = now.colour = i;
-            dress(420, 0);
+            dress();
             return stage.dye(i, r.x + r.width / 2, r.y + r.height / 2);
         });
     };
@@ -178,9 +185,10 @@
         let back = false;
         const show = () => {
             const look = pieces[now.piece].colours[now.colour], side = back ? look.back : look.front;
+            tint();
             still.replaceChildren(make('img', { src: side.image, width: side.size[0], height: side.size[1], alt: `${pieces[now.piece].name}, ${look.name.toLowerCase()}${back ? ', from the back' : ''}` }));
         };
-        const start = () => { back = false; show(); };
+        const start = () => { back = false; show(); window.roomIsReady?.(); };
         return { queue: (job) => job(), change: start, dye: show, turn: () => { back = !back; show(); }, poke() {}, tease() {}, start, placed() {} };
     };
 
@@ -235,7 +243,7 @@
                 const fx = (px - x) / step, fy = (py - y) / step, a = Math.floor(fx), b = Math.floor(fy), at = (q, r) => (q < 0 || r < 0 || q >= across || r >= down ? 0 : cover.charCodeAt(r * across + q) - 48);
                 return lerp(lerp(at(a, b), at(a + 1, b), fx - a), lerp(at(a, b + 1), at(a + 1, b + 1), fx - a), fy - b) / 9;
             };
-            return { piece: i, p, solid, state: 'away', yaw: 0, turned: 0, speed: 0, tip: 0, tipSpeed: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
+            return { piece: i, p, solid, state: 'away', yaw: 0, turned: 0, speed: 0, aside: 0, tip: 0, tipSpeed: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
         });
         const cut = (g) => {
             if (g.cloth) return;
@@ -246,9 +254,10 @@
             fit(g);
         };
         const fit = (g) => {
-            const { front, back } = g.p.colours[0], aspect = Math.max(...[front, back].filter(Boolean).map(({ box: [x0, y0, x1, y1] }) => (x1 - x0) / (y1 - y0)));
-            g.size = Math.min(view.box.h * 0.94, view.box.w * 0.94 / aspect);
-            g.at = view.middle;
+            const { front, back } = g.p.colours[0], { box } = view, tall = box.h - (view.wide ? 0 : view.lift * g.aside);
+            g.aspect ||= Math.max(...[front, back].filter(Boolean).map(({ box: [x0, y0, x1, y1] }) => (x1 - x0) / (y1 - y0)));
+            g.size = Math.min(tall, box.w / g.aspect) * 0.94;
+            g.at = { x: view.middle.x, y: box.y + tall / 2 };
         };
         /** Puts one colour on a garment, with a second waiting to wash over it. */
         const wear = (g, from, to = null) => {
@@ -273,15 +282,20 @@
         });
         const DEPTH = 0.13;
         const ringFor = (g, word) => { const r = view.words[word].ring; return { x: (r.x - g.at.x) / g.size, y: (r.y - g.at.y) / g.size, r: r.r / g.size }; };
-        const aim = (g, word, from) => { g.word = word; g.cloth.aim(ringFor(g, word), from); room.put(g.sewn.pull, g.cloth.nx, g.cloth.ny, g.cloth.pull, 'RG32F'); };
-        const enter = (g) => { g.yaw = g.turned = g.speed = 0; hang(g); aim(g, g.piece, [g.cloth.tx, g.cloth.ty, g.cloth.tz]); };
+        const folds = (g) => room.put(g.sewn.pull, g.cloth.nx, g.cloth.ny, g.cloth.pull, 'RG32F');
+        const aim = (g, word, from) => { g.word = word; g.cloth.aim(ringFor(g, word), from); folds(g); };
+        const enter = (g) => { g.yaw = g.turned = g.speed = g.aside = 0; fit(g); hang(g); aim(g, g.piece, [g.cloth.tx, g.cloth.ty, g.cloth.tz]); };
 
         // ---- changing outfits
 
         const OUT = 0.86, IN = 0.95, TIP = 0.25, IN_SWIRL = { swirl: -0.5, late: 0.2 }, OUT_SWIRL = { swirl: 0.55, late: 0.24 };
+        // The new colour spreads from a point, faster the further it gets.
+        const SLOW = 0.5, FAST = 1.7;
         const flood = (look, x, y) => {
+            const most = Math.max(view.w, view.h);
             Object.assign(scene, { roomA: scene.roomB, inkA: scene.inkB, roomB: rgb(look.room), inkB: rgb(look.ink) });
             Object.assign(wave, { x, y, r: 0 });
+            tint((a, b) => Math.log(1 + Math.hypot(a - x, b - y) / most * FAST / SLOW) / FAST / haste);
         };
         const reach = () => Math.hypot(Math.max(wave.x, view.w - wave.x), Math.max(wave.y, view.h - wave.y)) + 260;
 
@@ -327,7 +341,7 @@
                 }
                 if (t >= change.start) {
                     const k = clamp((t - change.start) / IN), w = view.words[g.piece];
-                    if (g.state === 'next') { g.state = 'coming'; if (scene.roomB) flood(g.p.colours[g.colour], w.ring.x, w.ring.y); }
+                    if (g.state === 'next') { g.state = 'coming'; if (old) flood(g.p.colours[g.colour], w.ring.x, w.ring.y); }
                     const puff = change.puff * (1 - smooth(0, 0.22, k)), gone = (change.from + IN_SWIRL.late) * Math.pow(1 - k, 2.5) - IN_SWIRL.late * puff;
                     g.cloth.through(gone, dt, time, { ...IN_SWIRL, puff });
                     if (k < 0.8) w.wish = 1;
@@ -350,7 +364,14 @@
                 wear(g, { made, colour }); dyeing = null; done();
             }
             const most = Math.max(view.w, view.h);
-            if (wave.r < 1e5) wave.r += dt * haste * most * (0.5 + wave.r / most * 1.7);
+            if (wave.r < 1e5) wave.r += dt * haste * most * (SLOW + wave.r / most * FAST);
+        };
+
+        /** What stirs the cloth: a passing pointer or, when there is none, a little air every few seconds. */
+        const wind = (g) => {
+            if (pointer.here) return { x: (pointer.x - g.at.x) / g.size, y: (pointer.y - g.at.y) / g.size, vx: pointer.vx / g.size, vy: pointer.vy / g.size };
+            const t = (time % 6.5 - 4) / 1.3, way = Math.floor(time / 6.5) % 2 ? -1 : 1;
+            return t > 0 && t < 1 ? { x: way * lerp(-0.5, 0.5, t), y: 0.22 - t * 0.12, vx: way * 0.7 * Math.sin(t * Math.PI), vy: -0.25 } : null;
         };
 
         // ---- one moment
@@ -369,13 +390,15 @@
 
             advance(dt);
             for (const g of garments) if (g.state === 'here') {
+                g.aside += ((now.open ? 1 : 0) - g.aside) * ease(8);
+                fit(g);
                 const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, weight = g.p.weight;
                 for (let i = 0; i < steps; i++) {
                     g.speed += ((g.turned - g.yaw) * 62 - g.speed * 10.8) * h;
                     g.yaw += g.speed * h;
                     if (Math.abs(g.speed) > 0.02) g.cloth.spin(g.speed * h, DEPTH);
                     hang(g);
-                    g.cloth.step(h, time, { weight, hand, whirl: g.speed * g.speed * 0.16, wind: pointer.here && !hand ? { x: (pointer.x - g.at.x) / g.size, y: (pointer.y - g.at.y) / g.size, vx: pointer.vx / g.size, vy: pointer.vy / g.size } : null });
+                    g.cloth.step(h, time, { weight, hand, whirl: g.speed * g.speed * 0.16, wind: hand ? null : wind(g) });
                 }
             }
             pointer.vx *= Math.exp(-dt * 10); pointer.vy *= Math.exp(-dt * 10);
@@ -383,7 +406,7 @@
             const shown = change && change.t < change.start && change.old ? change.old.piece : now.piece;
             view.words.forEach((w, i) => {
                 w.on += ((i === shown ? 1 : garments[i].wanted ? 0.4 : 0) - w.on) * ease(7);
-                w.shift += ((now.open && i === now.piece ? -i * view.line : 0) - w.shift) * ease(9);
+                w.shift += ((now.open && i === now.piece ? -i * view.line - view.lift : 0) - w.shift) * ease(9);
                 w.open += (w.wish - w.open) * ease(14);
                 w.speed += ((w.flow * 0.5 - w.swell) * 520 - w.speed * 13) * dt;
                 w.swell += w.speed * dt;
@@ -427,7 +450,7 @@
             press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, most: 0 };
             hand = touching(e.clientX, e.clientY);
             press.cloth = Boolean(hand);
-            if (hand) { const [x, y] = local(g, e.clientX, e.clientY); Object.assign(hand, { x0: x, y0: y, x, y, dx: 0, dy: 0 }); canvas.style.cursor = 'grabbing'; }
+            if (hand) { const [x, y] = local(g, e.clientX, e.clientY); Object.assign(hand, { x0: x, y0: y, x, y, dx: 0, dy: 0 }); g.cloth.pinch(hand); folds(g); canvas.style.cursor = 'grabbing'; }
             canvas.setPointerCapture(e.pointerId);
         });
         const release = (e) => {
@@ -455,9 +478,10 @@
                 g.font = `${w.size}px ${FONT}`;
                 g.fillText(pieces[i].name.toUpperCase(), pad, pad + CAP * w.size);
                 const d = g.getImageData(0, 0, cw, ch).data, out = new Uint8Array(cw * ch * 2), rx = (w.ring.x - frame[0]) * ratio, ry = (w.ring.y - frame[1]) * ratio, wide = w.ring.r * ratio;
-                for (let y = 0, k = 0; y < ch; y++) for (let x = 0; x < cw; x++, k++) {
-                    out[k * 2] = d[k * 4 + 3];
-                    out[k * 2 + 1] = Math.hypot(x + 0.5 - rx, y + 0.5 - ry) < wide + 3 ? 255 - d[k * 4 + 3] : 0;
+                for (let k = 0; k < cw * ch; k++) out[k * 2] = d[k * 4 + 3];
+                for (let y = Math.floor(ry - wide - 3); y < ry + wide + 3; y++) for (let x = Math.floor(rx - wide - 3); x < rx + wide + 3; x++) {
+                    const k = y * cw + x;
+                    if ((x + 0.5 - rx) ** 2 + (y + 0.5 - ry) ** 2 < (wide + 3) ** 2) out[k * 2 + 1] = 255 - d[k * 4 + 3];
                 }
                 w.frame = frame;
                 w.texture = room.word(w.texture, cw, ch, out);
@@ -493,7 +517,7 @@
             tick(Math.min(ms / 1000, 0.034));
             room.draw(scene);
         };
-        canvas.addEventListener('webglcontextlost', () => { canvas.remove(); stage = stillStage(); stage.start(); });
+        canvas.addEventListener('webglcontextlost', giveUp);
 
         const start = async () => {
             const look = pieces[now.piece].colours[now.colour];
@@ -503,10 +527,16 @@
             tick(0.001);
             requestAnimationFrame(loop);
             document.documentElement.classList.add('is-moving');
-            const loading = ready(now.piece, now.colour);
-            // Arriving from another page: wait until the way in has opened up.
-            await window.arrival;
-            await loading;
+            // Drawing once out of sight gets the slow first time over with, before the way in opens.
+            const g = await ready(now.piece, now.colour);
+            enter(g);
+            g.cloth.through(1 + IN_SWIRL.late, 0, 0, IN_SWIRL);
+            room.draw({ ...scene, garments: [g], crossing: true });
+            room.draw(scene);
+            window.roomIsReady?.();
+            // The first garment comes out of its ring while the way in is still opening.
+            const opening = await window.roomOpens;
+            if (opening) await new Promise((go) => setTimeout(go, opening * 0.4));
             await queue(() => changeTo(now.piece, null));
             for (let c = 0; c < 4; c++) for (const [i, p] of pieces.entries()) {
                 if (!p.colours[c]) continue;
@@ -519,14 +549,15 @@
             queue, placed, start, change: changeTo, dye: dyeTo,
             turn() { const g = garments[now.piece]; if (g.state === 'here') g.turned += Math.PI; },
             poke() { const g = garments[now.piece]; if (g.state === 'here') g.speed += 9; },
-            tease(i, yes) { garments[i].wanted = yes && i !== now.piece && !now.open; },
-            debug: { tick, draw: () => room.draw(scene), scene, garments, view, pointer, room, wave }
+            tease(i, yes) { garments[i].wanted = yes && i !== now.piece && !now.open; }
         };
     };
 
     // ------------------------------------------------------------ begin
 
     let stage = null;
+    /** Carries on with still pictures. */
+    const giveUp = () => { canvas.remove(); stage = stillStage(); stage.start(); };
     place();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         try { stage = movingStage(); } catch (error) { console.warn(error); }
@@ -534,8 +565,8 @@
     stage = stage || stillStage();
     stage.placed();
     dress();
+    tint();
     let width = innerWidth, height = innerHeight;
     addEventListener('resize', () => { if (innerWidth === width && innerHeight === height) return; width = innerWidth; height = innerHeight; place(); stage.placed(); });
-    window.studio = { stage, now, choose, next, open, view };
-    await stage.start();
+    try { await stage.start(); } catch (error) { console.warn(error); if (canvas.isConnected) giveUp(); }
 })();

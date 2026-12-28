@@ -20,6 +20,14 @@
     const stretchName = (percent) => [[50, 'ultra-condensed'], [62.5, 'extra-condensed'], [75, 'condensed'], [87.5, 'semi-condensed'],
         [100, 'normal'], [112.5, 'semi-expanded'], [125, 'expanded'], [150, 'extra-expanded'], [200, 'ultra-expanded']]
         .reduce((best, next) => (Math.abs(next[0] - percent) < Math.abs(best[0] - percent) ? next : best))[1];
+
+    /* A page with a lot to set up can make window.roomReady, a promise. The page being left then stays
+       on screen until it is kept, for HOLD ms at most. window.roomOpens is kept when the way in starts
+       to open, and says how many ms that takes: 0 if there is none. */
+    const HOLD = 1500;
+    let opens;
+    window.roomOpens = new Promise((go) => { opens = go; });
+
     const rectOf = (el) => {
         const r = el.getBoundingClientRect();
         return { x: r.x, y: r.y, w: r.width, h: r.height };
@@ -292,7 +300,8 @@
                 : [{ x: 0.47, y: 0.49, long: 0.8, lean: 0.07 }, { x: 0.3, y: 0.56, long: 0.6, lean: 0.045 }, { x: 0.655, y: 0.45, long: 0.66, lean: 0.09 }]
             ).map((cut, i) => ({ ...cut, bow: [0.012, -0.01, 0.016][i], start: 0.2 + i * 0.075 }));
             const STEPS = 44;
-            s.animate(OLD, [{ opacity: 1 }, { opacity: 1, offset: 0.18, easing: 'steps(1)' }, { opacity: 0, offset: 0.181 }, { opacity: 0 }]);
+            s.animate(OLD, [{ opacity: 1 }, { opacity: 1 }]);
+            let covered = false;
 
             // The outline of a cut: pointed at both ends, fullest just below the middle.
             const outline = (cut, t) => {
@@ -349,6 +358,8 @@
                     c.fillStyle = '#FF4F00';
                     c.fillRect(0, 0, s.w, s.h);
                     c.globalAlpha = 1;
+                    // The old page goes only once the canvas hides it completely.
+                    if (t >= 0.17 && !covered) covered = root.animate([{ opacity: 0 }, { opacity: 0 }], { pseudoElement: OLD, duration: 1, fill: 'forwards' });
                     const cuts = CUTS.map((cut) => outline(cut, t)).filter(Boolean);
                     if (!cuts.length) return;
                     // The canvas curls inward at each cut: one lip in shade, the other catching light.
@@ -455,10 +466,10 @@
     /* ---- Arriving ---- */
     window.addEventListener('pagereveal', (event) => {
         const vt = event.viewTransition;
-        if (!vt) return;
+        if (!vt) { opens(0); return; }
         const room = ROOMS[roomOf(location.href)];
         const cameFrom = window.navigation?.activation?.from?.url;
-        if (!room || (cameFrom && roomOf(cameFrom) === roomOf(location.href))) { vt.skipTransition(); return; }
+        if (!room || (cameFrom && roomOf(cameFrom) === roomOf(location.href))) { opens(0); vt.skipTransition(); return; }
 
         const stage = document.createElement('canvas');
         stage.id = 'vt-stage';
@@ -493,7 +504,7 @@
         };
 
         let play;
-        try { play = room(s); } catch (error) { console.error(error); clean(); vt.skipTransition(); return; }
+        try { play = room(s); } catch (error) { console.error(error); clean(); opens(0); vt.skipTransition(); return; }
 
         // Full length the first time into a room, quicker after that.
         const seen = store.get('vt-seen') || {}, key = roomOf(location.href);
@@ -501,10 +512,16 @@
         store.set('vt-seen', { ...seen, [key]: true });
 
         const ctx = stage.getContext('2d');
-        vt.ready.then(() => {
+        vt.ready.then(async () => {
             for (const job of queue) {
                 job.animation = root.animate(job.keyframes, { pseudoElement: job.pseudo, duration: ms, fill: 'both' });
+                if (window.roomReady) job.animation.pause();
             }
+            if (window.roomReady) {
+                await Promise.race([window.roomReady, new Promise((go) => setTimeout(go, HOLD))]);
+                for (const job of queue) job.animation.play();
+            }
+            opens(ms);
             const clock = queue.find((job) => job.pseudo === OLD).animation;
             const frame = () => {
                 if (!stage.isConnected) return;
@@ -516,7 +533,7 @@
                 requestAnimationFrame(frame);
             };
             frame();
-        }).catch(() => { /* skipped by the browser: the page is simply shown */ });
+        }).catch(() => opens(0));       // skipped by the browser: the page is simply shown
         vt.finished.then(clean, clean);
     });
 })();

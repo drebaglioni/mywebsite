@@ -20,8 +20,15 @@ body { color: var(--on-room); font-family: var(--display); transition: backgroun
 #room, #still { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* ---------- Header ---------- */
-.site-header { font: 400 13px/1 var(--display); transition: color 200ms linear var(--wait-head, 0ms); }
+.site-header { font: 400 13px/1 var(--display); }
 .site-name { font-weight: 400; }
+
+/* The menu and the buttons change colour as the wash reaches them. scripts/studio.js sets the delays. */
+.site-name,
+.site-links a,
+.menu-button,
+#controls > * { transition: color 160ms linear; }
+
 .site-links a { background-position-y: calc(50% + 1.1em); }
 .menu-button { font: 400 14px/1 var(--display); }
 .site-menu nav a { font-weight: 400; font-size: clamp(30px, 10vw, 72px); line-height: 1.35; letter-spacing: 0; }
@@ -69,7 +76,7 @@ body { color: var(--on-room); font-family: var(--display); transition: backgroun
 
 /* ---------- Buttons ---------- */
 #controls {
-    position: absolute;
+    position: fixed;
     left: var(--gutter);
     bottom: 0;
     display: flex;
@@ -78,7 +85,6 @@ body { color: var(--on-room); font-family: var(--display); transition: backgroun
     height: 84px;
     padding-bottom: env(safe-area-inset-bottom);
     font-size: 15px;
-    transition: color 200ms linear var(--wait-foot, 0ms);
 }
 
 #controls [hidden] { display: none; }
@@ -107,7 +113,8 @@ body { color: var(--on-room); font-family: var(--display); transition: backgroun
     margin: 0;
     border-radius: 50%;
     background: radial-gradient(circle, transparent 4.5px, var(--dot) 5.2px);
-    box-shadow: 0 0 0 1.5px var(--on-room);
+    box-shadow: 0 0 0 1.5px currentColor;
+    color: inherit;
     cursor: pointer;
     transition: transform 300ms var(--ease);
 }
@@ -127,6 +134,15 @@ body { color: var(--on-room); font-family: var(--display); transition: backgroun
 noscript img { position: relative; display: inline-block; width: 32%; height: 90vh; object-fit: contain; }
 
 @media (max-aspect-ratio: 92/100) {
-    #controls { left: 16px; right: 16px; gap: 22px; height: calc(64px + env(safe-area-inset-bottom)); }
+    #controls { left: 16px; right: 16px; justify-content: flex-end; gap: 22px; height: calc(64px + env(safe-area-inset-bottom)); }
     #colours { margin-right: auto; }
+}
+
+@media (max-width: 385px) {
+    #controls { gap: 16px; }
+    #colours label { width: 34px; }
+}
+
+@media (max-width: 345px) {
+    #controls:has(#email:not([hidden])) #turn { display: none; }
 }

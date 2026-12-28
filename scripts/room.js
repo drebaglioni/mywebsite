@@ -63,7 +63,9 @@
             float side = dot(N, normalize(vec3(uEye.xy, uEye.z) - P));
             vec4 spot = side >= 0. ? vFront : vBack;
             float h = mix(textureLod(uReliefA, spot.xy, 0.).r, textureLod(uReliefB, spot.zw, 0.).r, vDye);
-            P += N * sign(side) * h * uPuff * uSize * smoothstep(0., .3, abs(side)) * (1. - .85 * G);
+            // less so where it is seen from the side or bunched up, which keeps the outline clean
+            float open = smoothstep(.12, 1., abs(side)) * smoothstep(.15, .6, length(over) / pow(uSize / 38., 2.));
+            P += N * sign(side) * h * uPuff * uSize * open * (1. - .85 * G);
             vN = N; vT = normalize(U); vB = normalize(V); vAt = P;
             if (uCast > .5) { float k = uSun.z / max(uSun.z - max(P.z, 0.), 60.); gl_Position = onScreen(uSun.xy + (P.xy - uSun.xy) * k, 0.); }
             else gl_Position = onScreen(seen(P), P.z);
@@ -222,10 +224,10 @@
             const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
             if (!gl) throw new Error('No WebGL 2');
             this.canvas = canvas;
-            this.programs = {
-                cloth: this.program(CLOTH_VERTEX, CLOTH), shadow: this.program(CLOTH_VERTEX, SHADOW),
-                blur: this.program(FLAT_VERTEX, BLUR), wall: this.program(FLAT_VERTEX, WALL), word: this.program(FLAT_VERTEX, WORD)
-            };
+            // All are started before any is waited for, so they can be prepared side by side.
+            const started = Object.entries({ cloth: [CLOTH_VERTEX, CLOTH], shadow: [CLOTH_VERTEX, SHADOW], blur: [FLAT_VERTEX, BLUR], wall: [FLAT_VERTEX, WALL], word: [FLAT_VERTEX, WORD] })
+                .map(([name, sources]) => [name, this.begin(...sources)]);
+            this.programs = Object.fromEntries(started.map(([name, p]) => [name, this.finish(p)]));
             this.square = gl.createVertexArray();
             gl.bindVertexArray(this.square);
             this.points(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
@@ -235,16 +237,20 @@
             gl.generateMipmap(gl.TEXTURE_2D);
         }
 
-        program(vertex, fragment) {
-            const gl = this.gl, p = gl.createProgram(), at = {};
+        begin(vertex, fragment) {
+            const gl = this.gl, p = gl.createProgram();
             for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
                 const s = gl.createShader(type);
                 gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s);
-                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
             }
             gl.bindAttribLocation(p, 0, 'aSpot');
             gl.linkProgram(p);
-            if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+            return p;
+        }
+
+        finish(p) {
+            const gl = this.gl, at = {};
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join('\n'));
             for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
                 const { name } = gl.getActiveUniform(p, i);
                 at[name] = gl.getUniformLocation(p, name);
@@ -312,7 +318,7 @@
             };
             const fine = soften(Float32Array.from({ length: w * h }, (_, i) => raw[i * 4] / 255), 1), broad = soften(fine, 2);
             for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-                const side = spots.findLast((s) => x / w >= s.x - GAP / wide / 2), steep = PUFF * side.tall * w / wide;
+                const side = spots[spots.length > 1 && x / w >= spots[1].x - GAP / wide / 2 ? 1 : 0], steep = PUFF * side.tall * w / wide;
                 out[i * 4] = broad[i];
                 out[i * 4 + 1] = (fine[y * w + Math.min(w - 1, x + 1)] - fine[y * w + Math.max(0, x - 1)]) / 2 * steep;
                 out[i * 4 + 2] = (fine[Math.min(h - 1, y + 1) * w + x] - fine[Math.max(0, y - 1) * w + x]) / 2 * steep;
