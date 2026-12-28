@@ -10,21 +10,25 @@
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const MARKS = 16; // how many recent pointer movements are still stirring the dots
-    const DOTS = innerWidth <= 760 ? 108000 : 132000; // on each thing
+    const DOTS = innerWidth <= 760 ? 132000 : 174000; // on each thing
     const FEW = 3; // every third dot is enough to work out what stands in front of what
 
     // In the order they take their turns. For each: the set it belongs to, since no two of a set share the page; how
-    // wide it looks at one tall, and on an upright screen where it may run off the sides; which way it looks when it
-    // has the page to itself; its best side; its nod; the gap between its lines, and its dots where those are finer;
-    // how easily the wind lifts them; and the part that stays whole, a place on it and how far round. All can look
-    // either way, mirrored, except the statues: those are fixed.
+    // wide it looks at one tall, and on an upright screen where it may run off the sides; how much taller than the rest
+    // it is, if it runs off the page below; which way it looks when it has the page to itself; its best side; its nod;
+    // the gap between its lines, and its dots where those are finer; how easily the wind lifts them; and the part that
+    // stays whole, a place on it and how far round. All can look either way, mirrored, except the statues: those are
+    // fixed.
     const THINGS = {
-        penelope: { set: 'statue', wide: 0.88, slim: 0.68, way: -1, fixed: true, look: 0.1, nod: 0.03, gap: 0.0036, loose: 0.5, face: [-0.1, 0.24, 0.05, 0.34] },
+        hermanubis: { set: 'statue', wide: 0.6, tall: 1.2, way: 1, fixed: true, look: 0.1, nod: 0.03, gap: 0.003, loose: 0.5, face: [0.04, 0.32, 0.05, 0.26] },
         cape: { set: 'drawing', wide: 0.54, way: -1, look: 0.08, nod: 0.05, gap: 0.0034, dot: 0.0027, loose: 0.34, face: [-0.04, 0.32, 0, 0.25] },
         king: { set: 'chess', wide: 0.42, way: 1, look: 0.22, nod: 0.12, gap: 0.0025, loose: 0.32, gloss: 1, face: [0, 0.3, 0, 0.3] },
+        hounds: { set: 'statue', wide: 1.02, slim: 0.82, way: -1, fixed: true, look: 0.1, nod: 0.03, gap: 0.003, loose: 0.5, face: [0, 0.32, 0, 0.32] },
         man: { set: 'drawing', wide: 0.6, way: 1, look: 0.08, nod: 0.05, gap: 0.0069, dot: 0.0019, loose: 0.34, face: [-0.15, 0.25, 0, 0.2] },
+        glycon: { set: 'statue', wide: 0.84, slim: 0.72, way: 1, fixed: true, look: 0.1, nod: 0.03, gap: 0.003, loose: 0.5, face: [0.04, 0.38, 0.05, 0.22] },
         knight: { set: 'chess', wide: 0.62, way: 1, look: 0.2, nod: 0.08, gap: 0.0028, dot: 0.0032, loose: 0.32, gloss: 1, face: [0.1, 0.3, 0, 0.3] },
         pair: { set: 'drawing', wide: 0.86, way: 1, look: 0.08, nod: 0.05, gap: 0.0069, dot: 0.0027, loose: 0.34, face: [0, 0.3, 0, 0.3] },
+        penelope: { set: 'statue', wide: 0.88, slim: 0.68, way: -1, fixed: true, look: 0.1, nod: 0.03, gap: 0.0036, loose: 0.5, face: [-0.1, 0.24, 0.05, 0.34] },
         queen: { set: 'chess', wide: 0.47, way: 1, look: 0.1, nod: 0.14, gap: 0.0025, loose: 0.32, gloss: 1, face: [0, 0.3, 0, 0.3] }
     };
 
@@ -370,7 +374,7 @@
         visit = Number(localStorage.getItem('home-visit')) || 0;
         localStorage.setItem('home-visit', visit + 1);
     } catch { /* Not allowed to remember: it opens on the first pair. */ }
-    waiting.push(...waiting.splice(0, (visit * 2) % waiting.length));
+    waiting.push(...waiting.splice(0, (visit * 3) % waiting.length));
     let shown = [];
 
     const marks = Array.from({ length: MARKS }, () => ({ x: 0, y: 0, dx: 0, dy: 0, age: 9 }));
@@ -398,22 +402,45 @@
         thing.yaw += thing.spin * seconds;
     }
 
-    // The next in line that has arrived and is not of the same set as whatever else is on the page, looking into the
-    // page if possible.
-    function nextFor(body) {
+    // The next in line that is not of the same set as whatever else is on the page, looking into the page if possible.
+    const arrived = (kind) => strung[kind];
+    const expected = (kind) => !missing.has(kind);
+    function nextFor(body, such) {
         const beside = shown.filter((other) => other !== body).flatMap((other) => [other.now, other.next])
             .map((thing) => thing && THINGS[thing.kind].set);
         const fresh = (kind) => !beside.includes(THINGS[kind].set);
         const inward = (kind) => looksOf({ kind }, body) === (body.looks || THINGS[kind].way);
-        const wishes = [(kind) => fresh(kind) && inward(kind), fresh, () => true];
-        return wishes.map((wish) => waiting.findIndex((kind) => strung[kind] && wish(kind))).find((found) => found >= 0) ?? -1;
+        const wishes = [(kind) => fresh(kind) && inward(kind), fresh, () => !waiting.some((kind) => fresh(kind) && expected(kind))];
+        return wishes.map((wish) => waiting.findIndex((kind) => such(kind) && wish(kind))).find((found) => found >= 0) ?? -1;
+    }
+
+    // Only what comes next is fetched, well before its turn.
+    const asked = new Set();
+    function fetchAhead() {
+        const wanted = shown.map((body) => {
+            if (expected(body.now.kind) && !arrived(body.now.kind)) return body.now.kind;
+            return reducedMotion.matches && expected(body.now.kind) ? null : waiting[nextFor(body, expected)];
+        });
+        wanted.filter((kind) => kind && !arrived(kind) && !asked.has(kind)).forEach(async (kind) => {
+            asked.add(kind);
+            try {
+                const answer = await fetch(`assets/shapes/${kind}.bin?v=20270101`);
+                if (!answer.ok) throw new Error(answer.status);
+                strung[kind] = string(await answer.arrayBuffer());
+                if (reducedMotion.matches) drawStill();
+            } catch {
+                missing.add(kind);
+            }
+            fetchAhead();
+        });
     }
 
     function breakUp(body) {
-        const ready = nextFor(body);
+        const ready = nextFor(body, arrived);
         if (body.next || body.arrive < 1 || ready < 0) return;
         body.next = pose(makeThing(...waiting.splice(ready, 1)), body);
         waiting.push(body.now.kind);
+        fetchAhead();
         untilChange = Math.max(untilChange, CHANGE + 1.2);
     }
 
@@ -433,8 +460,11 @@
             const { at, speed, own } = body;
             const held = grip?.body === body;
             if (!strung[body.now.kind]) {
-                const ready = nextFor(body);
-                if (missing.has(body.now.kind) && ready >= 0) body.now = pose(makeThing(...waiting.splice(ready, 1)), body);
+                const ready = nextFor(body, arrived);
+                if (missing.has(body.now.kind) && ready >= 0) {
+                    body.now = pose(makeThing(...waiting.splice(ready, 1)), body);
+                    fetchAhead();
+                }
                 return;
             }
             body.arrive = Math.min(1, body.arrive + seconds / 1.8);
@@ -604,8 +634,9 @@
         });
         stations.forEach(([x, tallest, widest, lean, looks], i) => {
             const body = bodies[i];
-            body.now = body.now || makeThing(...waiting.splice(Math.max(0, nextFor(body)), 1));
-            const fit = ({ wide, slim = wide }) => Math.min(full * tallest, (width * widest) / (upright ? slim : wide));
+            body.looks = looks;
+            body.now = body.now || makeThing(...waiting.splice(Math.max(0, nextFor(body, expected)), 1));
+            const fit = ({ wide, slim = wide, tall = 1 }) => Math.min(full * tallest * tall, (width * widest) / (upright ? slim : wide));
             const down = (thing) => Math.max(above * 0.53, 64 + fit(thing) / 2);
             const settled = body.station;
             Object.assign(body, { station: { x: x * width, fit, down }, size: full, lean, looks, stray: upright ? 0.4 : 1 });
@@ -620,6 +651,7 @@
         sizeNotes();
         gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 44 : 64) ** 2);
         findMenu();
+        fetchAhead();
         if (reducedMotion.matches) drawStill();
     }
 
@@ -755,20 +787,4 @@
 
     resize();
     updateMotion();
-
-    // The first ones as soon as they can come, then the rest one at a time, between frames.
-    async function fetchThing(kind) {
-        const answer = await fetch(`assets/shapes/${kind}.bin?v=20270101`);
-        if (!answer.ok) return;
-        strung[kind] = string(await answer.arrayBuffer());
-        if (reducedMotion.matches) drawStill();
-    }
-    const quietly = (kind) => fetchThing(kind).catch(() => {}).then(() => { if (!strung[kind]) missing.add(kind); });
-    const pause = (time) => new Promise((done) => { setTimeout(done, time); });
-    Promise.all(shown.map((body) => quietly(body.now.kind))).then(async () => {
-        for (const kind of Object.keys(THINGS).filter((some) => !strung[some])) {
-            await pause(300);
-            await quietly(kind);
-        }
-    });
 })();

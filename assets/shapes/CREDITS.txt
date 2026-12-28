@@ -13,6 +13,21 @@ penelope           A museum scan from Three D Scans by Oliver Laric, free to use
                    https://github.com/keijiro/ThreeDScans
                    Source folder: ThreeDScans, copied from Assets/ThreeDScans in that repository
 
+hermanubis         A museum scan by Oliver Laric, Three D Scans, free to use without restriction. Reduced to lines.
+                   Marble, 1st to 2nd century, Vatican Museums.
+                   https://threedscans.com/vatican-museums/hermanubis/
+                   Source folder: Scans/hermanubis
+
+glycon             A museum scan by Oliver Laric, Three D Scans, free to use without restriction. Reduced to lines.
+                   Marble, 2nd century, National History and Archeology Museum, Constanta.
+                   https://threedscans.com/uncategorized/glycon/
+                   Source folder: Scans/glycon
+
+hounds             The Townley Greyhounds, a museum scan by Oliver Laric, Three D Scans, free to use without
+                   restriction. Reduced to lines. Marble, 1st to 2nd century, British Museum.
+                   https://threedscans.com/uncategorized/the-townley-greyhounds/
+                   Source folder: Scans/hounds
+
 king, queen        Made for this site after the Staunton pattern of 1849, which tournament sets still follow. They need
                    no source files.
 

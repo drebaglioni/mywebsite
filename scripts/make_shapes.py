@@ -153,6 +153,7 @@ def spin(v, angle):
 
 def light_up(lines, solid, look, way=1, about=.44):
     """Darkens the hollows, casts the shadows, and leaves out whatever never comes into sight."""
+    from scipy.ndimage import maximum_filter1d
     cuts = np.cumsum([len(line[0]) for line in lines.all])[:-1]
     p, n, shades = (np.concatenate([line[i] for line in lines.all]) for i in range(3))
 
@@ -167,8 +168,8 @@ def light_up(lines, solid, look, way=1, about=.44):
     sight = reaches(p, n, solid, looks, slack=.022).any(1)
     kept = []
     for q, m, shade, stays, mark in zip(*(np.split(some, cuts) for some in (p, n, shades, sight)), [line[3] for line in lines.all]):
-        stays = np.convolve(stays, np.ones(19), 'same') > 0  # a little past what is seen, so no line ends in plain view
-        for part in np.split(np.arange(len(q)), np.flatnonzero(np.diff(stays.astype(int))) + 1):
+        stays = maximum_filter1d(stays.astype(int), 19)  # a little past what is seen, so no line ends in plain view
+        for part in np.split(np.arange(len(q)), np.flatnonzero(np.diff(stays)) + 1):
             if stays[part[0]] and len(part) > 3:
                 kept.append((q[part], m[part], shade[part], mark))
     lines.all = kept
@@ -349,6 +350,29 @@ def object_mesh(path):
     return p[corners[:, 0]], n[corners[:, 2]], None, np.arange(len(corners)).reshape(-1, 3)
 
 
+def scan_mesh(path, tip=0.):
+    """The same out of the millions of triangles of a full scan, stood upright. Its relief is all in its shape."""
+    raw = path.read_bytes()
+    if path.suffix == '.stl':
+        count = int(np.frombuffer(raw, '<u4', 1, 80)[0])
+        points = np.frombuffer(raw, np.dtype([('facing', '<f4', 3), ('corners', '<f4', (3, 3)), ('more', '<u2')]), count, 84)['corners'].reshape(-1, 3)
+        faces = np.arange(len(points)).reshape(-1, 3)
+    else:
+        rows = raw.split(b'\n')
+        points = np.array(b' '.join(row[2:] for row in rows if row[:2] == b'v ').split(), float).reshape(sum(row[:2] == b'v ' for row in rows), -1)[:, :3]
+        rows = [[int(corner.split(b'/')[0]) - 1 for corner in row[2:].split()] for row in rows if row[:2] == b'f ']
+        faces = np.array([(row[0], row[k], row[k + 1]) for row in rows for k in range(1, len(row) - 1)])
+    points, faces = weld(points, faces)
+    c, s = np.cos(np.radians(tip)), np.sin(np.radians(tip))
+    points = points @ np.array([[1, 0, 0], [0, c, s], [0, -s, c]])
+    a, b, c = (points[faces[:, i]] for i in range(3))
+    sides = np.cross(b - a, c - a)
+    if (a * sides).sum() < 0:  # inside out
+        sides, faces = -sides, faces[:, ::-1]
+    facing = np.stack([sum(np.bincount(faces[:, i], sides[:, axis], len(points)) for i in range(3)) for axis in range(3)], 1)
+    return points, unit(facing), None, faces
+
+
 def cover(points, facing, spots, faces, relief, count):
     """A few million points all over it, each with its fine relief."""
     from PIL import Image
@@ -430,8 +454,9 @@ def cut(points, faces, field, levels):
                 yield crossing[[place[edge] for edge in run]]
 
 
-def engrave(mesh, relief, gap, look, way=1, low=0., turn=0., fray=0., count=2_500_000):
-    """Level lines from this part of its height to the top, turned to face the page. The lower edge can crumble away."""
+def engrave(mesh, relief, gap, look, way=1, low=0., turn=0., fray=0., deepen=0., count=2_500_000):
+    """Level lines from this part of its height to the top, turned to face the page. The lower edge can crumble away, and
+    the fine carving can be deepened, since eyes and scales are hardly bigger than the lines are apart."""
     from scipy.spatial import cKDTree
     p, n = cover(*mesh, relief, count)
     points, faces = weld(mesh[0], mesh[3])
@@ -451,6 +476,10 @@ def engrave(mesh, relief, gap, look, way=1, low=0., turn=0., fray=0., count=2_50
     far, which = cKDTree(p).query(at, k=8)
     share = 1 / (far + 1e-4)
     facing = unit((n[which] * (share / share.sum(1, keepdims=True))[:, :, None]).sum(1))
+    if deepen:
+        near = n[::40][cKDTree(p[::40]).query(at, k=12)[1]]
+        near = near * ((near * facing[:, None]).sum(-1, keepdims=True) > 0)
+        facing = unit(facing + deepen * (facing - unit(near.sum(1))))
     lines.all = [(line[0], some, *line[2:]) for line, some in zip(lines.all, np.split(facing, np.cumsum([len(line[0]) for line in lines.all])[:-1]))]
     light_up(lines, p[::4], look, way)
     if not fray:
@@ -468,6 +497,10 @@ def engrave(mesh, relief, gap, look, way=1, low=0., turn=0., fray=0., count=2_50
 
 def statue(scan, relief, **how):
     return engrave(statue_mesh(scan), relief, **how)
+
+
+def marble(scan, tip=0., **how):
+    return engrave(scan_mesh(scan, tip), None, **how)
 
 
 # ---- chess pieces ------------------------------------------------------------------------------------------------
@@ -666,6 +699,9 @@ FIGURES = {
     'man': man,
     'pair': pair,
     'penelope': lambda source: statue(source / 'ThreeDScans/Penelope/Penelope.fbx', source / 'ThreeDScans/Penelope/Penelope_normals.png', gap=.0036, look=.1, way=-1, low=.33, fray=.12),
+    'glycon': lambda source: marble(source / 'Scans/glycon/model.obj', gap=.003, look=.1, way=1, turn=228, deepen=1.6),
+    'hermanubis': lambda source: marble(source / 'Scans/hermanubis/model.stl', tip=-90, gap=.003, look=.1, way=1, low=.4, turn=-50, fray=.1, deepen=1.6),
+    'hounds': lambda source: marble(source / 'Scans/hounds/model.obj', tip=-90, gap=.003, look=.1, way=-1, turn=4, deepen=1.6),
     'king': king,
     'knight': knight,
     'queen': queen,
