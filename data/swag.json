@@ -101,39 +101,5 @@
       }
     ],
     "close": "assets/images/swag/octo-close.webp"
-  },
-  {
-    "id": "solana",
-    "name": "Solana",
-    "subtitle": "Pullover and Zip Hoodies",
-    "material": "Pullover: 14 oz heavy fleece. Zip: fleece.",
-    "print": "Screen-printed with water-based ink. Pullover: text on the right chest, logo on the left sleeve. Zip: logo on the left chest.",
-    "sizes": ["Pullover XS–XL", "Zip S–XL"],
-    "made": "25 pullovers and 12 zips, 2022",
-    "price_usd": null,
-    "buy_url": null,
-    "colorways": [
-      {
-        "name": "Pullover",
-        "swatch": "#e5304f",
-        "front": "assets/images/swag/solana-pullover-front.webp",
-        "back": "assets/images/swag/solana-pullover-back.webp",
-        "front_backdrop": "#D42C48",
-        "back_backdrop": "#D22B48",
-        "name_color": "#f4ea1e",
-        "close": "assets/images/swag/solana-pullover-close.webp"
-      },
-      {
-        "name": "Zip",
-        "swatch": "#f2ee12",
-        "front": "assets/images/swag/solana-zip-front.webp",
-        "back": "assets/images/swag/solana-zip-back.webp",
-        "front_backdrop": "#E3D91D",
-        "back_backdrop": "#E0D71C",
-        "name_color": "#d0213f",
-        "close": "assets/images/swag/solana-zip-close.webp"
-      }
-    ],
-    "close": "assets/images/swag/solana-pullover-close.webp"
   }
 ]

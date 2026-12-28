@@ -42,7 +42,6 @@
     bottom: calc(var(--gutter) * 0.7);
     left: var(--gutter);
     margin-left: -0.05em;
-    color: var(--name, inherit);
     font-size: min(15vw, 38svh);
     font-stretch: 125%;
     line-height: 0.8;

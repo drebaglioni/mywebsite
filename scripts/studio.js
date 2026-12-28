@@ -21,7 +21,7 @@
 
     function openDetail(piece, colour) {
         content.replaceChildren(
-            element('img', { src: colour.close || piece.close, alt: `${piece.name}, close-up of the fabric` }),
+            element('img', { src: piece.close, alt: `${piece.name}, close-up of the fabric` }),
             element('h2', { className: 'display', id: 'piece-detail-name', textContent: piece.name }),
             element('p', { textContent: piece.subtitle }),
             element('dl', {}, [['Fabric', piece.material], ['Construction', piece.construction], ['Print', piece.print], ['Sizes', piece.sizes.join(', ')], ['Made', piece.made], ['Status', piece.status]]
@@ -60,7 +60,6 @@
             const light = luminance(wall) > 0.2;
             section.style.setProperty('--wall', wall);
             section.style.setProperty('--on-wall', light ? '#0b0b0c' : '#f2f0e6');
-            section.style.setProperty('--name', colour.name_color || '');
             photo.src = colour[state.view];
             photo.alt = `${piece.name}, ${colour.name}, ${state.view}`;
             colourName.textContent = colour.name;
