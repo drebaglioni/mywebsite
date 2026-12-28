@@ -125,18 +125,21 @@
                 ms: 1000,
                 draw(c, t) {
                     const p = at(t);
-                    let home = { x: 24, y: 120 };
-                    if (text) {
+                    let home = { x: 24, y: 120, w: 9, h: 16 };
+                    const caret = document.querySelector('.caret');
+                    if (caret) {
+                        home = rectOf(caret);
+                    } else if (text) {
                         // Land on the last typed letter: the typing has already begun underneath.
                         const typed = document.createRange();
                         typed.selectNodeContents(text);
                         const last = [...typed.getClientRects()].pop();
-                        home = last && last.width ? { x: last.right, y: last.top } : rectOf(text);
+                        home = { ...home, ...(last && last.width ? { x: last.right, y: last.top } : { x: rectOf(text).x, y: rectOf(text).y }) };
                     }
                     c.fillStyle = '#000';
                     if (!p.done) { c.fillRect(p.x, p.row * rh, Math.max(14, rh * 0.5), rh); return; }
                     const k = easeOut(span(t, 0.86, 0.97));
-                    c.fillRect(lerp(0, home.x, k), lerp(0, home.y, k), lerp(rh * 0.5, 9, k), lerp(rh, 16, k));
+                    c.fillRect(lerp(0, home.x, k), lerp(0, home.y, k), lerp(rh * 0.5, home.w, k), lerp(rh, home.h, k));
                 }
             };
         },
