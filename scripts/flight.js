@@ -194,6 +194,7 @@
     const shapes = new Map();
     /** Fetches and unpacks one file: the shape with the way out, or the way in. */
     const open = async (address, version, way) => {
+        if (way === 'in' && !shapes.has(address)) await open(address, version, 'out');      // the second file is read with the help of the first
         const bytes = await unpack(`${address}${way === 'in' ? '-in' : ''}.bin?v=${version}`);
         if (way === 'in') return { move: { ...new Move(bytes, shapes.get(address)) } };
         const size = new DataView(bytes.buffer).getUint32(0, true), shape = new Shape(bytes.slice(4, 4 + size));
@@ -205,7 +206,7 @@
             try {
                 const made = await open(...what), lists = [made.shape, made.move].flatMap((o) => Object.values(o || {})).flat();
                 self.postMessage([id, made], [...new Set(lists.filter(ArrayBuffer.isView).map((v) => v.buffer))]);
-            } catch (error) { self.postMessage([id, null, String(error)]); }
+            } catch { self.postMessage([id, null]); }
         };
         return;
     }
@@ -213,7 +214,8 @@
     let helper = null;
     try {
         helper = new Worker(source);
-        helper.onmessage = ({ data: [id, made, error] }) => { const [done, fail] = asked.get(id); asked.delete(id); if (made) done(made); else fail(new Error(error)); };
+        // what the helper cannot get, the page tries once more itself
+        helper.onmessage = ({ data: [id, made] }) => { const [done, , again] = asked.get(id); asked.delete(id); if (made) done(made); else again(); };
         helper.onerror = () => { helper = null; for (const [, , again] of asked.values()) again(); asked.clear(); };
     } catch { helper = null; }
     const ask = (...what) => (helper ? new Promise((done, fail) => {

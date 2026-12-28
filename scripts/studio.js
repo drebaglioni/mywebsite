@@ -363,11 +363,13 @@
 
         // The new colour spreads from a point, faster the further it gets.
         const SLOW = 0.5, FAST = 1.7;
+        let lit = now.piece;        // the name whose colour the room has
         const flood = (look, x, y) => {
             const most = Math.max(view.w, view.h);
             Object.assign(scene, { roomA: scene.roomB, shadeA: scene.shadeB, quietA: scene.quietB, inkA: scene.inkB, roomB: rgb(look.room), shadeB: rgb(look.shade), quietB: rgb(look.quiet), inkB: rgb(look.ink) });
             Object.assign(wave, { x, y, r: 0 });
-            view.words.forEach((w, i) => { w.was = w.on; w.on = i === now.piece ? 1 : 0; });
+            lit = now.piece;
+            view.words.forEach((w, i) => { w.was = w.on; w.on = i === lit ? 1 : 0; });
             tint((a, b) => Math.log(1 + Math.hypot(a - x, b - y) / most * FAST / SLOW) / FAST / haste);
         };
         const reach = () => Math.hypot(Math.max(wave.x, view.w - wave.x), Math.max(wave.y, view.h - wave.y)) + 260;
@@ -488,9 +490,8 @@
             }
             pointer.vx *= Math.exp(-dt * 10); pointer.vy *= Math.exp(-dt * 10);
 
-            const shown = change && change.t < change.start && change.old ? change.old.piece : now.piece;
             view.words.forEach((w, i) => {
-                w.on += ((i === shown ? 1 : garments[i].wanted || i === now.piece ? 0.4 : 0) - w.on) * ease(7);
+                w.on += ((i === lit ? 1 : garments[i].wanted || i === now.piece ? 0.4 : 0) - w.on) * ease(7);
                 w.shift += ((now.open && i === now.piece ? -i * view.line - view.lift : 0) - w.shift) * ease(9);
                 w.open += (w.wish - w.open) * ease(20);
                 w.sunk += ((w.wish ? w.ring.r * 5 : 0) - w.sunk) * ease(w.wish ? 8 : 17);
