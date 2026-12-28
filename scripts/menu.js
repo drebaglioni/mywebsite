@@ -174,6 +174,7 @@
         if (arriving && !open && !away) {
             arriving = false;
             header.classList.remove('is-arriving');
+            header.dispatchEvent(new Event('menuchange'));
         }
         draw(now / 1000);
         frame = requestAnimationFrame(animate);

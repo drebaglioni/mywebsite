@@ -1,6 +1,7 @@
-// Home: giant things adrift. Each is drawn in lines (assets/shapes) with dots strung along them, and the dots do
-// not quite hold. They lift off in veils and break away when stirred, and every few seconds one thing comes apart
-// and gathers as another. Pick it up and throw it, or click it to break it.
+// Home: drawings, statues and chess pieces adrift, taking turns. Each is engraved in lines (assets/shapes) with dots
+// strung along them, fine in the light and heavy in the shadows, and the dots do not quite hold. They lift off in
+// veils and break away when stirred, and every few seconds one thing comes apart and gathers as another. Pick it up
+// and throw it, or click it to break it.
 (() => {
     const canvas = document.getElementById('shape');
     const stage = document.querySelector('.stage');
@@ -9,27 +10,30 @@
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const MARKS = 16; // how many recent pointer movements are still stirring the dots
-    const DOTS = innerWidth <= 760 ? 57600 : 72800; // on each thing
+    const DOTS = innerWidth <= 760 ? 72000 : 108000; // on each thing
     const FEW = 3; // every third dot is enough to work out what stands in front of what
 
-    // How wide and tall each thing looks, its best side, its nod, the gap between its lines and how easily the wind
-    // lifts them. Some are seen from the side, others face the room. All of them turn, except the man, who is nearly
-    // flat and only swings; the shoe is tilted, and the fly stands back a little so its face stays on the page.
+    // In the order they take their turns. For each: the set it belongs to, since no two of a set share the page; how
+    // wide and tall it looks; which way it looks when it has the page to itself; its best side; its nod; the gap
+    // between its lines, and its dots where those are finer; how easily the wind lifts them; and the part that stays
+    // whole, a place on it and how far round. Those seen from the side can look either way. The drawings are nearly
+    // flat, so they only swing. The rest turn all the way round.
     const THINGS = {
-        man: { wide: 0.62, tall: 1.06, side: true, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.008, loose: 0.6 },
-        fly: { wide: 1, tall: 0.78, aside: 0.12, look: 0.66, nod: 0.22, gap: 0.0085, loose: 1 },
-        ball: { wide: 1.04, tall: 1.04, look: 0, nod: 0.2, gap: 0.0155, loose: 1 },
-        shoe: { wide: 0.98, tall: 0.56, side: true, tilt: -0.34, look: -0.1, nod: 0.2, gap: 0.009, loose: 1 },
-        knight: { wide: 0.72, tall: 1, side: true, look: -0.15, nod: 0.1, gap: 0.0145, loose: 1 },
-        book: { wide: 1.16, tall: 1.02, look: 0.05, nod: 0.5, gap: 0.0205, loose: 0.48 },
-        brain: { wide: 1, tall: 0.78, look: 1.4, nod: 0.18, gap: 0.0092, loose: 1 },
-        tape: { wide: 1.06, tall: 0.64, look: 0.15, nod: 0.12, gap: 0.0105, loose: 0.8 }
+        cape: { set: 'drawing', wide: 0.54, tall: 1, way: -1, side: true, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.0034, dot: 0.0027, loose: 0.42, face: [-0.04, 0.32, 0, 0.25] },
+        athena: { set: 'statue', wide: 0.8, tall: 1, way: 1, look: 0.3, nod: 0.03, gap: 0.0045, loose: 0.8, face: [-0.12, 0.24, 0.08, 0.27] },
+        knight: { set: 'chess', wide: 0.6, tall: 1, way: 1, side: true, look: 0.2, nod: 0.08, gap: 0.0046, loose: 0.8, face: [0.1, 0.33, 0, 0.26] },
+        man: { set: 'drawing', wide: 0.6, tall: 1, way: 1, side: true, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.0069, dot: 0.0019, loose: 0.42, face: [-0.15, 0.25, 0, 0.2] },
+        plato: { set: 'statue', wide: 0.72, tall: 1, less: 0.78, way: 1, look: 0.35, nod: 0.03, gap: 0.0046, loose: 0.8, face: [0, 0.14, 0.12, 0.34] },
+        king: { set: 'chess', wide: 0.37, tall: 1, way: 1, look: 0.4, nod: 0.12, gap: 0.0042, loose: 0.8, face: [0, 0.42, 0, 0.12] },
+        pair: { set: 'drawing', wide: 0.86, tall: 1, way: 1, look: 0.08, swing: 0.4, nod: 0.05, gap: 0.0069, dot: 0.0027, loose: 0.42, face: [0, 0.3, 0, 0.3] },
+        penelope: { set: 'statue', wide: 0.88, tall: 1, way: -1, fixed: true, look: 0.1, nod: 0.03, gap: 0.0047, loose: 0.8, face: [-0.02, 0.33, 0.05, 0.22] },
+        queen: { set: 'chess', wide: 0.4, tall: 1, way: 1, look: 0.2, nod: 0.12, gap: 0.0042, loose: 0.8, face: [0, 0.38, 0, 0.14] }
     };
 
     const vertexShader = `
         uniform vec2 uView;            // the canvas, in pixels
         uniform float uTime;
-        uniform float uPixel;
+        uniform float uDot;            // how wide a dot is at full ink
         uniform float uReach;
         uniform vec4 uMenu;            // left, top, right, bottom
         uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
@@ -43,6 +47,8 @@
         uniform float uOwn;            // so no two things wear away in the same places
         uniform float uArrive;         // 0 = loose dust, 1 = the thing
         uniform float uChange;         // 0 = the thing it is, 1 = the next one
+        uniform vec4 uFace;            // what stays whole on the thing it is, and how far round it
+        uniform vec4 uNextFace;        // and on the next one
         uniform float uShed;           // how freely the dots lift off
         uniform vec2 uWake;            // how far they trail when it moves quickly
         uniform float uSplat;          // above 0: only note how near each dot is, in discs this wide
@@ -50,13 +56,14 @@
         uniform sampler2D uAhead;      // and those of whatever stands in front of it
 
         attribute vec3 aFrom;
-        attribute vec3 aFromFacing;
+        attribute vec4 aFromFacing; // and how deep in shadow it lies
         attribute vec3 aTo;
-        attribute vec3 aToFacing;
+        attribute vec4 aToFacing;
         attribute vec3 aSeed;
         varying float vNear;
         varying float vSeed;
         varying float vAlpha;
+        varying float vTone;
 
         float patches(vec3 p) {
             return 0.5 + 0.25 * sin(p.x * 5.1 + p.y * 3.7 + 1.3) * cos(p.y * 6.3 - p.z * 4.1)
@@ -84,18 +91,19 @@
             float over = smoothstep(0.2, 0.8, k);
             float wring = loose * 1.1 * aFrom.y;
             vec3 body = mix(spun(aFrom, uYaw.x + wring) * uScale.x, spun(aTo, uYaw.y + wring) * uScale.y, over);
-            vec3 facing = uTurned * mix(spun(aFromFacing, uYaw.x + wring), spun(aToFacing, uYaw.y + wring), over);
+            vec3 facing = uTurned * mix(spun(aFromFacing.xyz, uYaw.x + wring), spun(aToFacing.xyz, uYaw.y + wring), over);
             vec3 at = uTurned * body;
             facing = normalize(facing + 0.0001);
             // Paper, ribbon and hair have no far side. Their facings are stored short.
-            float thick = mix(dot(aFromFacing, aFromFacing), dot(aToFacing, aToFacing), over);
+            float thick = mix(dot(aFromFacing.xyz, aFromFacing.xyz), dot(aToFacing.xyz, aToFacing.xyz), over);
             if (thick < 0.6 && facing.z < 0.0) facing = -facing;
 
             // On the lee side the surface lifts off in veils: whole lines at first, then loose dust.
             vec3 downwind = normalize(WIND);
             float lee = smoothstep(-0.3, 0.75, dot(facing, downwind));
             float worn = smoothstep(0.42, 0.9, patches(body * 1.55 + uOwn + uTime * vec3(0.05, -0.07, 0.04)));
-            float want = uShed * lee * worn * mix(1.0, 0.18, smoothstep(0.24, 0.38, body.y)); // heads stay mostly whole
+            float whole = mix(smoothstep(0.75, 1.5, distance(aFrom, uFace.xyz) / uFace.w), smoothstep(0.75, 1.5, distance(aTo, uNextFace.xyz) / uNextFace.w), over);
+            float want = uShed * lee * worn * whole;
             float pull = want * (1.0 + (aSeed.x - 0.5) * 0.5 * want);
             vec3 scatter = aSeed - 0.5;
             at += WIND * pow(pull, 1.9) + current(at * 0.75 + downwind * pull * 0.5 + uTime * 0.03) * 0.13 * pull * pull
@@ -136,19 +144,26 @@
             vec2 page = gl_Position.xy * 0.5 + 0.5;
             vec4 note = texture2D(uNear, page);
             float ahead = (dot(note.rg, vec2(255.0 / 256.0, 1.0 / 256.0)) - 0.5) * 3.0 - at.z;
-            float behind = step(0.5, note.a) * smoothstep(0.018, 0.05, ahead) * (1.0 - smoothstep(0.2, 0.7, free));
+            float behind = step(0.5, note.a) * smoothstep(0.012, 0.03, ahead) * (1.0 - smoothstep(0.2, 0.7, free));
             behind = max(behind, step(0.5, texture2D(uAhead, page).a));
             vNear = clamp(at.z * 1.5 + 0.5, 0.0, 1.0);
             vSeed = aSeed.x;
-            // Light falls from above and behind it. The shaded side is drawn with heavier dots, like an engraving.
-            float shade = mix(1.0 - smoothstep(-0.35, 0.95, dot(facing, vec3(-0.451 * uLooks, 0.621, 0.641))), 0.5, free);
-            float front = mix(smoothstep(-0.3, 0.35, facing.z), 0.7, free);
+            // Lit like marble: the light side is nearly bare paper, the shadows close up into solid ink.
+            float deep = mix(aFromFacing.w, aToFacing.w, over);
+            float lit = max(0.0, dot(facing, normalize(vec3(0.45 * uLooks, 0.62, 0.64))));
+            lit += 0.16 * max(0.0, dot(facing, normalize(vec3(uLooks * 0.5, -0.55, 0.7)))); // thrown back up by the floor
+            float open = 1.0 - deep;
+            float tone = 1.0 - (0.10 + 1.02 * lit) * (0.25 + 0.75 * open) * open;
+            tone = clamp(max(tone, 0.55 * pow(1.0 - max(facing.z, 0.0), 4.0)), 0.0, 1.0);
+            tone = mix(tone, 0.62, free);
+            float front = mix(smoothstep(-0.3, 0.05, facing.z), 0.7, free);
             // The dots thin out behind the menu so its letters stay readable.
             vec2 off = max(max(uMenu.xy - spot, spot - uMenu.zw), 0.0);
-            vAlpha = mix(0.2, 1.0, front) * mix(0.62, 1.0, vNear) * mix(1.0, 0.55, pull)
+            vAlpha = front * mix(0.35, 1.0, smoothstep(0.02, 0.3, tone)) * mix(1.0, 0.6, pull)
                 * mix(1.0, smoothstep(0.0, 0.05, life) * (1.0 - life * life), leaves)
                 * smoothstep(0.0, 0.6, uArrive) * (1.0 - behind) * mix(0.16, 1.0, smoothstep(0.0, 40.0, length(off)));
-            gl_PointSize = uPixel * mix(0.95, 2.45, front * (0.3 + 0.7 * vNear)) * mix(0.74, 1.42, shade) * (0.78 + aSeed.y * 0.5) * lens;
+            vTone = tone;
+            gl_PointSize = uDot * mix(0.30, 1.42, pow(tone, 1.35)) * (0.9 + aSeed.y * 0.2) * lens;
         }
     `;
 
@@ -161,6 +176,7 @@
         varying float vNear;
         varying float vSeed;
         varying float vAlpha;
+        varying float vTone;
 
         void main() {
             float far = length(gl_PointCoord - 0.5);
@@ -170,7 +186,7 @@
                 gl_FragColor = vec4(floor(fine) / 255.0, fract(fine), 0.0, 1.0);
                 return;
             }
-            vec3 ink = mix(vec3(0.20, 0.40, 0.95), vec3(0.0, 0.11, 0.62), clamp(vNear * 0.9 + vSeed * 0.25 - 0.1, 0.0, 1.0));
+            vec3 ink = mix(vec3(0.10, 0.33, 0.96), vec3(0.0, 0.05, 0.42), clamp(vTone * 1.25 - 0.3 + vSeed * 0.12, 0.0, 1.0));
             float alpha = (1.0 - smoothstep(0.28, 0.5, far)) * vAlpha;
             gl_FragColor = vec4(ink * alpha, alpha);
         }
@@ -252,7 +268,8 @@
         const starts = new Int16Array(data, 8 + count * 2, count * 3);
         const steps = new Int8Array(data, 8 + count * 8, (bends - count) * 3);
         const facings = new Int8Array(data, 8 + count * 8 + (bends - count) * 3, bends * 2);
-        const line = new Float32Array(bends * 6);
+        const inks = new Uint8Array(data, 8 + count * 8 + (bends - count) * 3 + bends * 2, bends);
+        const line = new Float32Array(bends * 7);
         const far = new Float64Array(bends); // how much line comes before each bend
         for (let i = 0, n = 0, step = 0; i < count; i += 1) {
             const at = [starts[i * 3], starts[i * 3 + 1], starts[i * 3 + 2]];
@@ -268,15 +285,15 @@
                 const z = 1 - Math.abs(x) - Math.abs(y);
                 if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)];
                 const scale = thick / Math.hypot(x, y, z);
-                line.set([at[0] / 30000, at[1] / 30000, at[2] / 30000, x * scale, y * scale, z * scale], n * 6);
+                line.set([at[0] / 30000, at[1] / 30000, at[2] / 30000, x * scale, y * scale, z * scale, inks[n] / 255], n * 7);
             }
         }
-        const dots = new Float32Array(DOTS * 6);
+        const dots = new Float32Array(DOTS * 7);
         for (let i = 0, n = 0; i < DOTS; i += 1) {
             const want = (far[bends - 1] * (i + 0.5)) / DOTS;
             while (far[n + 1] < want) n += 1;
             const k = (want - far[n]) / (far[n + 1] - far[n]);
-            for (let part = 0; part < 6; part += 1) dots[i * 6 + part] = line[n * 6 + part] * (1 - k) + line[n * 6 + 6 + part] * k;
+            for (let part = 0; part < 7; part += 1) dots[i * 7 + part] = line[n * 7 + part] * (1 - k) + line[n * 7 + 7 + part] * k;
         }
         return dots;
     }
@@ -316,7 +333,7 @@
         at: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, // measured in sizes
         roll: 0, pitch: 0, rolling: 0, pitching: 0
     }));
-    const waiting = ['man', 'fly', 'ball', 'shoe', 'knight', 'book', 'brain', 'tape'];
+    const waiting = Object.keys(THINGS);
     let shown = [];
 
     const marks = Array.from({ length: MARKS }, () => ({ x: 0, y: 0, dx: 0, dy: 0, age: 9 }));
@@ -325,29 +342,43 @@
 
     const between = (value, low, high) => Math.max(low, Math.min(high, value));
 
+    // Into the page, from whichever side of it the thing is on. Penelope only ever looks one way.
+    const looksOf = ({ kind }, body) => (THINGS[kind].fixed || !body.looks ? THINGS[kind].way : body.looks);
+
     function bestSide(thing, body) {
-        const { side, look } = THINGS[thing.kind];
-        if (body.looks > 0) return look;
+        const { side, look, fixed } = THINGS[thing.kind];
+        if (fixed || looksOf(thing, body) > 0) return look;
         return side ? Math.PI - look : -look;
     }
 
     // A thing arrives a little before its best side, so it shows it once it has gathered.
     const pose = (thing, body) => Object.assign(thing, {
-        yaw: bestSide(thing, body) - body.looks * (THINGS[thing.kind].swing ? 0 : 0.6),
-        spin: body.looks * 0.17
+        yaw: bestSide(thing, body) - looksOf(thing, body) * (THINGS[thing.kind].swing ? 0 : 0.6),
+        spin: looksOf(thing, body) * 0.17
     });
 
     // It turns slowly past its best side and quicker past its back.
     function turnThing(thing, body, seconds) {
         const { swing } = THINGS[thing.kind];
         const off = thing.yaw - bestSide(thing, body);
-        if (swing) thing.spin += (Math.sin(body.looks * swing * Math.sin(time * 0.3 + body.own) - off) * 1.5 - thing.spin * 1.6) * seconds;
-        else thing.spin += (body.looks * (0.15 + 0.3 * Math.sin(off / 2) ** 2) - thing.spin) * (1 - Math.exp(-seconds));
+        if (swing) thing.spin += (Math.sin(looksOf(thing, body) * swing * Math.sin(time * 0.3 + body.own) - off) * 1.5 - thing.spin * 1.6) * seconds;
+        else thing.spin += (looksOf(thing, body) * (0.15 + 0.3 * Math.sin(off / 2) ** 2) - thing.spin) * (1 - Math.exp(-seconds));
         thing.yaw += thing.spin * seconds;
     }
 
+    // The next in line that has arrived and is not of the same set as whatever else is on the page, looking into the
+    // page if possible.
+    function nextFor(body) {
+        const beside = shown.filter((other) => other !== body).flatMap((other) => [other.now, other.next])
+            .map((thing) => thing && THINGS[thing.kind].set);
+        const fresh = (kind) => !beside.includes(THINGS[kind].set);
+        const inward = (kind) => looksOf({ kind }, body) === (body.looks || THINGS[kind].way);
+        const wishes = [(kind) => fresh(kind) && inward(kind), fresh, () => true];
+        return wishes.map((wish) => waiting.findIndex((kind) => strung[kind] && wish(kind))).find((found) => found >= 0) ?? -1;
+    }
+
     function breakUp(body) {
-        const ready = waiting.findIndex((kind) => strung[kind]);
+        const ready = nextFor(body);
         if (body.next || body.arrive < 1 || ready < 0) return;
         body.next = pose(makeThing(...waiting.splice(ready, 1)), body);
         waiting.push(body.now.kind);
@@ -370,7 +401,7 @@
             const { at, speed, own } = body;
             const held = grip?.body === body;
             if (!strung[body.now.kind]) {
-                const ready = waiting.findIndex((kind) => strung[kind]);
+                const ready = nextFor(body);
                 if (missing.has(body.now.kind) && ready >= 0) body.now = pose(makeThing(...waiting.splice(ready, 1)), body);
                 return;
             }
@@ -396,7 +427,7 @@
             });
 
             // It rights itself like a buoy, however far it has tumbled.
-            const lean = body.lean + blend(body, (thing) => tiltOf(thing, body)) + 0.13 * Math.sin(time * 0.21 + own * 1.3);
+            const lean = body.lean + 0.13 * Math.sin(time * 0.21 + own * 1.3);
             const nod = blend(body, (thing) => THINGS[thing.kind].nod) + 0.12 * Math.sin(time * 0.19 + own * 2.1);
             body.rolling = (body.rolling + Math.sin(lean - body.roll) * (held ? 0.4 : 1.3) * seconds) * Math.exp(-0.55 * seconds);
             body.pitching = (body.pitching + Math.sin(nod - body.pitch) * 1.6 * seconds) * Math.exp(-0.8 * seconds);
@@ -420,13 +451,10 @@
         return value(body.now) * (1 - k) + value(body.next) * k;
     }
 
-    // A tilt fills a tall page. On a wide one it would push the thing behind the name.
-    const tiltOf = (thing, body) => (THINGS[thing.kind].tilt || 0) * body.looks * (height > width ? 1 : 0.3);
-
     // Each thing is as big as its station allows, and floats over the name if it is not tall enough to stand behind it.
     const scaleOf = (thing, body) => body.station.fit(THINGS[thing.kind]) / body.size;
     const centreOf = (body) => ({
-        x: body.station.x + (body.at.x - blend(body, (thing) => (THINGS[thing.kind].aside || 0) * Math.sin(thing.yaw) * scaleOf(thing, body))) * body.size,
+        x: body.station.x + body.at.x * body.size,
         y: blend(body, (thing) => body.station.down(THINGS[thing.kind])) + body.at.y * body.size
     });
 
@@ -434,8 +462,8 @@
     function dress(body, every) {
         [[body.now, 'aFrom'], [body.next || body.now, 'aTo']].forEach(([thing, key]) => {
             gl.bindBuffer(gl.ARRAY_BUFFER, bufferOf(thing.kind));
-            gl.vertexAttribPointer(place[key], 3, gl.FLOAT, false, 24 * every, 0);
-            gl.vertexAttribPointer(place[`${key}Facing`], 3, gl.FLOAT, false, 24 * every, 12);
+            gl.vertexAttribPointer(place[key], 3, gl.FLOAT, false, 28 * every, 0);
+            gl.vertexAttribPointer(place[`${key}Facing`], 4, gl.FLOAT, false, 28 * every, 12);
         });
         gl.bindBuffer(gl.ARRAY_BUFFER, seedBuffer);
         gl.vertexAttribPointer(place.aSeed, 3, gl.FLOAT, false, 12 * every, 0);
@@ -464,8 +492,9 @@
             gl.uniform2f(uniform.uScale, scaleOf(body.now, body), scaleOf(next, body));
             gl.uniform2f(uniform.uCentre, centre.x, centre.y);
             gl.uniform1f(uniform.uSize, body.size);
-            gl.uniform1f(uniform.uLooks, body.looks);
-            gl.uniform1f(uniform.uPixel, ratio * between(body.size / 880, 0.72, 1.6) * (thin > 1 ? 1.25 : 1));
+            gl.uniform1f(uniform.uLooks, blend(body, (thing) => looksOf(thing, body)));
+            [[body.now, uniform.uFace], [next, uniform.uNextFace]].forEach(([thing, key]) => gl.uniform4f(key, ...THINGS[thing.kind].face));
+            gl.uniform1f(uniform.uDot, ratio * blend(body, (thing) => (THINGS[thing.kind].dot || THINGS[thing.kind].gap) * scaleOf(thing, body)) * body.size * (thin > 1 ? 1.3 : 1));
             gl.uniform1f(uniform.uOwn, body.own);
             gl.uniform1f(uniform.uArrive, Math.max(0, body.arrive));
             gl.uniform1f(uniform.uChange, body.change);
@@ -511,7 +540,7 @@
     function drawStill() {
         shown.forEach((body) => {
             body.arrive = 1;
-            [body.roll, body.pitch] = [body.lean + tiltOf(body.now, body), THINGS[body.now.kind].nod];
+            [body.roll, body.pitch] = [body.lean, THINGS[body.now.kind].nod];
             body.now.yaw = bestSide(body.now, body);
         });
         render();
@@ -525,9 +554,9 @@
         const upright = height > width;
         const above = name.offsetTop; // the room over the name
         const full = upright ? Math.min(above * 1.18, width * 1.62) : between(above * 1.8, height * 0.95, width * 0.72);
-        // across, how much of the full height and of the page it may take, lean, and which way it looks
+        // across, how much of the full height and of the page it may take, lean, and which way it looks (0 = its own)
         const stations = upright
-            ? [[0.5, 1, 1.12, 0.04, 1]]
+            ? [[0.5, 1, 1.12, 0.04, 0]]
             : [[0.7, 1, 0.62, 0.02, -1], [0.23, 0.9, 0.45, 0.1, 1]];
         // Where there is no room for a body it hands its thing back, and takes the next one when there is.
         shown = bodies.slice(0, stations.length);
@@ -537,12 +566,12 @@
         });
         stations.forEach(([x, tallest, widest, lean, looks], i) => {
             const body = bodies[i];
-            body.now = body.now || makeThing(waiting.shift());
-            const fit = ({ wide, tall }) => Math.min((full * tallest) / tall, (width * widest) / wide);
+            body.now = body.now || makeThing(...waiting.splice(Math.max(0, nextFor(body)), 1));
+            const fit = ({ wide, tall, less = 1 }) => Math.min((full * tallest * (upright ? 1 : less)) / tall, (width * widest) / wide);
             const down = (thing) => Math.max(above * 0.53, 64 + (fit(thing) * thing.tall) / 2);
             const settled = body.station;
             Object.assign(body, { station: { x: x * width, fit, down }, size: full, lean, looks, stray: upright ? 0.4 : 1 });
-            if (!settled) [body.roll, body.pitch] = [lean + tiltOf(body.now, body), THINGS[body.now.kind].nod];
+            if (!settled) [body.roll, body.pitch] = [lean, THINGS[body.now.kind].nod];
             if (body.arrive <= 0) pose(body.now, body);
         });
 
@@ -588,7 +617,7 @@
         const [d, t] = [Math.cos(body.pitch), Math.sin(body.pitch)];
         const [px, py] = [(x - centre.x) / body.size, (centre.y - y) / body.size];
         let near = 1;
-        for (let i = 0; i < dots.length; i += 6 * 181) {
+        for (let i = 0; i < dots.length; i += 7 * 181) {
             const [qx, qy, qz] = [(a * dots[i] + b * dots[i + 2]) * scale, dots[i + 1] * scale, (a * dots[i + 2] - b * dots[i]) * scale];
             const dx = c * qx - s * d * qy + s * t * qz - px;
             const dy = s * qx + c * d * qy - c * t * qz - py;
@@ -689,7 +718,7 @@
 
     // The first ones as soon as they can come, then the rest one at a time, between frames.
     async function fetchThing(kind) {
-        const answer = await fetch(`assets/shapes/${kind}.bin?v=20261230`);
+        const answer = await fetch(`assets/shapes/${kind}.bin?v=20261231`);
         if (!answer.ok) return;
         strung[kind] = string(await answer.arrayBuffer());
         if (reducedMotion.matches) drawStill();

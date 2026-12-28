@@ -1,17 +1,16 @@
-"""Draws the big shapes on Home as bundles of lines and stores each one in assets/shapes/<name>.bin.
+"""Draws the big figures on Home as bundles of lines and stores each one in assets/shapes/<name>.bin.
 
-scripts/home.js hangs the dots along these lines. Every shape is about one unit across, faces out of the page
-(+z) and stands upright (+y).
+scripts/home.js hangs the dots along these lines. Every figure is one unit tall, faces out of the page (+z) and
+stands upright (+y). Each bend of a line also keeps which way it faces and how much ink it holds: full for a pen
+stroke, none for open marble, something in between for a fold or a hollow.
 
     python3 scripts/make_shapes.py <name> <folder with the sources> <where to write>
 
-Needs numpy, scipy, scikit-image and pillow, plus mujoco for the fly and nibabel for the brain. The sources and
-their licences are listed in assets/shapes/CREDITS.txt.
+Needs numpy, scipy, scikit-image and pillow, plus ufbx for the statues. The sources and their licences are listed in
+assets/shapes/CREDITS.txt.
 """
-import gzip
 import json
 import struct
-import subprocess
 import sys
 from pathlib import Path
 
@@ -31,88 +30,303 @@ def length(points):
     return np.linalg.norm(np.diff(points, axis=0), axis=1).sum()
 
 
-def even(points, facing, step=.01):
-    """The same line with bends at even distances."""
+def even(points, others, step):
+    """The same line, and whatever else is known along it, with bends at even distances."""
     far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]
     t = np.linspace(0, far[-1], max(2, int(round(far[-1] / step)) + 1))
-    along = lambda a: np.stack([np.interp(t, far, a[:, i]) for i in range(3)], 1)
-    return along(points), unit(along(facing))
+    along = lambda a: np.stack([np.interp(t, far, a[:, i]) for i in range(a.shape[1])], 1)
+    return along(points), [along(other) for other in others]
 
 
-def simplify(points, facing, slack=.0006, reach=.04):
-    """Drops the bends a line can do without."""
+def simplify(points, facing, ink, slack=.0006, reach=.04, turn=.982, shade=.07):
+    """Drops the bends a line can do without: those that change neither its course, its light nor its ink."""
     keep, at, last = [0], 0, len(points) - 1
     while at < last:
         good = at + 1
-        for to in range(at + 2, last + 1):
+        for to in range(at + 2, min(last, at + 14) + 1):
             chord = points[to] - points[at]
-            far = np.linalg.norm(chord)
-            if np.abs(chord).max() > reach or facing[at] @ facing[to] < .955:
+            if np.abs(chord).max() > reach:
                 break
-            between = points[at + 1:to] - points[at]
-            on = np.clip(between @ chord / max(far * far, 1e-12), 0, 1)[:, None] * chord
-            if np.linalg.norm(between - on, axis=1).max() > slack:
+            middle = slice(at + 1, to)
+            between = points[middle] - points[at]
+            t = np.clip(between @ chord / max(chord @ chord, 1e-12), 0, 1)[:, None]
+            if np.linalg.norm(between - t * chord, axis=1).max() > slack:
+                break
+            guess = unit(facing[at] * (1 - t) + facing[to] * t)
+            if (guess * facing[middle]).sum(1).min() < turn:
+                break
+            if np.abs(ink[at] * (1 - t[:, 0]) + ink[to] * t[:, 0] - ink[middle]).max() > shade:
                 break
             good = to
         keep.append(good)
         at = good
-    return points[keep], facing[keep]
+    return points[keep], facing[keep], ink[keep]
 
 
 class Lines:
-    def __init__(self):
-        self.all = []  # points, which way they face, and whether both sides show (paper, ribbon, hair)
+    def __init__(self, step):
+        self.all = []  # points, which way they face, their ink, and whether both sides show, as on paper
+        self.step = step
 
-    def add(self, points, facing, both=False, least=.012):
+    def add(self, points, facing, ink=0., both=False, least=.01):
         points = np.asarray(points, float)
         facing = np.broadcast_to(np.asarray(facing, float), points.shape)
+        ink = np.broadcast_to(np.asarray(ink, float), (len(points),))
         if len(points) > 1 and length(points) >= least:
-            self.all.append((*even(points, facing), both))
+            points, (facing, ink) = even(points, [facing, ink[:, None]], self.step)
+            self.all.append((points, unit(facing), ink[:, 0], both))
 
-    def change(self, move):
-        self.all = [(*move(p, n), both) for p, n, both in self.all]
+    def mirrored(self):
+        return [(p * [-1, 1, 1], n * [-1, 1, 1], ink, both) for p, n, ink, both in self.all]
 
     def total(self):
-        return sum(length(p) for p, _, _ in self.all)
-
-    def centre(self, scale=None, axes=(0, 1, 2)):
-        p = np.concatenate([p for p, _, _ in self.all])
-        middle = (p.min(0) + p.max(0)) / 2 * np.isin(np.arange(3), axes)
-        size = scale or 1.
-        self.change(lambda q, n: ((q - middle) * size, n))
+        return sum(length(line[0]) for line in self.all)
 
     def write(self, path):
-        # From foot to crown, so the dots travel as little as they can when one shape becomes the next.
-        lines = sorted(((*simplify(p, n), both) for p, n, both in self.all), key=lambda line: line[0][:, 1].mean())
-        counts, starts, steps, facings = [], [], [], []
-        for points, facing, both in lines:
+        # From foot to crown, so the dots travel as little as they can when one figure becomes the next.
+        lines = sorted(((*simplify(p, n, ink), both) for p, n, ink, both in self.all), key=lambda line: line[0][:, 1].mean())
+        counts, starts, steps, facings, inks = [], [], [], [], []
+        for points, facing, ink, both in lines:
             at = np.round(points[0] * UNIT).astype(int)
             starts.append(at.copy())
-            bends = 1
-            sides = [facing[0]]
-            for p, n in zip(points[1:], facing[1:]):
+            sides, shades = [facing[0]], [ink[0]]
+            for p, n, shade in zip(points[1:], facing[1:], ink[1:]):
                 gap = p * UNIT - at
                 for k in range(pieces := int(np.ceil(np.abs(gap).max() / (127 * STEP))) or 1):
                     move = np.clip(np.round((p * UNIT - at) / (pieces - k) / STEP), -127, 127).astype(int)
                     at += move * STEP
                     steps.append(move)
                     sides.append(n)
-                    bends += 1
-            counts.append(bends | (0x8000 if both else 0))
+                    shades.append(shade)
+            counts.append(len(sides) | (0x8000 if both else 0))
             n = np.array(sides)
             n = n / np.abs(n).sum(1, keepdims=True)
             fold = (1 - np.abs(n[:, [1, 0]])) * np.where(n[:, :2] >= 0, 1, -1)
             facings.append(np.where(n[:, 2:] < 0, fold, n[:, :2]))
+            inks += shades
         with open(path, 'wb') as f:
-            f.write(struct.pack('<II', len(lines), len(np.concatenate(facings))))
+            f.write(struct.pack('<II', len(lines), len(inks)))
             f.write(np.array(counts, '<u2').tobytes())
             f.write(np.array(starts).astype('<i2').tobytes())
             f.write(np.array(steps).astype('i1').tobytes())
             f.write(np.round(np.concatenate(facings) * 127).astype('i1').tobytes())
-        return len(lines), len(np.concatenate(facings))
+            f.write(np.round(np.clip(inks, 0, 1) * 255).astype('u1').tobytes())
+        return len(lines), len(inks)
 
 
-# ---- surfaces cut into lines ---------------------------------------------------------------------------------------
+# ---- drawings ----------------------------------------------------------------------------------------------------
+# Every stroke in solid ink, laid over a figure blown up from its outline.
+
+def pillow(mask, reach, deep, soft=0):
+    from scipy import ndimage
+    k = np.minimum(ndimage.distance_transform_edt(mask) / reach, 1)
+    puffed = deep * np.sqrt(np.clip(1 - (1 - k) ** 2, 0, 1))
+    return ndimage.gaussian_filter(puffed, soft) if soft else puffed
+
+
+def pen(lines, high, tall, middle, soft):
+    """A pen that draws on the swollen figure instead of on flat paper. A stroke rides over the small dips and the
+    steep edges, so that it stays one stroke when the figure turns."""
+    from scipy import ndimage
+    slope_y, slope_x = np.gradient(ndimage.gaussian_filter(high, soft) * tall)
+    calm = ndimage.gaussian_filter(high, 14)
+
+    def lay(x, y, up, ink):
+        look = lambda sheet: ndimage.map_coordinates(sheet, [y, x], order=1)
+        n = unit(np.stack([-look(slope_x), look(slope_y), np.ones(len(x))], 1))
+        p = np.stack([(x - middle[0]) / tall, (middle[1] - y) / tall, look(calm if ink == 1 else high) + .006], 1) + n * up
+        lines.add(p, n, ink, both=True)
+    return lay
+
+
+def strokes(ink, fine, width, lay, soft, least, first, apart, rings=None):
+    """Lines all the way round each stroke, then further in until it is full, or for as many rings as are wanted."""
+    from scipy import ndimage
+    from skimage import measure
+    deep = ndimage.distance_transform_edt(ink > .5) - ndimage.distance_transform_edt(ink <= .5)
+    deep = ndimage.gaussian_filter(deep, soft)
+    half = width * fine / 2
+    for level in np.arange(first * half, deep.max(), apart * half)[:rings]:
+        for run in measure.find_contours(deep, level):
+            x, y = run[:, 1] / fine, run[:, 0] / fine
+            far = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+            if far[-1] >= least:
+                t = np.linspace(0, far[-1], max(4, int(far[-1] / 6)))
+                lay(np.interp(t, far, x), np.interp(t, far, y), .003, 1.)
+
+
+def level_lines(mask, rows, lay, least, ink):
+    for y in rows:
+        edge = np.flatnonzero(np.diff(np.r_[0, mask[int(round(y))].astype(int), 0]))
+        for a, b in zip(edge[::2], edge[1::2]):
+            if b - a >= least:
+                x = np.linspace(a, b - 1, max(2, int((b - a) / 9) + 1))
+                lay(x, np.full(len(x), y), 0., ink)
+
+
+def feathered(source, width, spine=None):
+    """The man in the feathered hat."""
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
+    Image.MAX_IMAGE_PIXELS = None
+    fine, W, H = 2, 1774, 2072
+    ink = Image.open(source / 'drawing.jpg').convert('L').resize((W * fine, H * fine), Image.LANCZOS)
+    drawn = np.asarray(ink.resize((W, H), Image.LANCZOS), float) > 128
+    ink = np.asarray(ink, np.float32) / 255
+    left, top, right, foot = 342, 325, 1276, 1915
+    tall, middle = foot - top, ((left + right) / 2 if spine is None else left + spine, (top + foot) / 2)
+
+    # The outline: close the gaps between strokes, then flood from outside and from the gap under the pipe.
+    parts = ndimage.label(ndimage.distance_transform_edt(~drawn) >= 9)[0]
+    outside = np.isin(parts, [parts[y, x] for x, y in ((2, 2), (760, 985), (980, 1130), (900, 1060)) if parts[y, x]])
+    body = ndimage.binary_opening(ndimage.distance_transform_edt(~outside) >= 9) | drawn
+
+    def area(*corners):
+        sheet = Image.new('1', (W, H))
+        ImageDraw.Draw(sheet).polygon(corners, fill=1)
+        return np.asarray(sheet) & body
+
+    down, across = np.arange(H)[:, None], np.arange(W)[None]
+    hat = area((360, 300), (640, 300), (660, 560), (640, 606), (360, 612))
+    head = body & (down > 560) & (down < 1075) & (across < 700)
+    bowl = area((1095, 940), (1225, 940), (1225, 1090), (1175, 1190), (1125, 1160), (1095, 1040))
+    pipe = area((520, 830), (640, 825), (900, 900), (1190, 1130), (1170, 1200), (1120, 1170), (880, 985), (640, 905), (540, 890)) & ~bowl & (across > 640)
+    hands = area((925, 1330), (1040, 1210), (1160, 1165), (1300, 1150), (1300, 1530), (1080, 1520), (930, 1440))
+    sleeve = area((470, 1128), (420, 1170), (396, 1270), (420, 1370), (485, 1450), (912, 1492), (903, 1284), (668, 1298), (590, 1205))
+    hair = area((395, 590), (468, 590), (478, 760), (470, 935), (385, 840), (372, 700))
+    shoe = area((640, 1835), (1110, 1870), (1110, 1925), (640, 1910))
+    torso = body & (down > 985) & ~pipe & ~bowl
+
+    high = np.maximum.reduce([pillow(torso, 210, .125), pillow(head, 115, .092), pillow(hat, 125, .105)])
+    high = ndimage.gaussian_filter(high, 5) * body
+    high += pillow(hair, 34, .018, 3) + pillow(sleeve, 110, .05, 4) + pillow(hands, 70, .03, 4) + pillow(shoe, 40, .015, 2)
+    high = np.where(pipe, pillow(pipe, 16, .014), np.where(bowl, pillow(bowl, 48, .036), high))
+    high = ndimage.gaussian_filter(high, 1.6)
+
+    lines = Lines(.006)
+    lay = pen(lines, high, tall, middle, 4)
+    strokes(ink, fine, width * tall, lay, .7, 5, .35, 1.45)
+    level_lines(body & (ndimage.distance_transform_edt(~drawn) > 5), np.arange(top + 7, foot - 3, 11), lay, 14, 0.)
+    return lines
+
+
+def man(source):
+    return feathered(source, .002)
+
+
+def pair(source):
+    """The same man, back to back with himself."""
+    lines = feathered(source, .003, spine=4)
+    lines.all += lines.mirrored()
+    return lines
+
+
+def cape(_):
+    """The caped man on the Projects page, turned to look right so that he can look either way."""
+    from PIL import Image
+    from scipy import ndimage
+    figure = Image.open(Path(__file__).parent.parent / 'assets/images/projects/dark-figure.png').convert('RGBA')
+    fine, W, H = 2, figure.width * 3 + 80, figure.height * 3 + 80
+    big = Image.new('L', (W * fine, H * fine), 0)
+    big.paste(figure.getchannel('A').resize((figure.width * 3 * fine, figure.height * 3 * fine), Image.BICUBIC), (40 * fine, 40 * fine))
+    drawn = np.asarray(big.resize((W, H), Image.LANCZOS), float) > 128
+    ink = ndimage.gaussian_filter(np.asarray(big, np.float32) / 255, 1.6)
+    down, across = np.where(drawn)
+    top, foot = down.min(), down.max()
+    tall, middle = foot - top, ((across.min() + across.max()) / 2, (top + foot) / 2)
+
+    parts = ndimage.label(ndimage.distance_transform_edt(~drawn) >= 7)[0]
+    outside = parts == parts[2, 2]
+    body = ndimage.binary_opening(ndimage.distance_transform_edt(~outside) >= 7, iterations=2) | drawn
+    high = ndimage.gaussian_filter(np.maximum(pillow(body, 190, .12), pillow(body, 40, .045)), 6) * body
+    high += .02 * ndimage.gaussian_filter(drawn.astype(float), 9)
+    high = ndimage.gaussian_filter(high, 2)
+
+    lines = Lines(.006)
+    lay = pen(lines, high, tall, middle, 6)
+    strokes(ink, fine, .0034 * tall, lay, .8, 8, .45, .55, rings=2)
+    level_lines(drawn & (ndimage.distance_transform_edt(drawn) > 4), np.arange(top + 4, foot, 7.6), lay, 6, .9)
+    level_lines(body & (ndimage.distance_transform_edt(~drawn) > 5), np.arange(top + 8.2, foot, 12), lay, 12, 0.)
+    lines.all = lines.mirrored()
+    return lines
+
+
+# ---- statues and chess pieces ------------------------------------------------------------------------------------
+# Cut into level lines that carry the fine relief and the shadows of the original.
+
+def statue_mesh(path):
+    """Opens a scan: its corners, which way they face, where they lie on its pictures, and its triangles."""
+    import ufbx
+    points, facing, spots, faces, base = [], [], [], [], 0
+    for node in ufbx.load_file(str(path)).nodes:
+        mesh = node.mesh
+        if not mesh:
+            continue
+        read = lambda some: (np.array([tuple(v) for v in some.values], float), np.array(some.indices))
+        (p, pi), (n, ni), (uv, ui) = read(mesh.vertex_position), read(mesh.vertex_normal), read(mesh.vertex_uv)
+        world = np.array([[getattr(getattr(node.geometry_to_world, f'c{c}'), axis) for c in range(4)] for axis in 'xyz'])
+        points.append((p @ world[:, :3].T + world[:, 3])[pi])
+        facing.append((n @ np.linalg.inv(world[:, :3]))[ni])
+        spots.append(uv[ui])
+        faces.append(np.array([(f.index_begin, f.index_begin + k, f.index_begin + k + 1) for f in mesh.faces for k in range(1, f.num_indices - 1)]) + base)
+        base += len(pi)
+    return [np.concatenate(some) for some in (points, facing, spots, faces)]
+
+
+def piece_mesh(path, name):
+    """The same for one piece out of a glTF file."""
+    file = json.loads(path.read_text())
+    raw = (path.parent / file['buffers'][0]['uri']).read_bytes()
+
+    def read(index):
+        some = file['accessors'][index]
+        view = file['bufferViews'][some['bufferView']]
+        kind = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}[some['componentType']]
+        wide = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[some['type']]
+        assert view.get('byteStride', np.dtype(kind).itemsize * wide) == np.dtype(kind).itemsize * wide
+        return np.frombuffer(raw, kind, some['count'] * wide, view.get('byteOffset', 0) + some.get('byteOffset', 0)).reshape(-1, wide)
+
+    part = next(mesh for mesh in file['meshes'] if mesh['name'] == name)['primitives'][0]
+    p, n, uv = (read(part['attributes'][key]).astype(float) for key in ('POSITION', 'NORMAL', 'TEXCOORD_0'))
+    return p, n, np.stack([uv[:, 0], 1 - uv[:, 1]], 1), read(part['indices']).reshape(-1, 3).astype(int)
+
+
+def cover(points, facing, spots, faces, relief, shade, count):
+    """A few million points all over it, each with its fine relief and with how open it is to the light."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    corner = lambda some, i: some[faces[:, i]]
+    e1, e2 = corner(points, 1) - corner(points, 0), corner(points, 2) - corner(points, 0)
+    d1, d2 = corner(spots, 1) - corner(spots, 0), corner(spots, 2) - corner(spots, 0)
+    size = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+    size = np.where(np.abs(size) < 1e-14, 1e-14, size)[:, None]
+    along, upward = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / size, (e2 * d1[:, :1] - e1 * d2[:, :1]) / size
+
+    dice = np.random.default_rng(1)
+    area = np.linalg.norm(np.cross(e1, e2), axis=1) / 2
+    which = np.searchsorted(np.cumsum(area) / area.sum(), (np.arange(count) + dice.random(count)) / count).clip(0, len(faces) - 1)
+    r = dice.random((count, 2))
+    r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
+    share = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[:, :, None]
+    mix = lambda some: (some[faces[which]] * share).sum(1)
+    p, n, uv = mix(points), unit(mix(facing)), mix(spots)
+
+    def look(picture):
+        sheet = np.asarray(picture, float).reshape(picture.height, picture.width, -1) / 255
+        x, y = (uv[:, 0] % 1) * picture.width - .5, (1 - uv[:, 1] % 1) * picture.height - .5
+        x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+        fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+        at = lambda i, j: sheet[np.clip(j, 0, picture.height - 1), np.clip(i, 0, picture.width - 1)]
+        return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+
+    lean = look(Image.open(relief).convert('RGB')) * 2 - 1
+    shade = Image.open(shade)
+    open_to_light = look(shade.getchannel('R') if shade.mode == 'RGB' else shade.convert('L'))[:, 0]
+    t, b = along[which], upward[which]
+    t = unit(t - (t * n).sum(1, keepdims=True) * n)
+    b = unit(b - (b * n).sum(1, keepdims=True) * n - (b * t).sum(1, keepdims=True) * t)
+    return p, unit(t * lean[:, :1] + b * lean[:, 1:2] + n * lean[:, 2:]), open_to_light
+
 
 def weld(points, faces, slack=1e-6):
     """Joins the corners that sit on top of each other, so a line can run on from one face to the next."""
@@ -123,23 +337,8 @@ def weld(points, faces, slack=1e-6):
     return points[first].astype(float), faces
 
 
-def outward(points, faces):
-    normal = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
-    total = np.zeros_like(points)
-    for i in range(3):
-        np.add.at(total, faces[:, i], normal)
-    return unit(total)
-
-
-def islands(count, faces):
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    a, b = np.r_[faces[:, 0], faces[:, 1], faces[:, 2]], np.r_[faces[:, 1], faces[:, 2], faces[:, 0]]
-    return connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(count, count)), directed=False)[1]
-
-
-def cut(points, facing, faces, field, levels):
-    """Where a field that is known at every corner crosses each level, joined into runs."""
+def cut(points, faces, field, levels):
+    """The lines along which a surface crosses each level."""
     low, high = field[faces].min(1), field[faces].max(1)
     for level in levels:
         some = faces[(low < level) & (high >= level)]
@@ -158,508 +357,90 @@ def cut(points, facing, faces, field, levels):
         edges = np.array(list(links))
         i, j = edges // len(points), edges % len(points)
         t = ((field[i] - level) / (field[i] - field[j]))[:, None]
-        p, n = points[i] * (1 - t) + points[j] * t, facing[i] * (1 - t) + facing[j] * t
-        place = {edge: k for k, edge in enumerate(edges)}
-        seen = set()
-        for start in [e for e in links if len(links[e]) == 1] + list(links):
+        crossing = points[i] * (1 - t) + points[j] * t
+        place, seen = {edge: k for k, edge in enumerate(edges)}, set()
+        for start in [edge for edge in links if len(links[edge]) == 1] + list(links):  # open ends first
             if start in seen:
                 continue
             run, now = [start], start
             seen.add(start)
-            while ahead := [e for e in links[now] if e not in seen]:
+            while ahead := [edge for edge in links[now] if edge not in seen]:
                 now = ahead[0]
                 seen.add(now)
                 run.append(now)
             if len(run) > 2 and start in links[now]:
                 run.append(start)
             if len(run) > 1:
-                at = [place[e] for e in run]
-                yield p[at], n[at]
+                yield crossing[[place[edge] for edge in run]]
 
 
-def long_way(points):
-    some = points[::max(1, len(points) // 3000)]
-    return np.linalg.svd(some - some.mean(0), full_matrices=False)[2][0]
+def engrave(mesh, relief, shade, count, gap, low=0., turn=0., fray=0.):
+    """Level lines from this part of its height to the top, turned to face the page. The lower edge can crumble away."""
+    from scipy.spatial import cKDTree
+    p, n, open_to_light = cover(*mesh, relief, shade, count)
+    points, faces = weld(mesh[0], mesh[3])
+    a = np.radians(turn)
+    turned = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]).T
+    foot, tall = points[:, 1].min(), np.ptp(points[:, 1])
+    bottom, top = foot + low * tall, foot + tall
+    points = points @ turned
+    kept = points[points[:, 1] >= bottom]
+    middle = np.array([(kept[:, 0].min() + kept[:, 0].max()) / 2, (bottom + top) / 2, (kept[:, 2].min() + kept[:, 2].max()) / 2])
+    points, p = (points - middle) / (top - bottom), (p @ turned - middle) / (top - bottom)
+    near = np.abs(p[:, 1]) < .52
+    p, n, open_to_light = p[near], n[near] @ turned, open_to_light[near]
 
+    lines = Lines(.0052)
+    for run in cut(points, faces, points[:, 1], np.arange(-.5 + gap / 2, .5, gap)):
+        lines.add(run, [0, 0, 1.], least=.012)
+    at = np.concatenate([line[0] for line in lines.all])
+    far, which = cKDTree(p).query(at, k=8)
+    share = 1 / (far + 1e-4)
+    share /= share.sum(1, keepdims=True)
+    facing = unit((n[which] * share[:, :, None]).sum(1))
+    ink = np.clip(1 - (open_to_light[which] * share).sum(1), 0, 1)
+    cuts = np.cumsum([len(line[0]) for line in lines.all])[:-1]
+    lines.all = [(*line, False) for line in zip(np.split(at, cuts), np.split(facing, cuts), np.split(ink, cuts))]
+    if not fray:
+        return lines
 
-def slices(lines, points, faces, gap, axis=None, least=.02, both=False, facing=None):
-    facing = outward(points, faces) if facing is None else facing
-    axis = long_way(points) if axis is None else unit(np.asarray(axis, float))
-    field = points @ axis
-    for p, n in cut(points, facing, faces, field, np.arange(field.min() + gap / 2, field.max(), gap)):
-        lines.add(p, n, both, least)
-
-
-# ---- the man in the feathered hat, from a drawing ------------------------------------------------------------------
-
-def man(source):
-    """Every stroke of the drawing, laid over a figure blown up from its outline. The back mirrors the front."""
-    from PIL import Image, ImageDraw
-    from scipy import ndimage
-    from skimage import measure
-    Image.MAX_IMAGE_PIXELS = None
-    fine, W, H = 2, 1774, 2072
-    ink = Image.open(source / 'drawing.jpg').convert('L').resize((W * fine, H * fine), Image.LANCZOS)
-    drawn = np.asarray(ink.resize((W, H), Image.LANCZOS), float) > 128
-    ink = np.asarray(ink, np.float32) / 255
-    left, top, right, foot = 342, 325, 1276, 1915
-    tall, middle = foot - top, ((left + right) / 2, (top + foot) / 2)
-
-    # The outline: close the gaps between strokes, then flood from outside and from the gap under the pipe.
-    parts = ndimage.label(ndimage.distance_transform_edt(~drawn) >= 9)[0]
-    outside = np.isin(parts, [parts[y, x] for x, y in ((2, 2), (760, 985), (980, 1130), (900, 1060)) if parts[y, x]])
-    body = ndimage.binary_opening(ndimage.distance_transform_edt(~outside) >= 9) | drawn
-
-    def area(*corners):
-        sheet = Image.new('1', (W, H))
-        ImageDraw.Draw(sheet).polygon(corners, fill=1)
-        return np.asarray(sheet) & body
-
-    def pillow(mask, reach, deep, soft=0):
-        k = np.minimum(ndimage.distance_transform_edt(mask) / reach, 1)
-        puffed = deep * np.sqrt(np.clip(1 - (1 - k) ** 2, 0, 1))
-        return ndimage.gaussian_filter(puffed, soft) if soft else puffed
-
-    down, across = np.arange(H)[:, None], np.arange(W)[None]
-    hat = area((360, 300), (640, 300), (660, 560), (640, 606), (360, 612))
-    head = body & (down > 560) & (down < 1075) & (across < 700)
-    bowl = area((1095, 940), (1225, 940), (1225, 1090), (1175, 1190), (1125, 1160), (1095, 1040))
-    pipe = area((520, 830), (640, 825), (900, 900), (1190, 1130), (1170, 1200), (1120, 1170), (880, 985), (640, 905), (540, 890)) & ~bowl & (across > 640)
-    hands = area((925, 1330), (1040, 1210), (1160, 1165), (1300, 1150), (1300, 1530), (1080, 1520), (930, 1440))
-    sleeve = area((470, 1128), (420, 1170), (396, 1270), (420, 1370), (485, 1450), (912, 1492), (903, 1284), (668, 1298), (590, 1205))
-    hair = area((395, 590), (468, 590), (478, 760), (470, 935), (385, 840), (372, 700))
-    shoe = area((640, 1835), (1110, 1870), (1110, 1925), (640, 1910))
-    torso = body & (down > 985) & ~pipe & ~bowl
-
-    high = np.maximum.reduce([pillow(torso, 210, .125), pillow(head, 115, .092), pillow(hat, 125, .105)])
-    high = ndimage.gaussian_filter(high, 5) * body
-    high += pillow(hair, 34, .018, 3) + pillow(sleeve, 110, .05, 4) + pillow(hands, 70, .03, 4) + pillow(shoe, 40, .015, 2)
-    high = np.where(pipe, pillow(pipe, 16, .014), np.where(bowl, pillow(bowl, 48, .036), high))
-    high = ndimage.gaussian_filter(high, 1.6)
-    slope_y, slope_x = np.gradient(ndimage.gaussian_filter(high, 4) * tall)
-    lines = Lines()
-
-    def lay(x, y, up=0.):
-        look = lambda sheet: ndimage.map_coordinates(sheet, [y, x], order=1)
-        n = unit(np.stack([-look(slope_x), look(slope_y), np.ones(len(x))], 1))
-        p = np.stack([(x - middle[0]) / tall, (middle[1] - y) / tall, look(high) + .006], 1) + n * up
-        lines.add(p, n)
-        lines.add(p * [1, 1, -1], n * [1, 1, -1])
-
-    # Lines run along each stroke: its edge, then further in where it is thick.
-    deep = ndimage.distance_transform_edt(ink > .5) - ndimage.distance_transform_edt(ink <= .5)
-    deep = ndimage.gaussian_filter(deep, .8)
-    for level in (1.6, 6.4, 11.2, 16):
-        for run in measure.find_contours(deep, level):
-            x, y = run[:, 1] / fine, run[:, 0] / fine
-            far = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
-            if far[-1] >= 12:
-                t = np.linspace(0, far[-1], max(4, int(far[-1] / 7)))
-                lay(np.interp(t, far, x), np.interp(t, far, y), .003)
-    # Faint level lines carry the volume between the strokes.
-    calm = body & (ndimage.distance_transform_edt(~drawn) > 4.5)
-    for y in np.arange(top + 7, foot - 3, 12.5):
-        edge = np.flatnonzero(np.diff(np.r_[0, calm[int(round(y))].astype(int), 0]))
-        for a, b in zip(edge[::2], edge[1::2]):
-            if b - a >= 14:
-                x = np.linspace(a, b - 1, max(2, int((b - a) / 12) + 1))
-                lay(x, np.full(len(x), y))
+    whole, lines.all = lines.all, []
+    for q, m, shades, both in whole:
+        rough = .5 + .28 * np.sin(q[:, 0] * 31 + q[:, 1] * 17) + .22 * np.sin(q[:, 0] * 73 - q[:, 2] * 41 + q[:, 1] * 50 + 1.7)
+        stays = (q[:, 1] + .5) / fray > rough * .95
+        for part in np.split(np.arange(len(q)), np.flatnonzero(np.diff(stays.astype(int))) + 1):
+            if stays[part[0]] and len(part) > 1:
+                lines.all.append((q[part], m[part], shades[part], both))
     return lines
 
 
-# ---- a football ----------------------------------------------------------------------------------------------------
-
-def ball(_):
-    """Thirty-two stitched panels, each drawn as rings: close together on the dark ones."""
-    g = (1 + 5 ** .5) / 2
-    corners = np.array([p for a in (-1, 1) for b in (-g, g) for p in ((0, a, b), (a, b, 0), (b, 0, a))], float)
-    near = np.abs(np.linalg.norm(corners[:, None] - corners[None], axis=2) - 2) < 1e-6
-    third = lambda i, j: (corners[i] * 2 + corners[j]) / 3
-    panels = []
-    for i in range(12):
-        c = unit(corners[i])
-        a = unit(np.cross(c, (.3, .9, .1)))
-        around = sorted(np.flatnonzero(near[i]), key=lambda j: np.arctan2((corners[j] - corners[i]) @ np.cross(c, a), (corners[j] - corners[i]) @ a))
-        panels.append((c, [third(i, j) for j in around]))
-        for j in range(i + 1, 12):
-            for k in range(j + 1, 12):
-                if near[i, j] and near[j, k] and near[i, k]:
-                    panels.append((unit(corners[i] + corners[j] + corners[k]), [third(i, j), third(j, i), third(j, k), third(k, j), third(k, i), third(i, k)]))
-    lines = Lines()
-    for c, corner in panels:
-        dark = len(corner) == 5
-        for t in np.arange(.992, .02, -.034) if dark else np.r_[.992, .962, np.arange(.90, .04, -.075)]:
-            n = max(3, int(t * .3 / .012))
-            ring = np.concatenate([a + (b - a) * np.linspace(0, 1, n, endpoint=False)[:, None] for a, b in zip(corner, corner[1:] + corner[:1])] + [np.array(corner[:1])])
-
-            def leather(k):
-                u = unit(ring)
-                flat = u / (u @ c)[:, None]
-                rise = 1 + .016 * (1 - k ** 3) - .022 * np.clip((k - .93) / .07, 0, 1) ** 2
-                return unit(c + (flat - c) * k) * rise * .5
-            p = leather(t)
-            n = unit(np.cross(np.gradient(p, axis=0), leather(min(1, t + .012)) - leather(max(.001, t - .012))))
-            lines.add(p, n * np.sign((n * p).sum(1, keepdims=True)))
-    return lines
+def statue(source, name, **how):
+    folder = source / 'ThreeDScans' / name
+    return engrave(statue_mesh(folder / f'{name}.fbx'), folder / f'{name}_normals.png', folder / f'{name}_occlusion.png', 2_500_000, **how)
 
 
-# ---- a fruit fly ---------------------------------------------------------------------------------------------------
-
-def fly(source):
-    """The FlyBody model the fly in Fly's Gambit is built on, standing mid-step."""
-    import mujoco
-    from scipy.interpolate import LinearNDInterpolator
-    model = mujoco.MjModel.from_xml_path(str(source / 'flybody/flybody/fruitfly/assets/fruitfly.xml'))
-    data = mujoco.MjData(model)
-    joint = lambda name: model.jnt_qposadr[model.joint(name).id]
-    for j in range(model.njnt):
-        if model.jnt(j).name.startswith(('wing', 'rostrum', 'haustellum')):
-            data.qpos[model.jnt_qposadr[j]] = model.qpos_spring[model.jnt_qposadr[j]]
-    pose = dict(coxa_T1_left=.55, femur_T1_left=.35, tibia_T1_left=-.35, coxa_T1_right=.15, femur_T1_right=.15, tibia_T1_right=.05,
-                coxa_abduct_T1_left=.1, coxa_abduct_T1_right=.1, coxa_T2_left=.05, femur_T2_left=.1, coxa_T2_right=.3, femur_T2_right=.25,
-                coxa_T3_left=.35, femur_T3_left=.2, coxa_T3_right=.05, femur_T3_right=-.05,
-                wing_yaw_left=1.3, wing_yaw_right=1.36, wing_roll_left=.62, wing_roll_right=.62)
-    for name, angle in pose.items():
-        data.qpos[joint(name)] = angle
-    mujoco.mj_forward(model, data)
-    parts = {}
-    for g in range(model.ngeom):
-        if model.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH:
-            i = model.geom_dataid[g]
-            v = model.mesh_vert[model.mesh_vertadr[i]:][:model.mesh_vertnum[i]] @ data.geom_xmat[g].reshape(3, 3).T + data.geom_xpos[g]
-            parts[model.mesh(i).name] = (v, model.mesh_face[model.mesh_faceadr[i]:][:model.mesh_facenum[i]].astype(np.int64))
-    solid = np.concatenate([v for name, (v, _) in parts.items() if 'wing' not in name])
-    middle, size = (solid.min(0) + solid.max(0)) / 2, 1 / np.ptp(solid[:, 0])
-    face_us = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]], float)
-    parts = {name: weld(((v - middle) * size) @ face_us.T, f) for name, (v, f) in parts.items()}
-
-    lines = Lines()
-    part = lambda name, gap, axis=None, least=.02: slices(lines, *parts[name], gap, axis, least)
-    part('thorax', .0085, (0, 0, 1))
-    part('head', .0085, (0, 1, 0))
-    for name in parts:
-        if name.startswith('abdomen'):
-            part(name, .0085, (0, .32, 1))
-    for name in ('rostrum', 'haustellum', 'labrum_left_lower', 'labrum_right_lower'):
-        part(name, .009, (0, 1, 0))
-    for side in ('left', 'right'):
-        part(f'antenna_{side}', .007)
-        part(f'haltere_{side}', .009)
-        for leg in ('T1', 'T2', 'T3'):
-            for name in ('coxa', 'femur', 'tibia'):
-                part(f'{name}_{leg}_{side}', .0095)
-            for i in range(1, 5):
-                part(f'tarsus_{leg}_{i}_{side}', .0085)
-            part(f'tarsal_claw_{leg}_{side}_brown', .008, None, .01)
-
-    # The eyes are honeycombs.
-    v, f = parts['head_red']
-    normal = outward(v, f)
-    for side in (1, -1):
-        eye = v[:, 0] * side > 0
-        p, n = v[eye], normal[eye]
-        c = p.mean(0)
-        out = unit(n.mean(0))
-        c = c - out * .05
-        a = unit(np.cross(out, (0, 1, 0)))
-        b = np.cross(out, a)
-        ray = unit(p - c)
-        angle = np.arccos(np.clip(ray @ out, -1, 1))
-        flat = np.stack([ray @ a, ray @ b], 1)
-        flat = unit(flat) * angle[:, None] * .1
-        find = LinearNDInterpolator(flat, np.c_[p, n])
-        gap, r = .0118, .0053
-        grid = [(gap * (i + (j % 2) / 2), gap * j * 3 ** .5 / 2) for j in range(-24, 25) for i in range(-24, 25)]
-        turn = np.arange(7) * np.pi / 3 + np.pi / 6
-        for x, y in grid:
-            ring = find(np.stack([x + r * np.cos(turn), y + r * np.sin(turn)], 1))
-            if np.isfinite(ring).all():
-                lines.add(ring[:, :3] + unit(ring[:, 3:]) * .001, ring[:, 3:])
-
-    # Every hair is a line from root to tip.
-    for name in ('thorax_black', 'head_black', 'antenna_left_black', 'antenna_right_black'):
-        v, f = parts[name]
-        island = islands(len(v), f)
-        for i in range(island.max() + 1):
-            p = v[island == i]
-            if len(p) < 6:
-                continue
-            o, axis = p.mean(0), long_way(p)
-            t = (p - o) @ axis
-            if np.ptp(t) < .018:
-                continue
-            bins = np.linspace(t.min(), t.max(), 6)
-            some = [(t >= a) & (t <= b) for a, b in zip(bins, bins[1:])]
-            hair = np.array([p[s].mean(0) if s.any() else o + axis * (a + b) / 2 for s, a, b in zip(some, bins, bins[1:])])
-            away = unit(np.cross(axis, np.cross(hair - [0, 0, hair[:, 2].mean()], axis)))
-            lines.add(hair, away, True)
-            lines.add(hair + away * .0018, away, True)
-
-    # The wings are veins with a faint weave between them.
-    for side in ('left', 'right'):
-        for name, gap in (('brown', None), ('membrane', .02)):
-            v, f = parts[f'wing_{side}_{name}']
-            o = v.mean(0)
-            along, _, up = np.linalg.svd(v - o, full_matrices=False)[2]
-            normal = np.repeat(up[None] * np.sign(up[1]), len(v), 0)
-            field = (v - o) @ (along if gap else up)
-            for p, n in cut(v, normal, f, field, np.arange(field.min() + .01, field.max(), gap) if gap else [0.]):
-                lines.add(p, n, True)
-    return lines
+def piece(source, name, pictures, **how):
+    folder = source / 'ABeautifulGame'
+    return engrave(piece_mesh(folder / 'ABeautifulGame.gltf', f'{name}_Shared'), folder / f'{pictures}_normal.jpg', folder / f'{pictures}_ORM.jpg', 1_500_000, **how)
 
 
-# ---- a running shoe ------------------------------------------------------------------------------------------------
-
-def shoe(source):
-    """A sole in level lines, an upper in ribs, and laces wound like rope."""
-    raw = (source / 'shoe/MaterialsVariantsShoe.bin').read_bytes()
-    points = np.frombuffer(raw, '<f4', 13540 * 3, 162480).reshape(-1, 3) / 2
-    faces = np.frombuffer(raw, '<u4', 68100, 433280).reshape(-1, 3).astype(np.int64)
-    points, faces = weld(points.astype(float), faces, 1e-5)
-    island = islands(len(points), faces)
-    lines = Lines()
-    for i in range(island.max() + 1):
-        some = np.flatnonzero(island == i)
-        where = np.full(len(points), -1)
-        where[some] = np.arange(len(some))
-        p, f = points[some], where[faces[(island[faces] == i).all(1)]]
-        size = np.ptp(p, axis=0)
-        if len(p) < 60:
-            continue
-        if size[0] > .9 and p[:, 1].min() < -.24:  # the sole
-            slices(lines, p, f, .0078, (0, 1, 0))
-        elif size[0] > .9:  # the upper
-            slices(lines, p, f, .0088, (1, .32, 0))
-        elif len(p) in (345,):  # the straps on either side
-            slices(lines, p, f, .0048, (1, .32, 0), .01)
-        elif size[2] > .14 and size[0] < .13:  # the laces
-            slices(lines, p, f, .0052, None, .008)
-        elif len(p) in (869, 1400):  # the tongue and its loop
-            slices(lines, p, f, .0078, (1, -.6, 0) if len(p) == 869 else None, .012)
-        else:
-            slices(lines, p, f, .0055, None, .008)
-    return lines
-
-
-# ---- a chess knight ------------------------------------------------------------------------------------------------
-
-def knight(source):
-    """The knight drawn in code for the first chess Home (commit b1a4d8f), its lines running from foot to nose."""
-    rows, count = 260, 130
-    code = (source / 'pieces.js').read_text() + f"\nprocess.stdout.write(Buffer.from(chessPieces.build('knight',{rows},{count}).buffer))"
-    dots = np.frombuffer(subprocess.run(['node', '-e', code], capture_output=True, check=True).stdout, '<f4').reshape(-1, 6).astype(float)
-    ear = round(rows * .04)
-    main = rows - ear * 2
-    lines = Lines()
-    grid = dots[:main * count].reshape(main, count, 6)
-    for i in range(count):
-        lines.add(grid[:, i, :3], grid[:, i, 3:])
-    round_ = round((ear * count * .32) ** .5)
-    up = ear * count // round_
-    for side in range(2):
-        grid = dots[(main + ear * side) * count:][:up * round_].reshape(up, round_, 6)
-        for i in range(0, round_, 2):
-            lines.add(grid[:, i, :3], grid[:, i, 3:])
-    return lines
-
-
-# ---- a book standing open --------------------------------------------------------------------------------------------
-
-def book(_):
-    """It stands on end with its pages fanned out, so its top edge opens like a flower."""
-    rng = np.random.default_rng(11)
-    tall, wide = .84, .5
-    lines = Lines()
-
-    def leaf(angle, bend, w=wide, start=.4):
-        """A page seen from above: it leaves the spine nearly straight and swings out to its own angle."""
-        u = np.linspace(0, 1, 60)
-        a = angle * (start + (1.1 - start) * u ** .8) + bend * np.sin(np.pi * u)
-        run = lambda f: np.r_[0, np.cumsum(f(a[:-1]) * w / 59)]
-        return u, run(np.sin), run(np.cos), a
-
-    def on(page, us, v, out=0.):
-        u, x, z, a = page
-        a = np.interp(us, u, a)
-        n = np.stack([np.cos(a), 0 * a, -np.sin(a)], 1)
-        return np.stack([np.interp(us, u, x), np.broadcast_to(v * tall, a.shape), np.interp(us, u, z)], 1) + n * out, n
-
-    def upright(page, u, reach=.5, out=0.):
-        p, n = on(page, np.full(30, u), np.linspace(-reach, reach, 30), out)
-        return p, n
-
-    def words(page):
-        left, first = rng.integers(5, 9), True
-        for v in np.linspace(.43, -.43, 38):
-            left -= 1
-            end = .93 if left else .3 + .63 * rng.uniform(.3, .75)
-            at, first = .36 if first else .3, not left
-            left = left or rng.integers(5, 10)
-            while at < end - .015:
-                to = min(end, at + rng.uniform(.06, .22))
-                lines.add(*on(page, np.linspace(at, to, 6), v), both=True)
-                at = to + .017
-
-    for i, angle in enumerate(np.linspace(-1.5, 1.5, 17)):
-        page = leaf(angle + rng.uniform(-.03, .03), rng.uniform(-.1, .1))
-        words(page)
-        for inset in (0, .004, .008):
-            for v in (.5 - inset, inset - .5):
-                lines.add(*on(page, np.linspace(0, 1, 40), v), both=True)
-        for inset in (0, .008):
-            lines.add(*upright(page, 1 - inset), both=True)
-    for side in (1, -1):  # the boards, bound in cloth, a little larger than the pages
-        board = leaf(1.72 * side, 0, wide * 1.06, .8)
-        for out in (-.007, 0, .007):
-            for v in (.525, -.525):
-                lines.add(on(board, np.linspace(0, 1, 40), v, out)[0], (0, np.sign(v), 0))
-            p, n = upright(board, 1, .525, out)
-            lines.add(p, np.cross(n, (0, side, 0)) * -1)
-        for face in (1, -1):
-            for u in np.linspace(.02, .99, 34) if face * side < 0 else np.linspace(.02, .99, 18):
-                p, n = upright(board, u, .525, .007 * face)
-                lines.add(p, n * face)
-    for t in np.linspace(-np.pi / 2, np.pi / 2, 16):  # the spine
-        x, z = .045 * np.sin(t), -.03 * np.cos(t)
-        lines.add(np.stack([np.full(30, x), np.linspace(-.525, .525, 30) * tall, np.full(30, z)], 1), (np.sin(t), 0, -np.cos(t)))
-    lines.centre(1)
-    return lines
-
-
-# ---- a brain -------------------------------------------------------------------------------------------------------
-
-def brain(source):
-    """The folded surface of a real brain, averaged from forty people, drawn like a map of hills."""
-    import nibabel
-    from scipy import ndimage
-    points, faces = np.zeros((0, 3)), np.zeros((0, 3), np.int64)
-    for side in ('left', 'right'):
-        half = nibabel.GiftiImage.from_bytes(gzip.decompress((source / f'brain/pial_{side}.gii.gz').read_bytes()))
-        faces = np.r_[faces, half.darrays[1].data + len(points)]
-        points = np.r_[points, half.darrays[0].data]
-    # How far below the outside each point lies. The walls deep in the folds are left out, so the folds stay clear.
-    cell = 1.5
-    low = points.min(0) - 24
-    grid = np.zeros(np.ceil((np.ptp(points, axis=0) + 48) / cell).astype(int), bool)
-    a, b, c = (points[faces[:, i]] for i in range(3))
-    for u in np.linspace(0, 1, 7):
-        for v in np.linspace(0, 1 - u, 7):
-            grid[tuple(((a + (b - a) * u + (c - a) * v - low) / cell).astype(int).T)] = True
-    ball_ = np.linalg.norm(np.mgrid[-7:8, -7:8, -7:8], axis=0) <= 7
-    solid = ndimage.binary_closing(ndimage.binary_fill_holes(grid), ball_)
-    deep = ndimage.map_coordinates(ndimage.distance_transform_edt(solid) * cell, ((points - low) / cell).T, order=1)
-    facing = outward(points, faces)
-    lines = Lines()
-    middle, size = (points.min(0) + points.max(0)) / 2, 1 / np.ptp(points[:, 1])
-    turn = lambda p: np.stack([-p[:, 0], p[:, 2], p[:, 1]], 1)
-    shown = np.c_[points, deep]
-    gap = .0092 / size
-    for p, n in cut(shown, facing, faces, points[:, 0], np.arange(points[:, 0].min() + gap / 2, points[:, 0].max(), gap)):
-        edge = np.flatnonzero(np.diff(np.r_[0, (p[:, 3] < 9).astype(int), 0]))
-        for i, j in zip(edge[::2], edge[1::2]):
-            lines.add(turn((p[i:j, :3] - middle) * size), turn(n[i:j]), least=.03)
-    return lines
-
-
-# ---- a video tape with its ribbon out --------------------------------------------------------------------------------
-
-def tape(_):
-    from scipy.interpolate import splev, splprep
-    lines = Lines()
-    w, h, d = .47, .2575, .0625
-    left_window, right_window, label = (-.34, -.115, -.13, .135), (.13, -.115, .34, .135), (-.115, -.17, .115, .19)
-
-    def box(x0, y0, x1, y1, z, facing):
-        lines.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), (x0, y0, z)], (0, 0, facing))
-
-    def ring(x, y, r, z, facing, inside=None):
-        t = np.linspace(0, 2 * np.pi, 160)
-        p = np.stack([x + r * np.cos(t), y + r * np.sin(t), np.full(160, z)], 1)
-        keep = np.ones(160, bool) if inside is None else (p[:, 0] > inside[0] + .004) & (p[:, 0] < inside[2] - .004) & (p[:, 1] > inside[1] + .004) & (p[:, 1] < inside[3] - .004)
-        edge = np.flatnonzero(np.diff(np.r_[0, keep.astype(int), 0]))
-        for i, j in zip(edge[::2], edge[1::2]):
-            lines.add(p[i:j], (0, 0, facing))
-
-    def level(y, z, facing, gaps):
-        x = -w + .01
-        for a, b in sorted(gaps) + [(w - .01, None)]:
-            if a - x > .012:
-                lines.add([(x, y, z), (a, y, z)], (0, 0, facing))
-            x = b
-
-    # The front: two windows over the reels, and a label between them.
-    for y in np.arange(-h + .008, h - .004, .0105):
-        level(y, d, 1, [(a - .012, c + .012) for a, b, c, e in (left_window, label, right_window) if b - .012 < y < e + .012])
-    for a, b, c, e in (left_window, right_window, label):
-        for g in (0, .006):
-            box(a - g, b - g, c + g, e + g, d, 1)
-    for y in np.linspace(.12, -.12, 6):
-        lines.add([(-.09, y, d + .001), (.09, y, d + .001)], (0, 0, 1))
-    for y in (.155, .147, .139):
-        lines.add([(-.09, y, d + .001), (.005, y, d + .001)], (0, 0, 1))
-    for x, wound, window in ((-.235, .21, left_window), (.235, .125, right_window)):
-        for r in np.arange(.056, wound, .0062):
-            ring(x, .01, r, d - .03, 1, window)
-        for r in (.049, .044, .026):
-            ring(x, .01, r, d - .012, 1)
-        for t in np.arange(6) * np.pi / 3 + .3:  # the teeth of the hub
-            for off in (-.09, .09):
-                lines.add([(x + r * np.cos(t + off), .01 + r * np.sin(t + off), d - .012) for r in (.027, .035)], (0, 0, 1), least=.005)
-            lines.add([(x + .035 * np.cos(t + off), .01 + .035 * np.sin(t + off), d - .012) for off in (-.09, .09)], (0, 0, 1), least=.005)
-    for x in np.linspace(.385, w - .02, 8):
-        for side in (1, -1):
-            lines.add([(x * side, -.12, d + .003), (x * side, .12, d + .003)], (0, 0, 1))
-    # The back: hubs and screws.
-    for y in np.arange(-h + .008, h - .004, .0125):
-        reach = .062 ** 2 - (y - .01) ** 2
-        level(y, -d, -1, [(x - reach ** .5, x + reach ** .5) for x in (-.235, .235)] if reach > 0 else [])
-    for x in (-.235, .235):
-        for r in (.06, .054, .03, .024):
-            ring(x, .01, r, -d, -1)
-    for x, y in ((-.42, -.21), (.42, -.21), (-.42, .2), (.42, .2), (0, -.03)):
-        for r in (.012, .007):
-            ring(x, y, r, -d - .001, -1)
-    # The sides, with a groove round the middle.
-    for z in np.linspace(-d, d, 15):
-        g = .006 if abs(z) < .012 else 0
-        lines.add([(-w + g, -h + g, z), (w - g, -h + g, z)], (0, -1, 0))
-        for side in (1, -1):
-            lines.add([((w - g) * side, -h + g, z), ((w - g) * side, h - .035, z)], (side, 0, 0))
-    for g in (0, .005):
-        for z, facing in ((d, 1), (-d, -1)):
-            box(-w + g, -h + g, w - g, h - g, z, facing)
-    # The flap stands open.
-    for t in np.linspace(0, .125, 14):
-        for side in (1, -1):
-            n = np.array([0, np.cos(1.95), np.sin(1.95)]) * side
-            y, z = h - .01 + t * np.sin(1.95) + n[1] * .004, d - .006 - t * np.cos(1.95) + n[2] * .004
-            lines.add([(-w + .012, y, z), (w - .012, y, z)], n)
-    # The ribbon leaves by the left, curls over the top, slips down the right side and spills away below.
-    path = np.array([(-.40, .20, 0), (-.41, .30, .03), (-.32, .42, .12), (-.14, .47, .22), (-.02, .37, .28), (-.08, .25, .25), (-.22, .27, .14), (-.26, .40, .01),
-                     (-.12, .53, -.08), (.12, .51, -.04), (.30, .39, .08), (.42, .22, .18), (.54, .03, .22), (.60, -.17, .15), (.49, -.34, .10), (.26, -.40, .17),
-                     (0, -.36, .27), (-.26, -.38, .28), (-.47, -.50, .16), (-.51, -.65, -.02), (-.33, -.75, -.10), (-.06, -.70, -.02), (.20, -.64, .10), (.44, -.70, .10), (.62, -.86, 0)])
-    t = np.linspace(0, 1, 1400)
-    curve = splprep(path.T, s=0)[0]
-    p, ahead = np.stack(splev(t, curve), 1), unit(np.stack(splev(t, curve, der=1), 1))
-    side, sides = np.array([0, 0, 1.]), []
-    for q in ahead:
-        aim = np.array([.25, .35, .9])
-        side = unit(unit(side - q * (side @ q)) * .985 + unit(aim - q * (aim @ q)) * .015)
-        side = unit(side - q * (side @ q))
-        sides.append(side)
-    sides = np.array(sides)
-    roll = (.5 * np.sin(t * 23) + .3 * np.sin(t * 9 + 1))[:, None]
-    across = sides * np.cos(roll) + np.cross(ahead, sides) * np.sin(roll)
-    for k in np.r_[-1, -.93, np.linspace(-.8, .8, 9), .93, 1]:
-        lines.add(p + across * .038 * k, np.cross(ahead, across), both=True)
-    lines.change(lambda p, n: (p * .86, n))
-    return lines
+FIGURES = {
+    'cape': cape,
+    'man': man,
+    'pair': pair,
+    'athena': lambda source: statue(source, 'Athena', gap=.0045, low=.55, fray=.14),
+    'plato': lambda source: statue(source, 'Plato', gap=.0046, low=.1, fray=.1),
+    'penelope': lambda source: statue(source, 'Penelope', gap=.0047, low=.33, fray=.12),
+    'knight': lambda source: piece(source, 'Knight', 'Knight', gap=.0046, turn=-90),
+    'king': lambda source: piece(source, 'King', 'King_white', gap=.0042),
+    'queen': lambda source: piece(source, 'Queen', 'Queen_white', gap=.0042),
+}
 
 
 if __name__ == '__main__':
     name, source, target = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
-    shape = {f.__name__: f for f in (man, ball, fly, shoe, knight, book, brain, tape)}[name](source)
-    count, bends = shape.write(target / f'{name}.bin')
-    box = np.concatenate([p for p, _, _ in shape.all])
-    print(json.dumps({'name': name, 'lines': count, 'bends': bends, 'length': round(shape.total()), 'kb': round((target / f'{name}.bin').stat().st_size / 1024),
+    figure = FIGURES[name](source)
+    count, bends = figure.write(target / f'{name}.bin')
+    box = np.concatenate([line[0] for line in figure.all])
+    print(json.dumps({'name': name, 'lines': count, 'bends': bends, 'length': round(figure.total()), 'kb': round((target / f'{name}.bin').stat().st_size / 1024),
                       'low': box.min(0).round(2).tolist(), 'high': box.max(0).round(2).tolist()}))
