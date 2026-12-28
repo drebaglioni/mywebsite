@@ -1,16 +1,5 @@
-/* Studio Baglioni: a garment and its name. Everything else is a click away. */
+/* Studio: a garment and its name. Everything else is a click away. */
 :root { --room: #282e41; --header-ink: #f2f0e6; }
-
-.studio-name {
-    position: absolute;
-    top: calc(var(--header) + 12px);
-    left: var(--gutter);
-    z-index: 3;
-    margin: 0;
-    color: #f2f0e6;
-    font-size: clamp(17px, 1.5vw, 22px);
-    font-weight: 500;
-}
 
 .studio-error { padding: 200px var(--gutter); color: #f2f0e6; }
 
@@ -32,6 +21,7 @@
     height: 100%;
     object-fit: cover;
     object-position: 50% 34%;
+    cursor: pointer;
     transform: translateX(-54%);
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
@@ -57,7 +47,6 @@
 }
 
 .piece-dots { display: flex; align-items: center; min-height: 44px; margin: 0 0 0 -13px; }
-.piece-colour { margin-left: 13px; }
 
 .dot {
     width: 44px;
@@ -131,10 +120,6 @@
 #piece-content img { width: 100%; height: auto; }
 #piece-content h2 { margin-top: 32px; font-size: clamp(44px, 5vw, 80px); font-stretch: 110%; }
 #piece-content p { margin: 12px 0 0; font-size: 20px; }
-#piece-content dl { margin: 32px 0 0; }
-#piece-content dl div { margin-top: 20px; }
-#piece-content dt { font-weight: 700; }
-#piece-content dd { max-width: 52ch; margin: 2px 0 0; }
 #piece-content .text-button { margin-top: 24px; font-size: 20px; }
 
 /* Long names make room for the buttons on upright tablets. */

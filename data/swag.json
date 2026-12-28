@@ -2,13 +2,7 @@
   {
     "id": "moses",
     "name": "Moses",
-    "subtitle": "Mock-Neck Sweater",
-    "material": "Dense, compact, heavyweight knit. Sweatshirt-like substance, 600–650g.",
-    "construction": "Fully fashioned. Milano tube collar.",
-    "sizes": ["S", "M", "L", "XL"],
-    "price_usd": null,
-    "buy_url": null,
-    "status": "Sampling",
+    "facts": "Knit sweater, 600–650 g. S to XL.",
     "colorways": [
       {
         "name": "Blue-Black",
@@ -32,45 +26,35 @@
   {
     "id": "nido",
     "name": "Nido",
-    "subtitle": "Cropped Mock-Neck Pullover",
-    "material": "Heavyweight brushed back French terry. 60% wool, 40% polyester. 500 GSM.",
-    "construction": "Self-fabric double-layer stand collar with lightweight fusible interlining. YKK #3 reversed coil zip. Centered horizontal screen-printed wordmark on the back.",
-    "sizes": ["S", "M", "L", "XL"],
-    "price_usd": null,
-    "buy_url": null,
-    "status": "Sampling",
+    "facts": "Cropped pullover. 60% wool, 40% polyester. S to XL.",
     "colorways": [
       {
-        "name": "Phthalo Green",
+        "name": "Green",
         "swatch": "#1f4d3a",
-        "print_color": "International Orange",
         "front": "assets/images/swag/nido-phthalo-green-front.webp",
         "back": "assets/images/swag/nido-phthalo-green-back-staged.webp",
         "front_backdrop": "#1F362D",
         "back_backdrop": "#254234"
       },
       {
-        "name": "Feather Gray",
+        "name": "Grey",
         "swatch": "#cfd0cb",
-        "print_color": "International Orange",
         "front": "assets/images/swag/nido-feather-gray-front.webp",
         "back": "assets/images/swag/nido-feather-gray-back-staged.webp",
         "front_backdrop": "#D8D5D2",
         "back_backdrop": "#B8B4B0"
       },
       {
-        "name": "International Orange",
+        "name": "Orange",
         "swatch": "#e6531d",
-        "print_color": "Midnight Navy",
         "front": "assets/images/swag/nido-international-orange-front.webp",
         "back": "assets/images/swag/nido-international-orange-back-staged.webp",
         "front_backdrop": "#EE9E6C",
         "back_backdrop": "#CE9067"
       },
       {
-        "name": "Midnight Navy",
+        "name": "Navy",
         "swatch": "#1a2238",
-        "print_color": "Cream",
         "front": "assets/images/swag/nido-midnight-navy-front.webp",
         "back": "assets/images/swag/nido-midnight-navy-back-staged.webp",
         "front_backdrop": "#141A2A",
@@ -82,18 +66,11 @@
   {
     "id": "octo",
     "name": "Octo",
-    "subtitle": "Psyche Field Hood",
-    "material": "Lightweight technical shell in black with high-contrast white field graphics.",
-    "construction": "Full-zip hooded jacket. Elastic cuffs and hem. Front and back graphic linework following the hood, sleeves, and body.",
-    "sizes": ["S", "M", "L", "XL"],
-    "price_usd": null,
-    "buy_url": null,
-    "status": "Sampling",
+    "facts": "Hooded shell jacket. S to XL.",
     "colorways": [
       {
         "name": "Black",
         "swatch": "#101010",
-        "print_color": "White",
         "front": "assets/images/swag/octo-black-front-staged.webp",
         "back": "assets/images/swag/octo-black-back-staged.webp",
         "front_backdrop": "#4D4E53",
