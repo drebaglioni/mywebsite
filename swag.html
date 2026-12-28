@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Studio — Andrea Baglioni</title>
     <meta name="description" content="Clothes by Andrea Baglioni.">
-    <meta name="theme-color" content="#282e41">
+    <meta name="theme-color" content="#f2b01e">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Andrea Baglioni">
     <meta property="og:title" content="Studio — Andrea Baglioni">
@@ -14,11 +14,19 @@
     <meta property="og:image" content="https://drebaglioni.com/assets/images/share.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/Anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/Boldonse-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="data/swag.json?v=20270106" as="fetch" crossorigin>
     <link rel="stylesheet" href="assets/site.css">
-    <link rel="stylesheet" href="assets/studio.css?v=20270104">
+    <link rel="stylesheet" href="assets/studio.css?v=20270106">
     <link rel="stylesheet" href="assets/transitions.css">
     <script src="scripts/transitions.js"></script>
+    <script>
+        // The first garment comes out of its ring while the way in is opening up.
+        addEventListener('pagereveal', (e) => { window.arrival = e.viewTransition?.ready.then(() => new Promise((go) => setTimeout(go, 600)), () => {}); });
+    </script>
+    <script src="scripts/cloth.js?v=20270106" defer></script>
+    <script src="scripts/room.js?v=20270106" defer></script>
+    <script src="scripts/studio.js?v=20270106" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -44,15 +52,24 @@
         </nav>
     </div>
 
-    <main id="collection" aria-live="polite">
+    <main>
         <h1 class="visually-hidden">Studio</h1>
+        <canvas id="room" aria-hidden="true"></canvas>
+        <div id="still"></div>
+        <div id="names" role="group" aria-label="Garments"></div>
+        <p id="facts"></p>
+        <div id="controls">
+            <fieldset id="colours" aria-label="Colour"></fieldset>
+            <button type="button" id="turn">Turn</button>
+            <button type="button" id="facts-button" aria-expanded="false" aria-controls="facts">Details</button>
+            <a id="email" href="#" hidden>Email</a>
+        </div>
+        <p class="visually-hidden" id="said" role="status"></p>
+        <noscript>
+            <img src="assets/images/studio/moses-black-front.webp" alt="Moses, a blue-black knit sweater">
+            <img src="assets/images/studio/nido-phthalo-green-front.webp" alt="Nido, a green cropped pullover">
+            <img src="assets/images/studio/octo-black-front.webp" alt="Octo, a black hooded shell jacket">
+        </noscript>
     </main>
-
-    <dialog class="piece-detail" id="piece-detail" aria-labelledby="piece-detail-name">
-        <button type="button" id="piece-close">Close</button>
-        <div id="piece-content"></div>
-    </dialog>
-
-    <script src="scripts/studio.js?v=20270102"></script>
 </body>
 </html>

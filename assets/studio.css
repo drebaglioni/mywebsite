@@ -1,161 +1,132 @@
-/* Studio: a garment and its name. Everything else is a click away. */
-:root { --room: #282e41; --header-ink: #f2f0e6; }
-
-.studio-error { padding: 200px var(--gutter); color: #f2f0e6; }
-
-.piece {
-    position: relative;
-    height: 100svh;
-    min-height: 620px;
-    background: var(--wall);
-    color: var(--on-wall);
-    overflow: hidden;
-    transition: background-color 500ms linear;
+/* Studio: one garment in a coloured room, three names, and as little else as possible.
+   With moving cloth the names are painted by scripts/room.js; the buttons sit exactly on top. */
+@font-face {
+    font-family: "Boldonse";
+    src: url("fonts/Boldonse-latin.woff2") format("woff2");
+    font-display: block;
 }
 
-.piece-photo {
+:root {
+    --room: #f2b01e;
+    --on-room: #141a38;
+    --header-ink: var(--on-room);
+    --display: "Boldonse", "Arial Black", sans-serif;
+}
+
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { color: var(--on-room); font-family: var(--display); transition: background-color 600ms linear; }
+
+#room { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: pinch-zoom; }
+#room, #still { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* ---------- Header ---------- */
+.site-header { font: 400 13px/1 var(--display); transition: color 200ms linear var(--wait-head, 0ms); }
+.site-name { font-weight: 400; }
+.site-links a { background-position-y: calc(50% + 1.1em); }
+.menu-button { font: 400 14px/1 var(--display); }
+.site-menu nav a { font-weight: 400; font-size: clamp(30px, 10vw, 72px); line-height: 1.35; letter-spacing: 0; }
+
+/* ---------- Names ---------- */
+#names button {
     position: absolute;
-    top: 0;
-    left: 50%;
-    width: max(58vw, 80svh);
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 34%;
-    cursor: pointer;
-    transform: translateX(-54%);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-}
-
-.piece-name {
-    position: absolute;
-    bottom: calc(var(--gutter) * 0.7);
-    left: var(--gutter);
-    margin-left: -0.05em;
-    font-size: min(15vw, 38svh);
-    font-stretch: 125%;
-    line-height: 0.8;
-    pointer-events: none;
-}
-
-.piece-side {
-    position: absolute;
-    right: var(--gutter);
-    bottom: var(--gutter);
-    width: 21vw;
-    min-width: 220px;
-}
-
-.piece-dots { display: flex; align-items: center; min-height: 44px; margin: 0 0 0 -13px; }
-
-.dot {
-    width: 44px;
-    height: 44px;
-    padding: 13px;
+    padding: 0;
     border: 0;
     background: none;
+    color: transparent;
+    font: 400 1em/1.26 var(--display);
+    height: 1.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: transform 500ms var(--ease);
 }
 
-.dot::before {
-    content: "";
-    display: block;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--dot);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-wall) 55%, transparent);
+#names button:focus-visible { outline: 3px solid var(--on-room); outline-offset: 2px; }
+
+/* ---------- Details ---------- */
+#facts {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    pointer-events: none;
+    clip-path: circle(0 at var(--x) var(--y));
+    visibility: hidden;
+    transition: clip-path 420ms cubic-bezier(0.5, 0, 0.7, 0.3), visibility 0s 420ms;
 }
 
-.dot[aria-pressed="true"]::before { box-shadow: 0 0 0 3px var(--wall), 0 0 0 5px var(--on-wall); }
+#facts.open {
+    clip-path: circle(140vmax at var(--x) var(--y));
+    visibility: visible;
+    transition: clip-path 1100ms cubic-bezier(0.3, 0, 0.3, 1) 60ms, visibility 0s;
+}
 
-.piece-actions { display: flex; flex-direction: column; align-items: flex-start; }
+#facts span {
+    position: absolute;
+    line-height: 1.26;
+    height: 1.19em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
 
-.text-button {
-    display: inline-flex;
+/* ---------- Buttons ---------- */
+#controls {
+    position: absolute;
+    left: var(--gutter);
+    bottom: 0;
+    display: flex;
     align-items: center;
+    gap: 26px;
+    height: 84px;
+    padding-bottom: env(safe-area-inset-bottom);
+    font-size: 15px;
+    transition: color 200ms linear var(--wait-foot, 0ms);
+}
+
+#controls [hidden] { display: none; }
+
+#controls > button,
+#controls > a {
     min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.24em;
+    line-height: 44px;
+    text-decoration: none;
 }
 
-.text-button:hover { text-decoration-thickness: 3px; }
+#controls > button:hover,
+#controls > a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.45em; }
 
-.piece-detail {
-    position: fixed;
-    inset: 0 0 0 auto;
-    width: min(620px, 48vw);
-    height: 100%;
-    max-width: none;
-    max-height: none;
+#colours { display: flex; margin: 0 4px 0 -9px; padding: 0; border: 0; }
+#colours label { display: grid; place-items: center; width: 40px; height: 44px; cursor: pointer; }
+
+/* Each colour is a small O. The one on show is filled in. */
+#colours input {
+    appearance: none;
+    width: 24px;
+    height: 24px;
     margin: 0;
-    padding: 0;
-    border: 0;
-    background: var(--paper);
-    color: var(--ink);
-    overflow-y: auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 4.5px, var(--dot) 5.2px);
+    box-shadow: 0 0 0 1.5px var(--on-room);
+    cursor: pointer;
+    transition: transform 300ms var(--ease);
 }
 
-.piece-detail::backdrop { background: rgba(11, 11, 12, 0.4); }
-.piece-detail[open] { animation: sheet-in 460ms var(--ease); }
-@keyframes sheet-in { from { transform: translateX(100%); } }
+#colours input:checked { background: var(--dot); transform: scale(1.12); }
+#colours label:hover input { transform: scale(1.2); }
 
-#piece-close {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: block;
-    min-height: var(--header);
-    margin-left: auto;
-    padding: 0 24px;
-    border: 0;
-    background: var(--paper);
-    font-weight: 700;
-}
+/* ---------- Still pictures ---------- */
+#still { position: absolute; display: none; }
+#still img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.32)); }
+.is-still #room { display: none; }
+.is-still #still { display: block; }
+.is-still #names button { color: color-mix(in oklab, var(--on-room) 26%, var(--room)); }
+.is-still #names button[aria-pressed="true"] { color: var(--on-room); }
+.is-still #names:has([inert]) button[inert] { visibility: hidden; }
 
-#piece-content { padding: 0 24px 48px; }
-#piece-content img { width: 100%; height: auto; }
-#piece-content h2 { margin-top: 32px; font-size: clamp(44px, 5vw, 80px); font-stretch: 110%; }
-#piece-content p { margin: 12px 0 0; font-size: 20px; }
-#piece-content .text-button { margin-top: 24px; font-size: 20px; }
+noscript img { position: relative; display: inline-block; width: 32%; height: 90vh; object-fit: contain; }
 
-/* Long names make room for the buttons on upright tablets. */
-@media (max-width: 960px) {
-    .piece-name { font-size: min(13vw, 38svh); }
-}
-
-@media (max-width: 760px) {
-    .piece { height: auto; min-height: 0; padding: 0 var(--gutter) 40px; }
-
-    .piece-photo {
-        position: relative;
-        left: auto;
-        width: calc(100% + var(--gutter) * 2);
-        max-width: none;
-        height: min(128vw, 100svh - 6.8vw - 92px);   /* leaves room for the name and the buttons on a short screen */
-        margin: 0 calc(var(--gutter) * -1);
-        transform: none;
-        -webkit-mask-image: linear-gradient(#000 82%, transparent);
-        mask-image: linear-gradient(#000 82%, transparent);
-    }
-
-    .piece-name { position: relative; bottom: auto; left: auto; margin-top: -0.5em; font-size: 22.6vw; font-stretch: 100%; }
-    .piece-side {
-        position: relative;
-        right: auto;
-        bottom: auto;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        width: auto;
-        min-width: 0;
-        margin-top: 28px;
-    }
-    .piece-actions { flex-direction: row; gap: 24px; margin-left: auto; }
-    .piece-detail { inset: auto 0 0; width: 100%; height: 88svh; }
-    @keyframes sheet-in { from { transform: translateY(100%); } }
+@media (max-aspect-ratio: 92/100) {
+    #controls { left: 16px; right: 16px; gap: 22px; height: calc(64px + env(safe-area-inset-bottom)); }
+    #colours { margin-right: auto; }
 }

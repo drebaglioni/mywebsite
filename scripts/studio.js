@@ -1,94 +1,541 @@
-// Studio Baglioni: one garment per screen. The wall takes the colour of the photograph.
-(() => {
-    const collection = document.getElementById('collection');
-    const detail = document.getElementById('piece-detail');
-    const content = document.getElementById('piece-content');
-    const CONTACT = 'aristotlecheckmate@gmail.com';
+/* Studio: one garment at a time hangs in a coloured room as moving cloth.
+   Every name has an O. A garment leaves by being pulled through one, and the next comes out of its own.
+   Needs scripts/cloth.js (how fabric moves) and scripts/room.js (how it is drawn).
+   Without WebGL, or with motion turned off, the same page shows still pictures. */
+(async () => {
+    'use strict';
 
-    const luminance = (hex) => {
-        const [r, g, b] = [1, 3, 5].map((start) => {
-            const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
-            return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    const FONT = 'Boldonse', CAP = 1.19, LINE = 1.26;       // capital height and matching line height, in font sizes
+    const PITCH = 0.93;                                     // the O's touch, like links in a chain
+    const EMAIL = 'aristotlecheckmate@gmail.com';
+
+    const $ = (selector) => document.querySelector(selector);
+    const make = (tag, props = {}, ...children) => { const el = Object.assign(document.createElement(tag), props); el.append(...children); return el; };
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const idle = () => new Promise((done) => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 600 }) : setTimeout(done, 60)));
+
+    const canvas = $('#room'), names = $('#names'), facts = $('#facts'), colours = $('#colours'), turnButton = $('#turn'), factsButton = $('#facts-button'), email = $('#email'), said = $('#said'), still = $('#still');
+    const [{ lattice, pieces }] = await Promise.all([
+        fetch('data/swag.json?v=20270106').then((r) => r.json()),
+        document.fonts.load(`100px ${FONT}`).catch(() => {})
+    ]);
+
+    const now = { piece: 0, colour: 0, open: false };
+    const looks = pieces.map(() => 0);                      // the colour last chosen for each garment
+    const view = { words: [] };
+
+    // ------------------------------------------------------------ measuring and placing
+
+    const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const widthOf = (text) => { pen.font = `100px ${FONT}`; return pen.measureText(text.toUpperCase()).width / 100; };
+    /** Where the ink of a line starts and ends, in font sizes. */
+    const inkOf = (text) => { pen.font = `100px ${FONT}`; const m = pen.measureText(text.toUpperCase()); return [-m.actualBoundingBoxLeft / 100, m.actualBoundingBoxRight / 100]; };
+
+    /** Where the hole of the O sits, in font sizes from the start of the letter and the baseline. */
+    const ringOf = () => {
+        const z = 240, w = z * 2, c = make('canvas', { width: w, height: w }), g = c.getContext('2d', { willReadFrequently: true });
+        g.font = `${z}px ${FONT}`;
+        g.fillText('O', z * 0.4, z * 1.6);
+        const d = g.getImageData(0, 0, w, w).data, ink = (x, y) => d[(y * w + x) * 4 + 3] > 120;
+        let l = w, r = 0, t = w, b = 0;
+        for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (ink(x, y)) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        const cx = Math.round((l + r) / 2), cy = Math.round((t + b) / 2);
+        let hole = 0;
+        while (hole < z && !ink(cx + hole, cy)) hole++;
+        return { x: (cx - z * 0.4) / z, y: (cy - z * 1.6) / z, r: hole / z, half: (r - l) / 2 / z, wide: g.measureText('O').width / z };
+    };
+    const O = ringOf();
+    const spans = pieces.map((p) => ({ before: widthOf(p.name.slice(0, p.ring)), all: widthOf(p.name) }));
+    const left = Math.max(...spans.map((s) => s.before)), right = Math.max(...spans.map((s) => s.all - s.before));
+
+    names.append(...pieces.map((p, i) => {
+        const button = make('button', { type: 'button', textContent: p.name });
+        button.addEventListener('click', () => choose(i));
+        button.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') stage.tease(i, true); });
+        button.addEventListener('pointerleave', () => stage.tease(i, false));
+        return button;
+    }));
+
+    const place = () => {
+        const w = innerWidth, h = innerHeight, wide = w > h * 0.92, style = getComputedStyle(document.documentElement);
+        const gutter = parseFloat(style.getPropertyValue('--gutter')) || parseFloat(getComputedStyle($('.site-header')).paddingLeft);
+        const head = $('.site-header').offsetHeight, foot = $('#controls').offsetHeight;
+        const tall = CAP * (1 + PITCH * (pieces.length - 1));
+        const room = wide ? w * 0.535 - gutter * 0.5 : w - gutter * 2;
+        const size = Math.min(room / (left + right), (wide ? (h - head - foot) * 0.94 : h * 0.345) / tall);
+        const block = tall * size, line = CAP * PITCH * size;
+        const top = wide ? head + (h - head - foot - block) / 2 : h - foot - block;
+        const start = wide ? gutter : (w - (left + right) * size) / 2;
+        const words = pieces.map((p, i) => {
+            const x = start + (left - spans[i].before) * size, y = top + i * line;
+            const ring = { x: x + (spans[i].before + O.x) * size, y: y + (CAP + O.y) * size, r: O.r * size, half: O.half * size };
+            const button = names.children[i];
+            Object.assign(button.style, { left: `${x}px`, top: `${y}px`, fontSize: `${size}px` });
+            return { ...(view.words[i] || { on: i === now.piece ? 1 : 0, open: 0, swell: 0, speed: 0, wish: 0, flow: 0, shift: 0 }), x, y, size, ring, width: spans[i].all * size };
         });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const inner = wide ? start + (left + right) * size + gutter : gutter * 0.5;
+        const box = wide ? { x: inner, y: head, w: w - inner - gutter, h: h - head - gutter * 0.75 } : { x: inner, y: head, w: w - inner * 2, h: top - head - 10 };
+        Object.assign(view, { w, h, wide, gutter, head, foot, size, line, top, start, words, box, span: (left + right) * size, middle: { x: box.x + box.w / 2, y: box.y + box.h / 2 } });
+        Object.assign(still.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+        write();
     };
 
-    function element(tag, properties = {}, children = []) {
-        const node = Object.assign(document.createElement(tag), properties);
-        node.append(...children);
-        return node;
-    }
+    /** The chosen name moves to the top, and the facts stand under it, every line exactly as wide as the name. */
+    const write = () => {
+        const { name, facts: lines } = pieces[now.piece], word = view.words[now.piece], [from, to] = inkOf(name), gap = view.size * 0.11;
+        const start = view.top + CAP * view.size + gap, inks = lines.map(inkOf), full = (to - from) * view.size;
+        const need = CAP * full * inks.reduce((sum, [l, r]) => sum + 1 / (r - l), 0) + gap * (lines.length - 1), wide = full * Math.min(1, (view.h - view.foot + 12 - start) / need);
+        let y = start;
+        facts.replaceChildren(...lines.map((text, i) => {
+            const [l, r] = inks[i], size = wide / (r - l), el = make('span', { textContent: text });
+            Object.assign(el.style, { left: `${word.x + from * view.size - l * size}px`, top: `${y}px`, fontSize: `${size}px` });
+            y += CAP * size + gap;
+            return el;
+        }));
+        facts.style.setProperty('--x', `${word.ring.x}px`);
+        facts.style.setProperty('--y', `${word.ring.y - now.piece * view.line}px`);
+    };
 
-    function openDetail(piece) {
-        content.replaceChildren(
-            element('img', { src: piece.close, alt: `${piece.name}, close-up of the fabric` }),
-            element('h2', { className: 'display', id: 'piece-detail-name', textContent: piece.name }),
-            element('p', { textContent: piece.facts }),
-            element('a', { className: 'text-button', textContent: 'Email', href: `mailto:${CONTACT}?subject=${encodeURIComponent(piece.name)}` })
-        );
-        detail.showModal();
-        detail.scrollTop = 0;
-    }
+    // ------------------------------------------------------------ the words and buttons
 
-    function buildPiece(piece, index) {
-        const state = { colour: 0, view: 'front' };
-        const photo = element('img', { className: 'piece-photo', width: 1122, height: 1402, loading: index ? 'lazy' : 'eager' });
-        const turn = element('button', { type: 'button', className: 'text-button', textContent: 'Turn' });
-        const details = element('button', { type: 'button', className: 'text-button', textContent: 'Details' });
-        const dots = piece.colorways.map((colour, position) => {
-            const dot = element('button', { type: 'button', className: 'dot', ariaLabel: colour.name, title: colour.name });
-            dot.style.setProperty('--dot', colour.swatch);
-            dot.addEventListener('click', () => { state.colour = position; update(); });
-            return dot;
-        });
-        const section = element('section', { className: 'piece', id: piece.id }, [
-            photo,
-            element('h2', { className: 'display piece-name', textContent: piece.name }),
-            element('div', { className: 'piece-side' }, [
-                ...(dots.length > 1 ? [element('div', { className: 'piece-dots' }, dots)] : []),
-                element('div', { className: 'piece-actions' }, [turn, details])
-            ])
-        ]);
-
-        function update() {
-            const colour = piece.colorways[state.colour];
-            const wall = colour[`${state.view}_backdrop`];
-            const light = luminance(wall) > 0.2;
-            section.style.setProperty('--wall', wall);
-            section.style.setProperty('--on-wall', light ? '#0b0b0c' : '#f2f0e6');
-            photo.src = colour[state.view];
-            photo.alt = `${piece.name}, ${colour.name}, ${state.view}`;
-            turn.ariaLabel = state.view === 'front' ? 'Turn to the back' : 'Turn to the front';
-            dots.forEach((dot, position) => dot.setAttribute('aria-pressed', String(position === state.colour)));
-            paintHeader();
+    /** head and foot: how long the new colour takes to reach the menu and the buttons, in ms. */
+    const dress = (head = 0, foot = 0) => {
+        const p = pieces[now.piece], look = p.colours[now.colour], root = document.documentElement;
+        root.style.setProperty('--wait-head', `${head}ms`);
+        root.style.setProperty('--wait-foot', `${foot}ms`);
+        [...names.children].forEach((b, i) => { b.setAttribute('aria-pressed', i === now.piece); b.inert = now.open && i !== now.piece; b.style.transform = now.open && i === now.piece ? `translateY(${-i * view.line}px)` : ''; });
+        root.style.setProperty('--room', look.room);
+        root.style.setProperty('--on-room', look.ink);
+        $('meta[name="theme-color"]').content = look.room;
+        if (colours.dataset.piece !== p.id) {
+            colours.dataset.piece = p.id;
+            colours.replaceChildren(...p.colours.map((c, i) => {
+                const input = make('input', { type: 'radio', name: 'colour', value: i, checked: i === now.colour });
+                input.addEventListener('change', () => dye(i, input));
+                const label = make('label', {}, input, make('span', { className: 'visually-hidden', textContent: c.name }));
+                label.style.setProperty('--dot', c.swatch);
+                return label;
+            }));
         }
+        colours.querySelectorAll('input').forEach((input, i) => { input.checked = i === now.colour; });
+        colours.hidden = p.colours.length < 2;
+        turnButton.hidden = !look.back;
+        factsButton.textContent = now.open ? 'Close' : 'Details';
+        factsButton.setAttribute('aria-expanded', now.open);
+        email.hidden = !now.open;
+        facts.classList.toggle('open', now.open);
+        facts.inert = !now.open;
+        said.textContent = `${p.name}, ${look.name}`;
+    };
 
-        [turn, photo].forEach((part) => part.addEventListener('click', () => { state.view = state.view === 'front' ? 'back' : 'front'; update(); }));
-        details.addEventListener('click', () => openDetail(piece));
-        collection.append(section);
-        update();
-    }
+    const open = (yes) => { if (yes === now.open) return; now.open = yes; if (yes) write(); dress(); };
 
-    // The menu takes the text colour of whichever garment is behind it.
-    function paintHeader() {
-        const under = [...document.querySelectorAll('.piece')]
-            .find((section) => section.getBoundingClientRect().bottom > 32);
-        const colour = under ? getComputedStyle(under).color : '';
-        document.documentElement.style.setProperty('--header-ink', colour);
-    }
-
-    document.getElementById('piece-close').addEventListener('click', () => detail.close());
-    detail.addEventListener('click', (event) => { if (event.target === detail) detail.close(); });
-    window.addEventListener('scroll', paintHeader, { passive: true });
-
-    fetch('data/swag.json?v=20270102')
-        .then((response) => {
-            if (!response.ok) throw new Error(`Studio data returned ${response.status}`);
-            return response.json();
-        })
-        .then((pieces) => pieces.forEach(buildPiece))
-        .catch((error) => {
-            collection.append(element('p', { className: 'studio-error', textContent: 'This page did not load. Try again.' }));
-            console.error(error);
+    const choose = (i, through = null) => {
+        if (i === now.piece) { if (now.open) open(false); else stage.poke(); return; }
+        stage.queue(() => {
+            Object.assign(now, { piece: i, colour: looks[i], open: false });
+            dress(700, 760);
+            return stage.change(i, through);
         });
+    };
+    const next = (by) => choose((now.piece + by + pieces.length) % pieces.length);
+    const dye = (i, from) => {
+        if (i === now.colour) return;
+        const r = from.getBoundingClientRect();
+        stage.queue(() => {
+            looks[now.piece] = now.colour = i;
+            dress(420, 0);
+            return stage.dye(i, r.x + r.width / 2, r.y + r.height / 2);
+        });
+    };
+
+    email.href = `mailto:${EMAIL}?subject=Studio`;
+    turnButton.addEventListener('click', () => stage.turn());
+    factsButton.addEventListener('click', () => open(!now.open));
+    addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') open(false);
+        if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || $('#site-menu').matches(':popover-open')) return;
+        const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (by) { e.preventDefault(); next(by); }
+    });
+    // One turn of the wheel or one push on a trackpad is one garment, however long it glides on.
+    let wheeled = 0;
+    addEventListener('wheel', (e) => {
+        if (e.ctrlKey || $('#site-menu').matches(':popover-open')) return;
+        const fresh = e.timeStamp - wheeled > 170, much = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (Math.abs(much) < 4 && fresh) return;
+        wheeled = e.timeStamp;
+        if (fresh) next(Math.sign(much));
+    }, { passive: true });
+
+    // ------------------------------------------------------------ still pictures
+
+    const stillStage = () => {
+        document.documentElement.classList.add('is-still');
+        let back = false;
+        const show = () => {
+            const look = pieces[now.piece].colours[now.colour], side = back ? look.back : look.front;
+            still.replaceChildren(make('img', { src: side.image, width: side.size[0], height: side.size[1], alt: `${pieces[now.piece].name}, ${look.name.toLowerCase()}${back ? ', from the back' : ''}` }));
+        };
+        const start = () => { back = false; show(); };
+        return { queue: (job) => job(), change: start, dye: show, turn: () => { back = !back; show(); }, poke() {}, tease() {}, start, placed() {} };
+    };
+
+    // ------------------------------------------------------------ moving cloth
+
+    const movingStage = () => {
+        const room = new Room(canvas), files = new Map(), pictures = new Map();
+        const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: 0, here: false };
+        const wave = { x: 0, y: 0, r: 1e5 };
+        const scene = { eye: [0, 0, 1], light: [0, 0, 0], sun: [0, 0, 1], pointer: [0, 0, 0], wave: [0, 0, 1e5, 60], veil: [0, 0, 0], words: view.words, garments: [] };
+        const lean = [0, 0];
+        let time = 0, ratio = Math.min(devicePixelRatio || 1, 2), veil = 0, hand = null, change = null, dyeing = null, waiting = null, busy = false, haste = 1;
+
+        // ---- pictures
+
+        const picture = (src) => {
+            if (!files.has(src)) files.set(src, (async () => { const i = new Image(); i.src = src; await i.decode(); return i; })());
+            return files.get(src);
+        };
+        const load = (piece, colour) => {
+            const look = pieces[piece].colours[colour], key = look.front.image;
+            if (!pictures.has(key)) {
+                pictures.set(key, (async () => {
+                    const sides = await Promise.all(['front', 'back'].filter((s) => look[s]).map(async (s) => {
+                        const [p, relief] = await Promise.all([picture(look[s].image), picture(look[s].relief)]);
+                        return { picture: p, relief, tall: look[s].box[3] - look[s].box[1] };
+                    }));
+                    const made = room.look(sides);
+                    for (const s of ['front', 'back']) if (look[s]) for (const f of ['image', 'relief']) files.delete(look[s][f]);
+                    return made;
+                })());
+            }
+            return pictures.get(key);
+        };
+        /** The place in one colour's own picture that matches a point on the garment. */
+        const spot = (piece, colour, made, side, x, y) => {
+            const all = pieces[piece].colours, has = all[0].back ? side : 'front', first = all[0][has], look = all[colour][has], [x0, y0, x1, y1] = first.box, tall = y1 - y0;
+            let u = clamp(((x0 + x1) / 2 + (side === 'back' && has === 'back' ? -x : x) * tall) / first.size[0]), v = clamp(((y0 + y1) / 2 + y * tall) / first.size[1]);
+            if (look.map) {
+                const [lx, ly] = lattice, gx = u * (lx - 1), gy = v * (ly - 1), i = Math.min(lx - 2, Math.floor(gx)), j = Math.min(ly - 2, Math.floor(gy)), a = gx - i, b = gy - j, at = (p, q) => look.map[(j + q) * lx + i + p];
+                [u, v] = [0, 1].map((k) => clamp(lerp(lerp(at(0, 0)[k], at(1, 0)[k], a), lerp(at(0, 1)[k], at(1, 1)[k], a), b)));
+            }
+            const s = made.spots[has === 'back' ? 1 : 0];
+            return [s.x + u * s.w, v * s.h];
+        };
+
+        // ---- garments
+
+        const garments = pieces.map((p, i) => {
+            const { x, y, step, across, cover } = p.shape, down = cover.length / across;
+            const solid = (px, py) => {
+                const fx = (px - x) / step, fy = (py - y) / step, a = Math.floor(fx), b = Math.floor(fy), at = (q, r) => (q < 0 || r < 0 || q >= across || r >= down ? 0 : cover.charCodeAt(r * across + q) - 48);
+                return lerp(lerp(at(a, b), at(a + 1, b), fx - a), lerp(at(a, b + 1), at(a + 1, b + 1), fx - a), fy - b) / 9;
+            };
+            return { piece: i, p, solid, state: 'away', yaw: 0, turned: 0, speed: 0, tip: 0, tipSpeed: 0, wanted: false, word: i, shine: p.shine, lining: !p.colours[0].back };
+        });
+        const cut = (g) => {
+            if (g.cloth) return;
+            const { x, y, step, across, cover } = g.p.shape;
+            g.cloth = new Cloth([x, y, x + step * (across - 1), y + step * (cover.length / across - 1)], g.solid);
+            g.sewn = room.sew(g.cloth);
+            g.spots = new Float32Array(g.cloth.n * 8);
+            fit(g);
+        };
+        const fit = (g) => {
+            const { front, back } = g.p.colours[0], aspect = Math.max(...[front, back].filter(Boolean).map(({ box: [x0, y0, x1, y1] }) => (x1 - x0) / (y1 - y0)));
+            g.size = Math.min(view.box.h * 0.94, view.box.w * 0.94 / aspect);
+            g.at = view.middle;
+        };
+        /** Puts one colour on a garment, with a second waiting to wash over it. */
+        const wear = (g, from, to = null) => {
+            const { cloth, spots } = g, a = from.made, b = (to || from).made, half = cloth.n * 4;
+            for (let i = 0; i < cloth.n; i++) for (const [s, side] of [[0, 'front'], [half, 'back']]) {
+                spots.set(spot(g.piece, from.colour, a, side, cloth.restX[i], cloth.restY[i]), s + i * 4);
+                spots.set(spot(g.piece, (to || from).colour, b, side, cloth.restX[i], cloth.restY[i]), s + i * 4 + 2);
+            }
+            room.put(g.sewn.spots, cloth.nx, cloth.ny * 2, spots);
+            g.colour = from.colour; g.from = a; g.to = to && b;
+        };
+        const ready = async (piece, colour) => {
+            const g = garments[piece], made = await load(piece, colour);
+            cut(g);
+            if (g.colour !== colour || !g.from) wear(g, { made, colour });
+            return g;
+        };
+
+        const hang = (g) => g.cloth.pose({
+            yaw: g.yaw + Math.sin(time * 0.55) * 0.09 + lean[0] * 0.5, pitch: Math.sin(time * 0.43 + 1) * 0.035 + lean[1] * 0.18, roll: Math.sin(time * 0.37 + 2) * 0.016,
+            x: Math.sin(time * 0.31) * 0.008 + (hand ? hand.dx * 0.16 : 0), y: Math.sin(time * 0.8) * 0.008 + (hand ? hand.dy * 0.12 : 0), z: DEPTH + Math.sin(time * 0.5) * 0.01
+        });
+        const DEPTH = 0.13;
+        const ringFor = (g, word) => { const r = view.words[word].ring; return { x: (r.x - g.at.x) / g.size, y: (r.y - g.at.y) / g.size, r: r.r / g.size }; };
+        const aim = (g, word, from) => { g.word = word; g.cloth.aim(ringFor(g, word), from); room.put(g.sewn.pull, g.cloth.nx, g.cloth.ny, g.cloth.pull, 'RG32F'); };
+        const enter = (g) => { g.yaw = g.turned = g.speed = 0; hang(g); aim(g, g.piece, [g.cloth.tx, g.cloth.ty, g.cloth.tz]); };
+
+        // ---- changing outfits
+
+        const OUT = 0.86, IN = 0.95, TIP = 0.25, IN_SWIRL = { swirl: -0.5, late: 0.2 }, OUT_SWIRL = { swirl: 0.55, late: 0.24 };
+        const flood = (look, x, y) => {
+            Object.assign(scene, { roomA: scene.roomB, inkA: scene.inkB, roomB: rgb(look.room), inkB: rgb(look.ink) });
+            Object.assign(wave, { x, y, r: 0 });
+        };
+        const reach = () => Math.hypot(Math.max(wave.x, view.w - wave.x), Math.max(wave.y, view.h - wave.y)) + 260;
+
+        /** How far through a garment is when only its tip shows, this far out of the ring. */
+        const showing = (g, tip) => { const { far } = g.cloth.ride; return clamp((far - tip) / (far + 0.24)); };
+
+        const changeTo = async (piece, through) => {
+            const g = await ready(piece, looks[piece]), old = garments.find((o) => o.state === 'here');
+            if (g.state !== 'tease') enter(g);
+            const puff = g.state === 'tease' ? 1 : 0, from = puff ? showing(g, lerp(-0.2, TIP, g.tip)) : 1;
+            hand = null;
+            await new Promise((done) => {
+                const by = through ?? old?.piece;
+                change = { t: 0, g, old, from, puff, by, start: !old ? 0 : by === piece ? 0.7 : 0.48, done };
+                if (old) { old.state = 'leaving'; aim(old, by, [old.cloth.x, old.cloth.y, old.cloth.z]); }
+                g.state = 'next';
+            });
+        };
+        const dyeTo = async (colour, x, y) => {
+            const g = garments[now.piece], from = { made: g.from, colour: g.colour }, made = await load(now.piece, colour);
+            wear(g, from, { made, colour });
+            flood(g.p.colours[colour], x, y);
+            await new Promise((done) => { dyeing = { g, made, colour, done }; });
+        };
+        const queue = async (job) => {
+            waiting = job;
+            if (busy) { haste = 1.7; return; }
+            busy = true;
+            while (waiting) { const next = waiting; waiting = null; if (!waiting) haste = 1; await next(); }
+            busy = false; haste = 1;
+        };
+
+        const advance = (dt) => {
+            for (const w of view.words) { w.wish = 0; w.flow = 0; }
+            if (change) {
+                const { g, old } = change, t = change.t += dt * haste;
+                if (old && old.state === 'leaving') {
+                    const k = clamp(t / OUT), w = view.words[change.by];
+                    old.cloth.through((1 + OUT_SWIRL.late) * Math.pow(k, 2.3), dt, time, OUT_SWIRL);
+                    if (k < 0.97) w.wish = 1;
+                    w.flow = smooth(0.35, 0.6, k) * smooth(1, 0.9, k);
+                    if (k === 1) old.state = 'away';
+                }
+                if (t >= change.start) {
+                    const k = clamp((t - change.start) / IN), w = view.words[g.piece];
+                    if (g.state === 'next') { g.state = 'coming'; if (scene.roomB) flood(g.p.colours[g.colour], w.ring.x, w.ring.y); }
+                    const puff = change.puff * (1 - smooth(0, 0.22, k)), gone = (change.from + IN_SWIRL.late) * Math.pow(1 - k, 2.5) - IN_SWIRL.late * puff;
+                    g.cloth.through(gone, dt, time, { ...IN_SWIRL, puff });
+                    if (k < 0.8) w.wish = 1;
+                    w.flow = Math.max(w.flow, smooth(0, 0.1, k) * smooth(0.75, 0.4, k));
+                    // the last of the way is left to the cloth itself, so it arrives with a swing
+                    if (k > 0.5 && gone < 0.014) { g.cloth.ride = null; g.state = 'here'; const { done } = change; change = null; done(); }
+                }
+            }
+            for (const g of garments) {
+                if (g.state !== 'tease' && !(g.wanted && g.state === 'away' && g.from && !busy)) continue;
+                if (g.state === 'away') { enter(g); g.state = 'tease'; g.tip = 0; }
+                g.tipSpeed += (((g.wanted && !busy ? 1 : 0) - g.tip) * 130 - g.tipSpeed * 13) * dt;
+                g.tip += g.tipSpeed * dt;
+                g.cloth.through(showing(g, lerp(-0.2, TIP, g.tip)), dt, time, { ...IN_SWIRL, puff: 1 });
+                view.words[g.piece].wish = clamp(g.tip * 3);
+                if (g.tip < 0.01 && !g.wanted) { g.state = 'away'; g.tipSpeed = 0; }
+            }
+            if (dyeing && wave.r > reach()) {
+                const { g, made, colour, done } = dyeing;
+                wear(g, { made, colour }); dyeing = null; done();
+            }
+            const most = Math.max(view.w, view.h);
+            if (wave.r < 1e5) wave.r += dt * haste * most * (0.5 + wave.r / most * 1.7);
+        };
+
+        // ---- one moment
+
+        const tick = (dt) => {
+            time += dt;
+            const most = Math.max(view.w, view.h), { middle } = view, ease = (rate) => 1 - Math.exp(-dt * rate);
+            const want = pointer.here ? [(pointer.x - middle.x) / view.w, (pointer.y - middle.y) / view.h] : [Math.sin(time * 0.4) * 0.12 - 0.08, Math.cos(time * 0.33) * 0.1 - 0.1];
+            const shine = pointer.here ? [pointer.x, pointer.y] : [middle.x - view.w * 0.2 + Math.sin(time * 0.4) * view.w * 0.08, middle.y - view.h * 0.34];
+            for (const i of [0, 1]) { lean[i] += (want[i] - lean[i]) * ease(3); scene.light[i] += (shine[i] - scene.light[i]) * ease(5); }
+            scene.light[2] = most * 0.42;
+            scene.eye = [middle.x, middle.y, most * 1.7];
+            scene.sun = [middle.x + (scene.light[0] - middle.x) * 0.55 - view.w * 0.05, middle.y + (scene.light[1] - middle.y) * 0.55 - view.h * 0.55, most * 0.95];
+            pointer.on += ((pointer.here ? 1 : 0) - pointer.on) * ease(4);
+            scene.pointer = [pointer.x, pointer.y, pointer.on];
+
+            advance(dt);
+            for (const g of garments) if (g.state === 'here') {
+                const steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, weight = g.p.weight;
+                for (let i = 0; i < steps; i++) {
+                    g.speed += ((g.turned - g.yaw) * 62 - g.speed * 10.8) * h;
+                    g.yaw += g.speed * h;
+                    if (Math.abs(g.speed) > 0.02) g.cloth.spin(g.speed * h, DEPTH);
+                    hang(g);
+                    g.cloth.step(h, time, { weight, hand, whirl: g.speed * g.speed * 0.16, wind: pointer.here && !hand ? { x: (pointer.x - g.at.x) / g.size, y: (pointer.y - g.at.y) / g.size, vx: pointer.vx / g.size, vy: pointer.vy / g.size } : null });
+                }
+            }
+            pointer.vx *= Math.exp(-dt * 10); pointer.vy *= Math.exp(-dt * 10);
+
+            const shown = change && change.t < change.start && change.old ? change.old.piece : now.piece;
+            view.words.forEach((w, i) => {
+                w.on += ((i === shown ? 1 : garments[i].wanted ? 0.4 : 0) - w.on) * ease(7);
+                w.shift += ((now.open && i === now.piece ? -i * view.line : 0) - w.shift) * ease(9);
+                w.open += (w.wish - w.open) * ease(14);
+                w.speed += ((w.flow * 0.5 - w.swell) * 520 - w.speed * 13) * dt;
+                w.swell += w.speed * dt;
+            });
+            const ring = view.words[now.piece].ring;
+            veil += ((now.open ? 1 : 0) - veil) * ease(now.open ? 6 : 8);
+            scene.veil = [ring.x, ring.y + view.words[now.piece].shift, veil * view.span * 1.2];
+            scene.wave = [wave.x, wave.y, wave.r, 64];
+            scene.words = view.words;
+            scene.garments = garments.filter((g) => g.state !== 'away' && g.state !== 'next');
+            scene.crossing = scene.garments.length > 1 || Boolean(change || hand) || scene.garments.some((g) => Math.abs(g.speed) > 0.3);
+        };
+
+        // ---- hands
+
+        const local = (g, x, y) => { const k = (scene.eye[2] - DEPTH * g.size) / scene.eye[2]; return [((x - scene.eye[0]) * k + scene.eye[0] - g.at.x) / g.size, ((y - scene.eye[1]) * k + scene.eye[1] - g.at.y) / g.size]; };
+        const touching = (x, y) => { const g = garments.find((o) => o.state === 'here'); return g && !busy ? g.cloth.grip(...local(g, x, y), g.solid) : null; };
+        let press = null;
+        addEventListener('pointermove', (e) => {
+            if (pointer.here) { pointer.vx = lerp(pointer.vx, (e.clientX - pointer.x) * 60, 0.5); pointer.vy = lerp(pointer.vy, (e.clientY - pointer.y) * 60, 0.5); }
+            Object.assign(pointer, { x: e.clientX, y: e.clientY, here: true });
+            if (press && press.id === e.pointerId) {
+                press.most = Math.max(press.most, Math.hypot(e.clientX - press.x, e.clientY - press.y));
+                if (hand) {
+                    const g = garments.find((o) => o.state === 'here');
+                    if (!g) { hand = null; return; }
+                    // it follows the hand at first, then resists
+                    const [x, y] = local(g, e.clientX, e.clientY), far = Math.hypot(x - hand.x0, y - hand.y0) + 1e-6, give = far < 0.2 ? 1 : (0.2 + 0.2 * (1 - Math.exp((0.2 - far) / 0.2))) / far;
+                    const dx = (x - hand.x0) * give, dy = (y - hand.y0) * give;
+                    Object.assign(hand, { x: hand.x0 + dx, y: hand.y0 + dy, z: DEPTH + 0.1, dx, dy });
+                    // feed it into an O and it goes through
+                    const by = view.words.findIndex((w) => Math.hypot(w.ring.x - e.clientX, w.ring.y - e.clientY) < w.ring.half * 1.05);
+                    if (by >= 0 && !now.open) { hand = null; press = null; choose(by === now.piece ? (by + 1) % pieces.length : by, by); }
+                }
+            } else if (e.target === canvas && e.pointerType === 'mouse') canvas.style.cursor = touching(e.clientX, e.clientY) ? 'grab' : '';
+        });
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button) return;
+            Object.assign(pointer, { x: e.clientX, y: e.clientY, here: true });
+            const g = garments.find((o) => o.state === 'here');
+            press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, most: 0 };
+            hand = touching(e.clientX, e.clientY);
+            press.cloth = Boolean(hand);
+            if (hand) { const [x, y] = local(g, e.clientX, e.clientY); Object.assign(hand, { x0: x, y0: y, x, y, dx: 0, dy: 0 }); canvas.style.cursor = 'grabbing'; }
+            canvas.setPointerCapture(e.pointerId);
+        });
+        const release = (e) => {
+            if (!press || press.id !== e.pointerId) return;
+            const quick = e.timeStamp - press.at < 320, dx = e.clientX - press.x, dy = e.clientY - press.y, was = press;
+            hand = null; press = null; canvas.style.cursor = '';
+            if (e.type === 'pointerup') {
+                if (was.most < 8) { if (was.cloth) { if (pieces[now.piece].colours[0].back) stage.turn(); else stage.poke(); } else if (now.open) open(false); }
+                else if (quick && e.pointerType !== 'mouse' && was.most > 44) next(Math.abs(dx) > Math.abs(dy) ? -Math.sign(dx) : -Math.sign(dy));
+            }
+            if (e.pointerType !== 'mouse') pointer.here = false;
+        };
+        canvas.addEventListener('pointerup', release);
+        canvas.addEventListener('pointercancel', release);
+        document.documentElement.addEventListener('pointerleave', () => { pointer.here = false; });
+
+        // ---- the names, drawn once at the size they are shown
+
+        const paint = () => {
+            for (const [i, w] of view.words.entries()) {
+                const pad = Math.ceil(w.size * 0.42), frame = [w.x - pad, w.y - pad, w.width + pad * 2, CAP * w.size + pad * 2];
+                const c = make('canvas', { width: Math.ceil(frame[2] * ratio), height: Math.ceil(frame[3] * ratio) }), g = c.getContext('2d', { willReadFrequently: true }), cw = c.width, ch = c.height;
+                frame[2] = cw / ratio; frame[3] = ch / ratio;
+                g.scale(ratio, ratio);
+                g.font = `${w.size}px ${FONT}`;
+                g.fillText(pieces[i].name.toUpperCase(), pad, pad + CAP * w.size);
+                const d = g.getImageData(0, 0, cw, ch).data, out = new Uint8Array(cw * ch * 2), rx = (w.ring.x - frame[0]) * ratio, ry = (w.ring.y - frame[1]) * ratio, wide = w.ring.r * ratio;
+                for (let y = 0, k = 0; y < ch; y++) for (let x = 0; x < cw; x++, k++) {
+                    out[k * 2] = d[k * 4 + 3];
+                    out[k * 2 + 1] = Math.hypot(x + 0.5 - rx, y + 0.5 - ry) < wide + 3 ? 255 - d[k * 4 + 3] : 0;
+                }
+                w.frame = frame;
+                w.texture = room.word(w.texture, cw, ch, out);
+            }
+        };
+        const placed = () => {
+            room.size(view.w, view.h, ratio);
+            paint();
+            for (const g of garments) if (g.cloth) { fit(g); if (g.cloth.ride) aim(g, g.word, [g.cloth.ride.x, g.cloth.ride.y, g.cloth.ride.z]); }
+        };
+
+        // ---- running
+
+        // If drawing cannot keep up, draw fewer pixels; if that does not help, put them back.
+        const pace = { sum: 0, n: 0, before: 0, tried: 0 };
+        const watch = (ms) => {
+            if (busy || document.hidden || ms > 200 || pace.tried > 2) { pace.sum = pace.n = 0; return; }
+            pace.sum += ms;
+            if (++pace.n < 50) return;
+            const mean = pace.sum / pace.n;
+            pace.sum = pace.n = 0;
+            if (pace.before && mean > pace.before * 0.88) { ratio = pace.ratio; pace.tried = 3; placed(); }
+            else if (mean > 21 && ratio > 1) { Object.assign(pace, { before: mean, ratio }); pace.tried++; ratio = Math.max(1, ratio * 0.78); placed(); }
+            else pace.before = 0;
+        };
+        let last = 0;
+        const loop = (t) => {
+            if (!canvas.isConnected) return;
+            requestAnimationFrame(loop);
+            const ms = last ? t - last : 16;
+            last = t;
+            watch(ms);
+            tick(Math.min(ms / 1000, 0.034));
+            room.draw(scene);
+        };
+        canvas.addEventListener('webglcontextlost', () => { canvas.remove(); stage = stillStage(); stage.start(); });
+
+        const start = async () => {
+            const look = pieces[now.piece].colours[now.colour];
+            scene.roomA = scene.roomB = rgb(look.room);
+            scene.inkA = scene.inkB = rgb(look.ink);
+            scene.light = [view.middle.x - view.w * 0.2, view.middle.y - view.h * 0.3, 0];
+            tick(0.001);
+            requestAnimationFrame(loop);
+            document.documentElement.classList.add('is-moving');
+            const loading = ready(now.piece, now.colour);
+            // Arriving from another page: wait until the way in has opened up.
+            await window.arrival;
+            await loading;
+            await queue(() => changeTo(now.piece, null));
+            for (let c = 0; c < 4; c++) for (const [i, p] of pieces.entries()) {
+                if (!p.colours[c]) continue;
+                do await idle(); while (busy);
+                if (c) await load(i, c); else await ready(i, looks[i]);
+            }
+        };
+
+        return {
+            queue, placed, start, change: changeTo, dye: dyeTo,
+            turn() { const g = garments[now.piece]; if (g.state === 'here') g.turned += Math.PI; },
+            poke() { const g = garments[now.piece]; if (g.state === 'here') g.speed += 9; },
+            tease(i, yes) { garments[i].wanted = yes && i !== now.piece && !now.open; },
+            debug: { tick, draw: () => room.draw(scene), scene, garments, view, pointer, room, wave }
+        };
+    };
+
+    // ------------------------------------------------------------ begin
+
+    let stage = null;
+    place();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        try { stage = movingStage(); } catch (error) { console.warn(error); }
+    }
+    stage = stage || stillStage();
+    stage.placed();
+    dress();
+    let width = innerWidth, height = innerHeight;
+    addEventListener('resize', () => { if (innerWidth === width && innerHeight === height) return; width = innerWidth; height = innerHeight; place(); stage.placed(); });
+    window.studio = { stage, now, choose, next, open, view };
+    await stage.start();
 })();
