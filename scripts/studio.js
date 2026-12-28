@@ -540,7 +540,7 @@
         });
         const release = (e) => {
             if (!press || press.id !== e.pointerId) return;
-            const quick = e.timeStamp - press.at < 320, dx = e.clientX - press.x, dy = e.clientY - press.y, was = press;
+            const quick = e.timeStamp - press.at < (press.most > 90 ? 520 : 320), dx = e.clientX - press.x, dy = e.clientY - press.y, was = press;
             hand = null; press = null; canvas.style.cursor = '';
             if (e.type === 'pointerup') {
                 if (was.most < 8) { if (was.cloth) { if (pieces[now.piece].colours[0].back) stage.turn(); else stage.poke(); } else if (now.open) open(false); }

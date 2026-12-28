@@ -115,11 +115,11 @@
             this.vx.fill(0); this.vy.fill(0); this.vz.fill(0);
         }
 
-        /** Spins it about its own middle. Sleeves follow a little late and fly outwards. */
+        /** Spins it about its own middle. Each sleeve follows a little late, as one piece, so that its cuff never folds edge-on. */
         spin(angle, depth) {
             const { x, z, vx, vz, restX } = this;
             for (const i of this.list) {
-                const a = angle * (1 - 0.3 * smooth(0.12, 0.46, Math.abs(restX[i]))), c = Math.cos(a), s = Math.sin(a), dz = z[i] - depth;
+                const a = angle * (1 - 0.15 * smooth(0.14, 0.27, Math.abs(restX[i]))), c = Math.cos(a), s = Math.sin(a), dz = z[i] - depth;
                 const nx = x[i] * c + dz * s, nz = dz * c - x[i] * s;
                 x[i] = nx; z[i] = nz + depth;
                 const wx = vx[i] * c + vz[i] * s;
