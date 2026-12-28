@@ -154,7 +154,7 @@
         const target = clockAt() + (at >= length ? after / 160 : 0), most = step / 1400;
         clock = at < starts[3] || still ? target : clock + clamp(target - clock, -most, most);
         const { ink, warm, top: sky } = land.draw(view(still ? 3 : now / 1000));
-        if (dark ? ink > 126 : ink < 116) { dark = !dark; root.classList.toggle('dark', dark); }
+        if (dark ? ink > 150 : ink < 138) { dark = !dark; root.classList.toggle('dark', dark); }
         root.classList.toggle('warm', !dark && warm > 24);
         if (now - tinted > 300) {
             tinted = now;

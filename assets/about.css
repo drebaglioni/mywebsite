@@ -13,7 +13,8 @@
     color-scheme: light;
 }
 :root.warm { --link: #00006a; }
-:root.dark { --ink: #fff; --link: #a8d4ff; }
+:root.dark { --ink: #fff; --link: #cfe6ff; }
+:root.dark :is(header, #t) { text-shadow: var(--p) var(--p) 0 #000000a0; }
 
 * { box-sizing: border-box; }
 html { height: 100%; background: linear-gradient(#5cacec, #d2e6f3 60%) fixed; touch-action: pan-y pinch-zoom; }
