@@ -1,0 +1,12 @@
+The land on the About page (assets/land, drawn by scripts/land.js)
+
+Colours: contains modified Copernicus Sentinel data 2023 and 2024 (Sentinel-2,
+from the Registry of Open Data on AWS), relit for a different hour of the day.
+
+Heights: Terrain Tiles on AWS (Mapzen, Tilezen Joerd), which bring together
+  USGS 3DEP, SRTM and GMTED2010, courtesy of the U.S. Geological Survey
+  EU-DEM, produced using Copernicus data and information funded by the European Union
+  ETOPO1, courtesy of the U.S. National Oceanic and Atmospheric Administration
+  Environment Agency information (c) Environment Agency and database right 2016
+
+Letters: see assets/fonts/PixelSerif-LICENSE.txt

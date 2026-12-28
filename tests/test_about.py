@@ -5,14 +5,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = (ROOT / "about.html").read_text(encoding="utf-8")
 SCRIPT = (ROOT / "scripts" / "about.js").read_text(encoding="utf-8")
+LAND = (ROOT / "scripts" / "land.js").read_text(encoding="utf-8")
 STYLE = (ROOT / "assets" / "about.css").read_text(encoding="utf-8")
 
 
 class AboutTest(unittest.TestCase):
     def test_every_local_file_exists(self):
-        named = re.findall(r'(?:src|href)="(?!https?:)([^"?#]+)', PAGE)
-        named += ["assets/" + path for path in re.findall(r'url\("((?:fonts|images)/[^"]+)"\)', STYLE)]
-        self.assertGreater(len(named), 30)
+        named = re.findall(r'(?:src|href|srcset)="(?!https?:)([^"?#]+)', PAGE)
+        named += ["assets/" + path for path in re.findall(r'url\("(fonts/[^"]+)"\)', STYLE)]
+        places = re.findall(r"\{ name: '(\w+)'", LAND)
+        self.assertEqual(places, ["artegna", "wales", "princeton", "bay"])
+        for place in places:
+            named += [f"assets/land/{place}.webp", f"assets/land/{place}-heights.webp"]
+        self.assertGreater(len(named), 25)
         for path in named:
             self.assertTrue((ROOT / path).is_file(), path)
 
@@ -24,8 +29,19 @@ class AboutTest(unittest.TestCase):
         script = re.sub(r"pick\(\[(\"[^\"]*\")[^\]]*\]\)", r"\1", script)
         self.assertEqual(written, "".join(re.findall(r'"([^"]*)"', script)))
 
+    def test_flight_turns_where_the_story_does(self):
+        turns = re.findall(r"\{ go: '(\w+)' \}", SCRIPT)
+        self.assertEqual(turns, ["wales", "princeton", "bay", "evening", "days"])
+
+    def test_every_hour_has_its_colours(self):
+        hours = re.findall(r"^        (\w+): \{ top: \[", LAND, re.M)
+        colours = dict(re.findall(r"^        (\w+): '([0-9a-f]+)'", LAND, re.M))
+        self.assertEqual(len(hours), 9)
+        for hour in hours:
+            self.assertEqual(len(colours[hour]), 40 * 6, hour)
+
     def test_tape_controls_are_there(self):
-        for part in ("rewind", "forward", "place", "start", "menu", "clock", "box"):
+        for part in ("rewind", "forward", "place", "route", "player"):
             self.assertIn(f'id="{part}"', PAGE)
             self.assertIn(f"byId('{part}')", SCRIPT)
 

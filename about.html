@@ -3,82 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#008080">
+    <meta name="theme-color" content="#5cacec">
     <title>Andrea Baglioni</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/W95Sans-Bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/W95Sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/about.css?v=20270102">
+    <link rel="preload" href="assets/land/artegna.webp" as="image" type="image/webp">
+    <link rel="preload" href="assets/land/artegna-heights.webp" as="image" type="image/webp">
+    <link rel="stylesheet" href="assets/about.css?v=20270103">
     <link rel="stylesheet" href="assets/transitions.css">
     <script src="scripts/transitions.js?v=20270102"></script>
 </head>
 <body>
-    <div id="desktop">
-        <nav class="icons" aria-label="Pages">
-            <button class="icon" type="button" id="reopen"><img src="assets/images/about/desktop/about.png" width="32" height="32" alt=""><span>About</span></button>
-            <a class="icon" href="index.html" draggable="false"><img src="assets/images/about/desktop/home.png" width="32" height="32" alt=""><span>Home</span></a>
-            <a class="icon" href="projects.html" draggable="false"><img src="assets/images/about/desktop/projects.png" width="32" height="32" alt=""><span>Projects</span></a>
-            <a class="icon" href="other.html" draggable="false"><img src="assets/images/about/desktop/library.png" width="32" height="32" alt=""><span>Library</span></a>
-            <a class="icon" href="cinema.html" draggable="false"><img src="assets/images/about/desktop/cinema.png" width="32" height="32" alt=""><span>Cinema</span></a>
-            <a class="icon" href="swag.html" draggable="false"><img src="assets/images/about/desktop/studio.png" width="32" height="32" alt=""><span>Studio</span></a>
+    <canvas id="land" aria-hidden="true"></canvas>
+
+    <header>
+        <a href="index.html"><span class="wide">Andrea Baglioni</span><span class="slim">Home</span></a>
+        <nav aria-label="Pages">
+            <a href="about.html" aria-current="page">About</a>
+            <a href="projects.html">Projects</a>
+            <a href="other.html">Library</a>
+            <a href="cinema.html">Cinema</a>
+            <a href="swag.html">Studio</a>
         </nav>
+    </header>
 
-        <main class="window active" id="page">
-            <header class="caption">
-                <img src="assets/images/about/desktop/page.png" width="16" height="16" alt="">
-                <h1>About</h1>
-                <button class="shrink" type="button" aria-label="Minimize"></button>
-                <button class="grow" type="button" aria-label="Maximize"></button>
-                <button class="shut" type="button" aria-label="Close"></button>
-            </header>
-            <div class="sheet">
-                <p id="t"><span>I'm Andrea. I grew up in Artegna, a small town in Friuli, in the northeast of Italy. I went to school in Wales, in Merthyr Tydfil, then to Princeton, where I studied politics and wrote a thesis on Italy and the euro. I worked at Square, then Algolia, then five years at the Solana Foundation running its capital team. Now I lead AI at Footwork, a venture firm. I live in Berkeley. I'm learning Korean. I play chess. I support Inter. In July I ran the San Francisco half marathon in 1:27:49. I'm also </span><a href="fly-gambit.html">teaching a simulated fruit fly to walk a chessboard</a><span>.</span><i class="caret" aria-hidden="true"></i></p>
-            </div>
-            <div class="player">
-                <button type="button" id="rewind" aria-label="Rewind" aria-pressed="false"></button>
-                <button type="button" id="forward" aria-label="Fast forward" aria-pressed="false"></button>
-                <input type="range" id="place" min="0" max="1000" value="1000" aria-label="Position">
-            </div>
-        </main>
+    <main>
+        <p id="t"><span>I'm Andrea. I grew up in Artegna, a small town in Friuli, in the northeast of Italy. I went to school in Wales, in Merthyr Tydfil, then to Princeton, where I studied politics and wrote a thesis on Italy and the euro. I worked at Square, then Algolia, then five years at the Solana Foundation running its capital team. Now I lead AI at Footwork, a venture firm. I live in Berkeley. I'm learning Korean. I play chess. I support Inter. In July I ran the San Francisco half marathon in 1:27:49. My Duolingo streak is over 2,000 days.</span><i class="caret" aria-hidden="true"></i></p>
+    </main>
 
-        <section class="window" id="box" aria-labelledby="box-name" hidden>
-            <header class="caption">
-                <h2 id="box-name">Andrea Baglioni</h2>
-                <button class="shut" type="button" aria-label="Close"></button>
-            </header>
-            <div class="about">
-                <div class="portrait"><img src="assets/images/about/desktop/portrait.png" width="80" height="104" alt=""></div>
-                <nav class="links" aria-label="Elsewhere">
-                    <a href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer"><img src="assets/images/about/desktop/mind.png" width="32" height="32" alt=""><span>Mind</span></a>
-                    <a href="https://x.com/drebaglioni" target="_blank" rel="noopener noreferrer"><img src="assets/images/about/desktop/x.png" width="32" height="32" alt=""><span>X</span></a>
-                    <a href="https://www.linkedin.com/in/andrea-baglioni-3b5a2735/" target="_blank" rel="noopener noreferrer"><img src="assets/images/about/desktop/linkedin.png" width="32" height="32" alt=""><span>LinkedIn</span></a>
-                </nav>
-                <button class="ok" type="button">OK</button>
-            </div>
-        </section>
-    </div>
-
-    <footer id="taskbar">
-        <button type="button" id="start" aria-expanded="false" aria-controls="menu"><img src="assets/images/about/desktop/start.png" width="16" height="16" alt="">Start</button>
-        <div id="tasks"><button type="button" id="task" aria-pressed="true"><img src="assets/images/about/desktop/page.png" width="16" height="16" alt="">About</button></div>
-        <time id="clock"></time>
+    <footer>
+        <div id="end">
+            <picture>
+                <source media="(max-width: 640px)" srcset="assets/images/about/portrait-44.png" width="44" height="60">
+                <img src="assets/images/about/portrait-56.png" width="56" height="76" alt="">
+            </picture>
+            <nav aria-label="Elsewhere">
+                <a href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer">Mind</a>
+                <a href="https://x.com/drebaglioni" target="_blank" rel="noopener noreferrer">X</a>
+                <a href="https://www.linkedin.com/in/andrea-baglioni-3b5a2735/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            </nav>
+        </div>
+        <div id="player" hidden>
+            <button type="button" id="rewind" aria-label="Rewind" aria-pressed="false"><svg viewBox="0 0 13 9" aria-hidden="true"><path d="M5 0h1v9H5zM4 1h1v7H4zM3 2h1v5H3zM2 3h1v3H2zM1 4h1v1H1zM11 0h1v9h-1zM10 1h1v7h-1zM9 2h1v5H9zM8 3h1v3H8zM7 4h1v1H7z"/></svg></button>
+            <div id="route"><canvas aria-hidden="true"></canvas><input type="range" id="place" min="0" max="1000" value="0" aria-label="Position"></div>
+            <button type="button" id="forward" aria-label="Fast forward" aria-pressed="false"><svg viewBox="0 0 13 9" aria-hidden="true"><path d="M1 0h1v9H1zM2 1h1v7H2zM3 2h1v5H3zM4 3h1v3H4zM5 4h1v1H5zM7 0h1v9H7zM8 1h1v7H8zM9 2h1v5H9zM10 3h1v3h-1zM11 4h1v1h-1z"/></svg></button>
+        </div>
     </footer>
 
-    <nav id="menu" aria-label="Start" hidden>
-        <b aria-hidden="true">Andrea Baglioni</b>
-        <div>
-            <a href="index.html"><img src="assets/images/about/desktop/home.png" width="32" height="32" alt="">Home</a>
-            <a href="projects.html"><img src="assets/images/about/desktop/projects.png" width="32" height="32" alt="">Projects</a>
-            <a href="other.html"><img src="assets/images/about/desktop/library.png" width="32" height="32" alt="">Library</a>
-            <a href="cinema.html"><img src="assets/images/about/desktop/cinema.png" width="32" height="32" alt="">Cinema</a>
-            <a href="swag.html"><img src="assets/images/about/desktop/studio.png" width="32" height="32" alt="">Studio</a>
-            <hr>
-            <a href="https://mind.drebaglioni.com" target="_blank" rel="noopener noreferrer"><img src="assets/images/about/desktop/mind.png" width="32" height="32" alt="">Mind</a>
-            <a href="https://x.com/drebaglioni" target="_blank" rel="noopener noreferrer"><img src="assets/images/about/desktop/x.png" width="32" height="32" alt="">X</a>
-            <a href="https://www.linkedin.com/in/andrea-baglioni-3b5a2735/" target="_blank" rel="noopener noreferrer"><img src="assets/images/about/desktop/linkedin.png" width="32" height="32" alt="">LinkedIn</a>
-        </div>
-    </nav>
-
-    <script src="scripts/about.js?v=20270102"></script>
+    <script src="scripts/land.js?v=20270103"></script>
+    <script src="scripts/about.js?v=20270103"></script>
 </body>
 </html>
