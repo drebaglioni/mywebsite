@@ -307,7 +307,10 @@
 
         /** Where a garment is on this screen, and the O it goes through. */
         const about = (g) => { const w = view.words[g.word]; return { size: g.size, at: g.at, ring: { x: w.ring.x, y: w.ring.y + w.shift }, depth: DEPTH }; };
-        const NEXT = 0.70;          // when the next garment sets off, in seconds after the first
+        /** Fabric meets resistance while it squeezes through an O, so there it goes slower: from when, until when, and how much. */
+        const TIGHT = { in: [0.50, 0.80, 0.42], out: [0.13, 0.42, 0.30] };
+        const rate = (way, t) => { const [from, to, much] = TIGHT[way]; return 1 - much * smooth(from, from + 0.1, t) * (1 - smooth(to - 0.1, to, t)); };
+        const takes = (way, until) => { let sum = 0; for (let t = 0; t < until; t += 0.005) sum += 0.005 / rate(way, t); return sum; };
         const FREE = 0.62;          // when all of it is out, so that it can be sent away again
         const PEEK = 0.27;          // how far one peeks out when it is pointed at
         const hanging = (g) => g.state === 'here' || g.state === 'coming';
@@ -339,7 +342,7 @@
             if (g.state !== 'peeking') { Object.assign(g, { state: 'away', time: 0, tip: 0, yaw: 0, turned: 0, speed: 0, aside: 0, drop: 0, word: piece }); fit(g); }
             g.flight = await flightOf(g);
             if (g.flight) print(g);
-            await new Promise((done) => { change = { t: 0, g, old, by, start: !old ? 0 : by === piece ? (old.flight?.in?.seconds || NEXT) - 0.05 : NEXT, done }; });
+            await new Promise((done) => { change = { t: 0, g, old, by, start: !old ? 0 : old.state === 'leaving' ? takes('in', old.flight.in.seconds) - 0.04 : 0.6, done }; });
         };
         /** It has arrived, and from here on it is cloth that hangs. */
         const land = (g, step) => {
@@ -394,7 +397,7 @@
                     else { Object.assign(g, { state: 'here', drop: -1.9, fade: 1 }); hang(g); g.cloth.settle(); }
                 } else if (g.state === 'here' || (waiting && impatient && g.time > FREE)) { change = null; done(); }
                 // what was swallowed travels behind the wall to the next O
-                const k = old && by !== g.piece ? clamp((t - NEXT + 0.12) / 0.36) : 0, a = view.words[by ?? g.piece].ring, b = view.words[g.piece].ring, way = smooth(0, 1, k);
+                const k = old?.flight && by !== g.piece ? clamp((t - start + 0.22) / 0.30) : 0, a = view.words[by ?? g.piece].ring, b = view.words[g.piece].ring, way = smooth(0, 1, k);
                 scene.gulp = [lerp(a.x, b.x, way), lerp(a.y, b.y, way), a.half * 0.95, Math.sin(Math.PI * k) * a.half * 0.5];
             }
             for (const g of garments) {
@@ -412,13 +415,13 @@
                     flight.fly(flight.out, g.time, about(g));
                     g.free = 1; use(g, flight.out, 1);
                 } else if (g.state === 'coming') {
-                    g.time += go;
+                    g.time += go * rate('out', g.time);
                     if (g.time >= flight.out.seconds) { land(g, Math.max(dt, 0.004)); use(g, flight.out, 0); continue; }
                     g.since = g.time; g.swung = sway(g);
                     flight.fly(flight.out, g.time, { ...about(g), settled: smooth(0.5, 1, g.time), sway: g.swung, much: smooth(0.4, 1.2, g.time) });
                     g.free = 1 - smooth(0.92, 1.28, g.time); use(g, flight.out, g.time < 0.56 ? 1 : 0);
                 } else if (g.state === 'leaving') {
-                    g.time += go;
+                    g.time += go * rate('in', g.time);
                     if (g.time >= flight.in.seconds) { g.state = 'away'; use(g, flight.in, 0); continue; }
                     g.left = g.whirl * (1 - smooth(-0.06, 0.36, g.time));
                     flight.fly(flight.in, g.time, { ...about(g), settled: 1 - smooth(0.1, 0.4, g.time), left: 1 - smooth(0, 0.24, g.time), whirl: g.left });

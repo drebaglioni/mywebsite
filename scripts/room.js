@@ -173,15 +173,19 @@
             vec2 spot = out_ ? vSpots.xy : vSpots.zw, texel = 1. / vec2(textureSize(uColourA, 0));
             // the inside of the fabric has the colour of the outside, without its print
             vec4 c = out_ || uSeen > .5 ? texture(uColourA, spot) : textureLod(uColourA, spot, 4.);
+            float whole = smoothstep(.8, 1., c.a);
+            // past the edge of the photo the fabric goes on in the colour next to it
+            for (float k = 2.; k < 9.; k += 2.) c += textureLod(uColourA, spot, k) * (1. - c.a);
             vec3 pale = c.rgb / max(c.a, .02), N = normalize(vN) * face;
             float l = dot(pale, LUM);
             // the photo was lit from its own side: in the air that light is evened out, and the room lights it instead
             vec4 low = textureLod(uColourA, spot, 5.), all = textureLod(uColourA, spot, 12.);
-            float even = min(1.45, bright(all) / max(all.a, .02) / max(bright(low) / max(low.a, .02), .02));
-            vec3 base = pale * mix(1., even * (out_ ? 1. : .8), uFree);
+            float mean = bright(all) / max(all.a, .02), dark = (1. - smoothstep(.10, .34, mean)) * (1. - uShine) * uFree;
+            float even = min(1.45 + dark, mean / max(bright(low) / max(low.a, .02), .02));
+            vec3 base = pale * mix(1., mix(even, 1., uShine * .8) * (out_ ? 1. : .8), uFree);
             // the weave
             vec2 weave = vec2(bright(texture(uColourA, spot + vec2(texel.x, 0))) - bright(texture(uColourA, spot - vec2(texel.x, 0))),
-                              bright(texture(uColourA, spot + vec2(0, texel.y))) - bright(texture(uColourA, spot - vec2(0, texel.y)))) / (l + .12) * .16 * (1. - uShine);
+                              bright(texture(uColourA, spot + vec2(0, texel.y))) - bright(texture(uColourA, spot - vec2(0, texel.y)))) / (l + .12) * .16 * (1. - uShine) * whole;
             vec3 px = dFdx(vAt), py = dFdy(vAt); vec2 sx = dFdx(spot), sy = dFdy(spot);
             vec3 T = cross(py, N) * sx.x + cross(N, px) * sy.x, B = cross(py, N) * sx.y + cross(N, px) * sy.y;
             float big = max(dot(T, T), dot(B, B));
@@ -192,9 +196,11 @@
             lit = mix(lit, .42 + .58 * lit, uSpun);     // the walls light it from all sides while it spins
             float open = .22 + .95 * clamp(out_ ? vLight.x : vLight.y, 0., 1.);
             float shade = mix(mix(.50, lit / straight, .74) * mix(.62, 1.12, reach), (.28 + .98 * lit) * open * (.62 + .5 * reach), uFree);
+            // dark wool keeps its folds in the shade
+            shade = mix(shade, pow(shade, .5) * 1.06, dark * .85);
             vec3 o = base * shade;
             float edge = pow(1. - max(dot(M, toEye), 0.), 3.2) * mix(1., .5 * open, uFree);
-            o += (base * .55 * lit + .035) * edge * (1. - uShine);
+            o += (base * .55 * lit + .035 + .05 * dark * lit) * edge * (1. - uShine);
             o += uPaint * base * .45 * max(0., .25 - M.z * .6) * open * uFree;      // colour thrown back by the wall
             float sheen = pow(max(dot(M, normalize(D + toEye)), 0.), 26.);
             o += vec3(.92, .96, 1.) * sheen * uShine * .20;
