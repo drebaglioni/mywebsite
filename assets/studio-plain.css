@@ -1,0 +1,10 @@
+/* Studio without scripts: the menu, then the garments one under the other. */
+html, body { height: auto; overflow: auto; }
+body { background: #fff; }
+#slabs, .slab { position: static; overflow: visible; touch-action: auto; }
+#menu { --wall: #000; --ink: #fff; padding: 16px; font-size: 17px; }
+#links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+#slabs:not(.menu-seen) #links { visibility: visible; }
+#links a { position: static; }
+#menu-button { display: none; }
+#slabs img { width: auto; max-width: 92vw; height: auto; max-height: 86vh; margin: 7vh auto; }
