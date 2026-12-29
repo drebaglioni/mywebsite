@@ -18,7 +18,7 @@
 
     const canvas = $('#room'), names = $('#names'), facts = $('#facts'), colours = $('#colours'), turnButton = $('#turn'), factsButton = $('#facts-button'), email = $('#email'), said = $('#said'), still = $('#still');
     const [{ pieces }, cuts] = await Promise.all([
-        ...['swag', 'cuts'].map((file) => fetch(`data/${file}.json?v=20270110`).then((r) => r.json())),
+        ...['swag', 'cuts'].map((file) => fetch(`data/${file}.json?v=20270111`).then((r) => r.json())),
         document.fonts.load(`100px ${FONT}`).catch(() => {})
     ]);
 
@@ -244,12 +244,12 @@
             for (const p of PANELS) {
                 const cut = cutOf(set[p]);
                 if (!has(set[p], p)) continue;
-                // A raglan sleeve runs up to the collar. On any other body it is cut at the armhole instead, and hangs a little outwards.
-                const short = !!cut.join.raglan && !body.join.raglan && p.startsWith('sleeve');
+                // On somebody else's body a sleeve has its own cut: up to the armhole instead of the collar, or without the corner its own body hid.
+                const lent = p.startsWith('sleeve') && set[p].piece !== set.body.piece, short = lent && cut.panels.some((q) => q.role === p && q.short);
                 if (p !== 'body') {
                     const cuff = p.startsWith('cuff') && p.replace('cuff', 'sleeve'), wrist = p.replace('cuff', 'wrist');
                     // a set-in sleeve meets a raglan body at the armpit, any other at the shoulder
-                    const arm = p.replace('sleeve', body.join.raglan && !cut.join.raglan ? 'in' : 'arm'), tilt = short ? (p === 'sleeveL' ? TILT : -TILT) : 0, base = cuff ? cutOf(set[cuff]) : body, k = p === 'hem' ? base.join.wide / cut.join.wide : base.join.unit / cut.join.unit;
+                    const arm = p.replace('sleeve', body.join.raglan && !cut.join.raglan ? 'in' : 'arm'), tilt = lent && cut.join.raglan ? (p === 'sleeveL' ? TILT : -TILT) : 0, base = cuff ? cutOf(set[cuff]) : body, k = p === 'hem' ? base.join.wide / cut.join.wide : base.join.unit / cut.join.unit;
                     if (cuff && !has(set[cuff], cuff)) continue;
                     const spot = p === 'top' ? 'neck' : p === 'hem' ? 'hem' : cuff ? wrist : arm;
                     at[p] = join(cut, cut.join[spot], base, at[cuff || 'body'], base.join[spot], k, (cuff ? base.join[spot][2] - cut.join[spot][2] : tilt) * Math.PI / 180);
@@ -385,7 +385,13 @@
         addEventListener('pointerdown', (e) => {
             if (e.button || !e.isPrimary || e.target.closest?.('.site-menu') || (e.target !== canvas && e.pointerType === 'mouse')) return;
             press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, most: 0, on: e.target === canvas };
-            if (press.on) { canvas.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse' && !now.open) { over = touching(e.clientX, e.clientY); wake(); } }
+            if (!press.on) return;
+            canvas.setPointerCapture(e.pointerId);
+            if (now.open) return;
+            // the panel that is lifted is the one that changes, even if it has just moved away from under the pointer
+            if (e.pointerType !== 'mouse' || !over) over = touching(e.clientX, e.clientY);
+            press.panel = over;
+            wake();
         });
         const release = (e) => {
             if (!press || press.id !== e.pointerId) return;
@@ -393,7 +399,7 @@
             press = pull = null;
             if (e.type === 'pointerup') {
                 const quick = e.timeStamp - was.at < 420 && was.most > 36;
-                if (was.most <= 8) { if (was.on) { const panel = !now.open && settled() && touching(e.clientX, e.clientY); if (panel) swap(panel); else open(false); } }
+                if (was.most <= 8) { if (was.on) { const panel = !now.open && settled() && was.panel; if (panel) swap(panel); else open(false); } }
                 else if (by && (quick || by.much > 0.4)) next(by.by);
             }
             if (e.pointerType !== 'mouse') { pointer.here = false; over = null; }
