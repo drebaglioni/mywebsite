@@ -216,7 +216,7 @@
 
         // Sizes in garment heights. Where a panel goes when it is lifted off, how far each hangs from the wall, and in which order they are replaced.
         const WAY = { top: [0, -0.044], body: [0, 0], hem: [0, 0.044], sleeveL: [-0.06, 0.009], sleeveR: [0.06, 0.009], cuffL: [-0.02, 0.042], cuffR: [0.02, 0.042] };
-        const DEPTH = { hem: 0.010, sleeveL: 0.006, sleeveR: 0.006, cuffL: 0.009, cuffR: 0.009, body: 0.015, top: 0.021 };
+        const REST = 0.014, DEPTH = { hem: 0.010, sleeveL: 0.006, sleeveR: 0.006, cuffL: 0.009, cuffR: 0.009, body: 0.015, top: 0.021 };
         const ORDER = ['cuffL', 'sleeveL', 'top', 'body', 'hem', 'sleeveR', 'cuffR'];
         const TILT = 5;                                                         // degrees
         const GAP = 0.0021, THICK = 0.0030, HIGH = 0.055, WIDER = 1.3, SMALLER = 0.16;       // the last two, for when all of it is apart: how much further each goes, and how much smaller it gets
@@ -348,18 +348,26 @@
             const s = camera.scale / (1 + SMALLER * apart), H = (y1 - y0) * s, centre = [box.x + box.w / 2, box.y + tall / 2], all = apart + raised.body * 0.32;
             // What is lifted off goes no further than there is space: up to the menu, down to the names or the edge of the window.
             const space = [[4, view.w - 4], [view.head + 2, view.wide ? view.h - 6 : view.top - 4]];
+            // Panels of one garment are one piece until something pulls at them: no gap, no edge, no shadow between them, and all at the same depth.
+            const wide = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); }, free = Object.fromEntries(PANELS.map((p) => [p, wide(Math.max(all / 0.045, raised[p] / 0.14))]));
+            const opened = (p, q) => (same(worn[p], worn[q]) ? Math.max(free[p], free[q]) : 1), open_ = Object.fromEntries(PANELS.map((p) => [p, Float32Array.from([0, ...PANELS.map((q) => opened(p, q))])]));
+            const depth = {};
+            for (const p of ['body', 'top', 'hem', 'sleeveL', 'sleeveR', 'cuffL', 'cuffR']) {
+                const to_ = p.startsWith('cuff') ? p.replace('cuff', 'sleeve') : 'body', still_ = p === 'body' ? REST : depth[to_];
+                depth[p] = p === 'body' || same(worn[p], worn[to_]) ? still_ + (DEPTH[p] - still_) * free[p] : DEPTH[p];
+            }
             scene.parts = parts.filter((p) => ready.has(p.image)).map((p) => {
                 const { panel, half, k, a } = p, sleeve = panel.startsWith('cuff') && panel.replace('cuff', 'sleeve'), own = raised[panel];
                 const way = [half * 0.034 * apart, 0];
                 for (const i of [0, 1]) way[i] += WAY[panel][i] * (all * WIDER + own) + (sleeve ? WAY[sleeve][i] * (all * WIDER + raised[sleeve]) : 0);
-                const rise = HIGH * (all * (panel === 'body' ? 0.3 : 0.45 + DEPTH[panel] * 18) + own * (panel === 'body' ? 1 : 0.75)), high = DEPTH[panel] + rise, near = 1 + rise * 0.9;
+                const rise = HIGH * (all * (panel === 'body' ? 0.3 : 0.45 + DEPTH[panel] * 18) + own * (panel === 'body' ? 1 : 0.75)), high = depth[panel] + rise, near = 1 + rise * 0.9;
                 const q = k * s * near, c = Math.cos(a) * q, d = Math.sin(a) * q, look = ready.get(p.image);
                 const move = [0, 1].map((i) => {
-                    const rest = (v) => (v - [camera.x, camera.y][i]) * s, goes = (v) => (rest(v) + way[i] * H) * near - lean[i] * (DEPTH[panel] - 0.012 + rise * 1.6) * H * 0.4;
+                    const rest = (v) => (v - [camera.x, camera.y][i]) * s, goes = (v) => (rest(v) + way[i] * H) * near - lean[i] * (depth[panel] - REST + rise * 1.6) * H * 0.4;
                     const side = Math.sign(way[i]), edge = p.box[side < 0 ? i : i + 2], past = side * (centre[i] + goes(edge) - space[i][side < 0 ? 0 : 1]);
                     return centre[i] + goes([p.x, p.y][i]) - side * clamp(past, 0, Math.max(0, side * (goes(edge) - rest(edge))));
                 });
-                return { part: p, look, panel: look.panels[p.index], turn: [c, -d, d, c], move, scale: q, gap: GAP * H, thick: THICK * H, high: clamp((high - 0.012) / 0.05), strong: 0.92, bright: 1 + own * 0.08, fall: [sun[0] * high * H * 1.9, sun[1] * high * H * 1.9 + H * 0.004] };
+                return { part: p, role: PANELS.indexOf(panel) + 1, open: open_[panel], look, panel: look.panels[p.index], turn: [c, -d, d, c], move, scale: q, gap: GAP * H, thick: THICK * H, high: clamp((high - 0.012) / 0.05), strong: 0.92, bright: 1 + own * 0.08, fall: [sun[0] * high * H * 1.9, sun[1] * high * H * 1.9 + H * 0.004] };
             });
 
             // ---- the names

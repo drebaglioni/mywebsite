@@ -31,17 +31,18 @@
         void main() { float a = texture(uWord, vSpot).r; colour = vec4(wall(vAt, uPaint, uShade) * a, a); }`;
 
     const CUT_VERTEX = `${HEAD}
-        // A point of the outline: which way is in, is it on a seam, and which line it belongs to:
+        // A point of the outline: which way is in, which panel is across the seam (0: none), and which line it belongs to:
         // 0 the cut, 1 just outside it, faded, 2 the cut again and 3 a little further in, for the thickness of the fabric.
         in vec2 aSpot; in vec4 aEdge;
-        uniform vec2 uSize, uMove, uSun; uniform vec4 uTurn; uniform float uGap, uSoft, uThick;
+        uniform vec2 uSize, uMove, uSun; uniform vec4 uTurn; uniform float uGap, uSoft, uThick, uOpen[8];       // how open the seam with each panel is
         out vec2 vSpot; out float vCover, vThick, vLit; flat out int vBand;
         vec2 turned(vec2 p) { return vec2(uTurn.x * p.x + uTurn.y * p.y, uTurn.z * p.x + uTurn.w * p.y); }
         void main() {
-            float faded = float(aEdge.w == 1.), inner = float(aEdge.w == 3.);
-            vec2 p = aSpot + aEdge.xy * aEdge.z * (uGap + (.5 - faded) * uSoft + inner * uThick);
-            vSpot = p / uSize; vCover = 1. - faded * aEdge.z;
-            vBand = int(aEdge.w > 1.5); vThick = (1. - inner) * aEdge.z; vLit = dot(normalize(turned(aEdge.xy)), uSun);
+            float faded = float(aEdge.w == 1.), inner = float(aEdge.w == 3.), seam = min(aEdge.z, 1.), open = uOpen[int(aEdge.z + .5)];
+            // A closed seam overlaps by a pixel, so that nothing of it can be seen.
+            vec2 p = aSpot + aEdge.xy * seam * (mix(-1.2 * uSoft, uGap, open) + (.5 - faded) * uSoft + inner * uThick * open);
+            vSpot = p / uSize; vCover = 1. - faded * seam;
+            vBand = int(aEdge.w > 1.5); vThick = (1. - inner) * seam; vLit = dot(normalize(turned(aEdge.xy)), uSun);
             gl_Position = onScreen(uMove + turned(p));
         }`;
 
@@ -148,7 +149,7 @@
         finish(p) {
             const gl = this.gl, at = {};
             if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join('\n'));
-            for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); at[name] = gl.getUniformLocation(p, name); }
+            for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); at[name.replace('[0]', '')] = gl.getUniformLocation(p, name); }
             return { p, at };
         }
 
@@ -195,6 +196,9 @@
             const paper = Object.assign(document.createElement('canvas'), { width: w, height: h }), pen = paper.getContext('2d', { willReadFrequently: true });
             pen.setTransform(1 / S, 0, 0, 1 / S, pad - x0 / S, pad - y0 / S);
             for (let i = 0; i < n; i++) pen[i ? 'lineTo' : 'moveTo'](xy[i * 2], xy[i * 2 + 1]);
+            pen.closePath();
+            pen.lineWidth = 24;                     // a little under its neighbours, or a closed garment would throw a shadow with cracks in it
+            pen.stroke();
             pen.fill();
             pen.globalCompositeOperation = 'source-in';
             pen.drawImage(picture, 0, 0, ...cut.size);
@@ -221,7 +225,7 @@
         use(name, values, pictures) {
             const gl = this.gl, { p, at } = this.programs[name];
             gl.useProgram(p);
-            for (const [k, v] of Object.entries({ uView: this.view, ...values })) if (at[k]) { if (typeof v === 'number') gl.uniform1f(at[k], v); else gl[`uniform${v.length}fv`](at[k], v); }
+            for (const [k, v] of Object.entries({ uView: this.view, ...values })) if (at[k]) { if (typeof v === 'number') gl.uniform1f(at[k], v); else gl[`uniform${v.length > 4 ? 1 : v.length}fv`](at[k], v); }
             let unit = 0;
             for (const [k, t] of Object.entries(pictures)) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(at[k], unit++); }
         }
@@ -241,13 +245,17 @@
             for (const w of words) { this.use('word', { uFrame: w.frame, uLight: light, uPaint: w.paint, uShade: w.paint }, { uWord: w.texture, uGrain: this.grain }); this.flat(); }
             const cast = (p, by, values) => { this.use('cast', { uFrame: p.panel.frame, uTurn: p.turn, uMove: [p.move[0] + by[0], p.move[1] + by[1]], uHigh: p.high, ...values }, { uCast: p.panel.cast }); this.flat(); };
             for (const p of parts) cast(p, p.fall, { uPaint: shade.map((v) => v * 0.9), uStrong: p.strong });
-            // every panel darkens the ones it hangs in front of
+            // every panel darkens the ones it hangs in front of, but not where they still are one piece
             gl.enable(gl.STENCIL_TEST);
+            const below = new Set();
             for (const p of parts) {
-                gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-                cast(p, p.fall.map((v) => v * 0.5), { uPaint: [0, 0, 0], uStrong: 0.34 });
-                gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-                this.use('fabric', { uSize: p.look.size, uTurn: p.turn, uMove: p.move, uSun: sun, uSoft: pixel / p.scale, uGap: p.gap / p.scale, uThick: p.thick / p.scale, uBright: p.bright }, { uPicture: p.look.texture });
+                const under = new Map();
+                for (const role of below) if (p.open[role] > 0.01) under.set(p.open[role], under.get(p.open[role]) | 1 << (role - 1));
+                gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+                for (const [open, roles] of under) { gl.stencilFunc(gl.NOTEQUAL, 0, roles); cast(p, p.fall.map((v) => v * 0.5), { uPaint: [0, 0, 0], uStrong: 0.34 * open }); }
+                gl.stencilFunc(gl.ALWAYS, 1 << (p.role - 1), 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+                below.add(p.role);
+                this.use('fabric', { uSize: p.look.size, uTurn: p.turn, uMove: p.move, uSun: sun, uSoft: pixel / p.scale, uGap: p.gap / p.scale, uThick: p.thick / p.scale, uOpen: p.open, uBright: p.bright }, { uPicture: p.look.texture });
                 gl.bindVertexArray(p.panel.array);
                 gl.drawElements(gl.TRIANGLES, p.panel.count, gl.UNSIGNED_SHORT, 0);
             }
