@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Studio — Andrea Baglioni</title>
     <meta name="description" content="Clothes by Andrea Baglioni.">
-    <meta name="theme-color" content="#dfff00">
+    <meta name="theme-color" content="#000000">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Andrea Baglioni">
     <meta property="og:title" content="Studio — Andrea Baglioni">
@@ -14,63 +14,38 @@
     <meta property="og:image" content="https://drebaglioni.com/assets/images/share.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/Boldonse-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="data/swag.json?v=20270112" as="fetch" crossorigin>
-    <link rel="preload" href="data/cuts.json?v=20270112" as="fetch" crossorigin>
+    <link rel="preload" href="assets/fonts/SpecialGothic-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="data/swag.json?v=20270113" as="fetch" crossorigin>
     <link rel="stylesheet" href="assets/site.css">
-    <link rel="stylesheet" href="assets/studio.css?v=20270112">
+    <link rel="stylesheet" href="assets/studio.css?v=20270113">
     <link rel="stylesheet" href="assets/transitions.css">
     <script>
         // The page being left stays up until this room is ready. See scripts/transitions.js.
         window.roomReady = new Promise((ready) => { window.roomIsReady = ready; });
     </script>
     <script src="scripts/transitions.js?v=20270106"></script>
-    <script src="scripts/room.js?v=20270112" defer></script>
-    <script src="scripts/studio.js?v=20270112" defer></script>
+    <script src="scripts/letters.js?v=20270113" defer></script>
+    <script src="scripts/studio.js?v=20270113" defer></script>
+    <noscript><link rel="stylesheet" href="assets/studio-plain.css?v=20270113"></noscript>
 </head>
 <body>
-    <header class="site-header">
-        <a class="site-name" href="index.html">Andrea Baglioni</a>
-        <nav class="site-links" aria-label="Primary">
-            <a href="about.html">About</a>
-            <a href="projects.html">Projects</a>
-            <a href="other.html">Library</a>
-            <a href="cinema.html">Cinema</a>
-            <a href="swag.html" aria-current="page">Studio</a>
-        </nav>
-        <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
-    </header>
-    <div class="site-menu" id="site-menu" popover>
-        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="hide">Close</button>
-        <nav aria-label="Menu">
-            <a href="index.html">Home</a>
-            <a href="about.html">About</a>
-            <a href="projects.html">Projects</a>
-            <a href="other.html">Library</a>
-            <a href="cinema.html">Cinema</a>
-            <a href="swag.html" aria-current="page">Studio</a>
-        </nav>
-    </div>
-
-    <main>
+    <main id="slabs">
         <h1 class="visually-hidden">Studio</h1>
-        <canvas id="room" aria-hidden="true"></canvas>
-        <div id="still"></div>
-        <div id="names" role="group" aria-label="Garments"></div>
-        <p id="facts"></p>
-        <div id="controls">
-            <fieldset id="colours" aria-label="Colour"></fieldset>
-            <button type="button" id="turn">Turn</button>
-            <button type="button" id="facts-button" aria-expanded="false" aria-controls="facts">Details</button>
-            <a id="email" href="#" hidden>Email</a>
-        </div>
+        <nav class="slab" id="menu" aria-label="Menu">
+            <div id="links">
+                <a href="index.html">Home</a>
+                <a href="about.html">About</a>
+                <a href="projects.html">Projects</a>
+                <a href="other.html">Library</a>
+                <a href="cinema.html">Cinema</a>
+            </div>
+            <button type="button" id="menu-button" aria-expanded="false" aria-controls="links">Menu</button>
+        </nav>
         <p class="visually-hidden" id="said" role="status"></p>
         <noscript>
             <img src="assets/images/studio/moses-black-front.webp" alt="Moses, a blue-black knit sweater">
             <img src="assets/images/studio/nido-phthalo-green-front.webp" alt="Nido, a green cropped pullover">
             <img src="assets/images/studio/octo-black-front.webp" alt="Octo, a black hooded shell jacket">
-            <img src="assets/images/studio/2021-front.webp" alt="2021, a black hoodie with two caped figures on the chest">
-            <img src="assets/images/studio/solana-front.webp" alt="Solana, a black hoodie with a block of text on the chest">
         </noscript>
     </main>
 </body>

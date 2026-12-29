@@ -1,133 +1,121 @@
-/* Studio: one garment in a coloured room, the names, and as little else as possible.
-   The names are painted by scripts/room.js; the buttons sit exactly on top. Everything changes in hard cuts. */
+/* Studio: flat slabs with hard edges. Where each one stands is worked out in scripts/studio.js. */
 @font-face {
-    font-family: "Boldonse";
-    src: url("fonts/Boldonse-latin.woff2") format("woff2");
+    font-family: "Special Gothic";
+    src: url("fonts/SpecialGothic-600.woff2") format("woff2");
+    font-weight: 600;
     font-display: block;
 }
 
-:root {
-    --room: #dfff00;
-    --quiet: #f6b300;
-    --on-room: #5200ff;
-    --header-ink: var(--on-room);
-    --display: "Boldonse", "Arial Black", sans-serif;
+html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--night, #000);
 }
 
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: pinch-zoom; }
-body { color: var(--on-room); font-family: var(--display); }
-
-#room { position: fixed; inset: 0; width: 100%; height: 100%; }
-#room, #still { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-
-/* ---------- Header ---------- */
-.site-header { font: 400 13px/1 var(--display); }
-.site-name { font-weight: 400; }
-
-.site-links a { background-position-y: calc(50% + 1.1em); }
-.menu-button { font: 400 14px/1 var(--display); }
-.site-menu nav a { font-weight: 400; font-size: clamp(30px, 10vw, 72px); line-height: 1.35; letter-spacing: 0; }
-
-/* ---------- Names ---------- */
-#names button {
-    position: absolute;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: transparent;
-    font: 400 1em/1.26 var(--display);
-    height: 1.12em;
-    text-transform: uppercase;
-    white-space: nowrap;
+body {
+    font: 600 15px/1.22 "Special Gothic", "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: 0;
 }
 
-#names button:focus-visible { outline: 3px solid var(--on-room); outline-offset: 2px; }
-
-/* ---------- Details ---------- */
-#facts { position: absolute; inset: 0; margin: 0; pointer-events: none; }
-
-/* One line after another. scripts/studio.js sets the delays. */
-#facts span {
-    position: absolute;
-    line-height: 1.26;
-    height: 1.19em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    visibility: hidden;
-    transition: none;
-}
-
-#facts.open span { visibility: visible; transition: visibility 0s; }
-
-/* ---------- Buttons ---------- */
-#controls {
+#slabs {
     position: fixed;
-    left: var(--gutter);
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    gap: 26px;
-    height: 84px;
-    padding-bottom: env(safe-area-inset-bottom);
-    font-size: 15px;
+    /* Clear of the notch when a phone is held sideways. The menu beside it is as dark as the page. */
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    overflow: hidden;
+    overflow: clip;             /* nothing in here may ever scroll, not even to reach a focused button */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    --time: 0ms;
+    --fall: linear;
 }
 
-#controls [hidden] { display: none; }
+/* Every slab is as big as the screen. The next one stands on top of it and hides the rest. */
+.slab {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    overflow: clip;
+    background: var(--wall);
+    color: var(--ink);
+    outline: none;
+}
 
-#controls > button,
-#controls > a {
-    min-height: 44px;
+.slab, .in, .cover, .cover img { transition: transform var(--time) var(--fall); }
+.slab, .in { will-change: transform; }
+
+#slabs.is-held .slab, #slabs.is-held .in { transition: none; }
+#slabs:not(.is-set) .garment-slab, #slabs:not(.menu-seen) #links { visibility: hidden; }
+
+.in { position: absolute; inset: 0; }
+.in > * { position: absolute; }
+.word { overflow: visible; fill: currentColor; }
+
+/* The back is one more slab, sliding over the front. */
+.garment { inset-block: 0; overflow: hidden; }
+.garment img { position: absolute; max-width: none; pointer-events: none; }
+.cover {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--wall);
+    transform: translateX(100%);
+}
+.cover img { transform: translateX(var(--back)); }
+.is-turned .cover, .is-turned .cover img { transform: none; }
+.can-turn { cursor: pointer; }
+
+.facts { margin: 0; white-space: pre; }
+.keys { display: flex; gap: 6px; }
+.keys > * {
+    position: relative;
+    margin: 0;
+    padding: 5px 9px 6px;
+    border: 0;
+    border-radius: 0;
+    background: var(--ink);
+    color: var(--wall);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+.keys > *::after { content: ""; position: absolute; inset: -9px -3px; }
+
+.opener {
+    position: absolute;
+    inset: 0 auto auto 0;
     padding: 0;
     border: 0;
     background: none;
-    line-height: 44px;
-    text-decoration: none;
-}
-
-#controls > button:hover,
-#controls > a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.45em; }
-
-#colours { display: flex; margin: 0 4px 0 -9px; padding: 0; border: 0; }
-#colours label { display: grid; place-items: center; width: 40px; height: 44px; cursor: pointer; }
-
-/* Each colour is a small O. The one on show is filled in. */
-#colours input {
-    appearance: none;
-    width: 24px;
-    height: 24px;
-    margin: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle, transparent 4.5px, var(--dot) 5.2px);
-    box-shadow: 0 0 0 1.5px currentColor;
-    color: inherit;
     cursor: pointer;
-    transition: transform 300ms var(--ease);
 }
+.opener:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 
-#colours input:checked { background: var(--dot); transform: scale(1.12); }
-#colours label:hover input { transform: scale(1.2); }
-
-/* ---------- Still pictures ---------- */
-#still { position: absolute; display: none; }
-#still img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.32)); }
-.is-still #room { display: none; }
-.is-still #still { display: block; }
-.is-still #names button { color: var(--quiet); }
-.is-still #names button[aria-pressed="true"] { color: var(--on-room); }
-.is-still #names:has([inert]) button[inert] { visibility: hidden; }
-
-noscript img { position: relative; display: inline-block; width: 32%; height: 90vh; object-fit: contain; }
-
-@media (max-aspect-ratio: 92/100) {
-    #controls { left: 16px; right: 16px; justify-content: flex-end; gap: 22px; height: calc(64px + env(safe-area-inset-bottom)); }
-    #colours { margin-right: auto; }
+/* The menu is a slab too. */
+#menu-button {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
+#slabs.is-tall #menu-button { justify-content: flex-start; align-items: center; padding: 0 16px; font-size: 17px; }
+#menu-button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+#links a { position: absolute; color: inherit; }
+#links a:focus-visible { outline: none; }
 
-@media (max-width: 385px) {
-    #controls { gap: 16px; }
-    #colours label { width: 34px; }
+@media (hover: hover) {
+    .keys > *:hover { background: var(--wall); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+    #links a:hover { background: var(--ink); color: var(--wall); }
 }
-
-@media (max-width: 345px) {
-    #controls:has(#email:not([hidden])) #turn { display: none; }
-}
+.keys > *:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#links a:focus-visible { background: var(--ink); color: var(--wall); }

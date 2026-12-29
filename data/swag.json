@@ -1,256 +1,157 @@
 {
- "pieces": [
-  {
-   "id": "moses",
-   "name": "Moses",
-   "ring": 1,
-   "colours": [
+  "menu": {
+    "wall": "#000000",
+    "ink": "#ffffff"
+  },
+  "pieces": [
     {
-     "name": "Blue-black",
-     "swatch": "#1a2031",
-     "room": "#dfff00",
-     "shade": "#ff9500",
-     "quiet": "#f6b300",
-     "ink": "#5200ff",
-     "front": {
-      "image": "assets/images/studio/moses-black-front.webp",
-      "size": [
-       764,
-       943
+      "name": "Moses",
+      "facts": [
+        "Knit sweater",
+        "600–650 g",
+        "S to XL"
+      ],
+      "colours": [
+        {
+          "name": "Blue-black",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "front": {
+            "image": "assets/images/studio/moses-black-front.webp",
+            "size": [
+              764,
+              943
+            ]
+          }
+        },
+        {
+          "name": "Stone",
+          "wall": "#000000",
+          "ink": "#ffffff",
+          "front": {
+            "image": "assets/images/studio/moses-cream-front.webp",
+            "size": [
+              833,
+              891
+            ]
+          }
+        }
       ]
-     }
     },
     {
-     "name": "Stone",
-     "swatch": "#b7b4b0",
-     "room": "#6a14ff",
-     "shade": "#b00078",
-     "quiet": "#b347ff",
-     "ink": "#dcff00",
-     "front": {
-      "image": "assets/images/studio/moses-cream-front.webp",
-      "size": [
-       833,
-       891
+      "name": "Nido",
+      "facts": [
+        "Cropped pullover",
+        "60% wool",
+        "40% polyester",
+        "S to XL"
+      ],
+      "colours": [
+        {
+          "name": "Green",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "front": {
+            "image": "assets/images/studio/nido-phthalo-green-front.webp",
+            "size": [
+              843,
+              893
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/nido-phthalo-green-back.webp",
+            "size": [
+              986,
+              1068
+            ]
+          }
+        },
+        {
+          "name": "Grey",
+          "wall": "#000000",
+          "ink": "#ffffff",
+          "front": {
+            "image": "assets/images/studio/nido-feather-gray-front.webp",
+            "size": [
+              812,
+              867
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/nido-feather-gray-back.webp",
+            "size": [
+              993,
+              1067
+            ]
+          }
+        },
+        {
+          "name": "Orange",
+          "wall": "#8c8c8c",
+          "ink": "#000000",
+          "front": {
+            "image": "assets/images/studio/nido-international-orange-front.webp",
+            "size": [
+              847,
+              896
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/nido-international-orange-back.webp",
+            "size": [
+              996,
+              1065
+            ]
+          }
+        },
+        {
+          "name": "Navy",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "front": {
+            "image": "assets/images/studio/nido-midnight-navy-front.webp",
+            "size": [
+              879,
+              922
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/nido-midnight-navy-back.webp",
+            "size": [
+              994,
+              1064
+            ]
+          }
+        }
       ]
-     }
-    }
-   ],
-   "facts": [
-    "Knit sweater",
-    "600–650 g",
-    "S to XL"
-   ],
-   "keeps": [
-    "hem"
-   ]
-  },
-  {
-   "id": "nido",
-   "name": "Nido",
-   "ring": 3,
-   "colours": [
-    {
-     "name": "Green",
-     "swatch": "#1f4d3a",
-     "room": "#ff4bea",
-     "shade": "#6a10ff",
-     "quiet": "#ad2bf6",
-     "ink": "#00291c",
-     "front": {
-      "image": "assets/images/studio/nido-phthalo-green-front.webp",
-      "size": [
-       843,
-       893
-      ]
-     },
-     "back": {
-      "image": "assets/images/studio/nido-phthalo-green-back.webp",
-      "size": [
-       986,
-       1068
-      ]
-     }
     },
     {
-     "name": "Grey",
-     "swatch": "#cfd0cb",
-     "room": "#ff5200",
-     "shade": "#d0006e",
-     "quiet": "#d60c66",
-     "ink": "#22004a",
-     "front": {
-      "image": "assets/images/studio/nido-feather-gray-front.webp",
-      "size": [
-       812,
-       867
-      ]
-     },
-     "back": {
-      "image": "assets/images/studio/nido-feather-gray-back.webp",
-      "size": [
-       993,
-       1067
-      ]
-     }
-    },
-    {
-     "name": "Orange",
-     "swatch": "#e6531d",
-     "room": "#00f064",
-     "shade": "#008ad0",
-     "quiet": "#00b9a0",
-     "ink": "#4a00b4",
-     "front": {
-      "image": "assets/images/studio/nido-international-orange-front.webp",
-      "size": [
-       847,
-       896
-      ]
-     },
-     "back": {
-      "image": "assets/images/studio/nido-international-orange-back.webp",
-      "size": [
-       996,
-       1065
-      ]
-     }
-    },
-    {
-     "name": "Navy",
-     "swatch": "#1a2238",
-     "room": "#ffe600",
-     "shade": "#ff5a00",
-     "quiet": "#ff9c00",
-     "ink": "#a0005a",
-     "front": {
-      "image": "assets/images/studio/nido-midnight-navy-front.webp",
-      "size": [
-       879,
-       922
-      ]
-     },
-     "back": {
-      "image": "assets/images/studio/nido-midnight-navy-back.webp",
-      "size": [
-       994,
-       1064
-      ]
-     }
-    }
-   ],
-   "facts": [
-    "Cropped pullover",
-    "60% wool",
-    "40% polyester",
-    "S to XL"
-   ],
-   "keeps": [
-    "hem"
-   ]
-  },
-  {
-   "id": "octo",
-   "name": "Octo",
-   "ring": 0,
-   "colours": [
-    {
-     "name": "Black",
-     "swatch": "#101010",
-     "room": "#ff1f14",
-     "shade": "#8e0060",
-     "quiet": "#bd0d41",
-     "ink": "#0d0005",
-     "front": {
-      "image": "assets/images/studio/octo-black-front.webp",
-      "size": [
-       770,
-       1138
-      ]
-     },
-     "back": {
-      "image": "assets/images/studio/octo-black-back.webp",
-      "size": [
-       933,
-       1145
-      ]
-     }
-    }
-   ],
-   "facts": [
-    "Hooded shell jacket",
-    "S to XL"
-   ]
-  },
-  {
-   "id": "2021",
-   "name": "2021",
-   "ring": 1,
-   "colours": [
-    {
-     "name": "Black",
-     "swatch": "#17181c",
-     "room": "#00dcff",
-     "shade": "#a000ff",
-     "quiet": "#00a9d2",
-     "ink": "#3a0078",
-     "front": {
-      "image": "assets/images/studio/2021-front.webp",
-      "size": [
-       1312,
-       1240
+      "name": "Octo",
+      "facts": [
+        "Hooded shell jacket",
+        "S to XL"
       ],
-      "bare": "assets/images/studio/2021-front-bare.webp"
-     },
-     "back": {
-      "image": "assets/images/studio/2021-back.webp",
-      "size": [
-       1312,
-       1256
-      ],
-      "bare": "assets/images/studio/2021-back-bare.webp"
-     },
-     "far": "#00ffb4"
+      "colours": [
+        {
+          "name": "Black",
+          "wall": "#8c8c8c",
+          "ink": "#000000",
+          "front": {
+            "image": "assets/images/studio/octo-black-front.webp",
+            "size": [
+              770,
+              1138
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/octo-black-back.webp",
+            "size": [
+              933,
+              1145
+            ]
+          }
+        }
+      ]
     }
-   ],
-   "facts": [
-    "Hoodie"
-   ]
-  },
-  {
-   "id": "solana",
-   "name": "Solana",
-   "ring": 1,
-   "colours": [
-    {
-     "name": "Black",
-     "swatch": "#101012",
-     "room": "#9945ff",
-     "shade": "#14f195",
-     "quiet": "#7a25e6",
-     "ink": "#14f195",
-     "front": {
-      "image": "assets/images/studio/solana-front.webp",
-      "size": [
-       1248,
-       1220
-      ],
-      "bare": "assets/images/studio/solana-front-bare.webp"
-     },
-     "back": {
-      "image": "assets/images/studio/solana-back.webp",
-      "size": [
-       1252,
-       1252
-      ],
-      "bare": "assets/images/studio/solana-back-bare.webp"
-     },
-     "far": "#5a00d6"
-    }
-   ],
-   "facts": [
-    "Hoodie"
-   ]
-  }
- ]
+  ]
 }
