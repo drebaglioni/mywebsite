@@ -16,6 +16,10 @@
           "name": "Blue-black",
           "wall": "#ffffff",
           "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/moses-black-cloth.webp",
+            "colour": "#181a2b"
+          },
           "front": {
             "image": "assets/images/studio/moses-black-front.webp",
             "size": [
@@ -28,6 +32,10 @@
           "name": "Stone",
           "wall": "#000000",
           "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/moses-cream-cloth.webp",
+            "colour": "#9e9c9a"
+          },
           "front": {
             "image": "assets/images/studio/moses-cream-front.webp",
             "size": [
@@ -51,6 +59,10 @@
           "name": "Green",
           "wall": "#ffffff",
           "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/nido-phthalo-green-cloth.webp",
+            "colour": "#214c3d"
+          },
           "front": {
             "image": "assets/images/studio/nido-phthalo-green-front.webp",
             "size": [
@@ -70,6 +82,10 @@
           "name": "Grey",
           "wall": "#000000",
           "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/nido-feather-gray-cloth.webp",
+            "colour": "#dedbdc"
+          },
           "front": {
             "image": "assets/images/studio/nido-feather-gray-front.webp",
             "size": [
@@ -86,28 +102,13 @@
           }
         },
         {
-          "name": "Orange",
-          "wall": "#8c8c8c",
-          "ink": "#000000",
-          "front": {
-            "image": "assets/images/studio/nido-international-orange-front.webp",
-            "size": [
-              847,
-              896
-            ]
-          },
-          "back": {
-            "image": "assets/images/studio/nido-international-orange-back.webp",
-            "size": [
-              996,
-              1065
-            ]
-          }
-        },
-        {
           "name": "Navy",
           "wall": "#ffffff",
           "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/nido-midnight-navy-cloth.webp",
+            "colour": "#171d2f"
+          },
           "front": {
             "image": "assets/images/studio/nido-midnight-navy-front.webp",
             "size": [
@@ -122,6 +123,29 @@
               1064
             ]
           }
+        },
+        {
+          "name": "Orange",
+          "wall": "#8c8c8c",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/nido-international-orange-cloth.webp",
+            "colour": "#f94d06"
+          },
+          "front": {
+            "image": "assets/images/studio/nido-international-orange-front.webp",
+            "size": [
+              847,
+              896
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/nido-international-orange-back.webp",
+            "size": [
+              996,
+              1065
+            ]
+          }
         }
       ]
     },
@@ -134,8 +158,12 @@
       "colours": [
         {
           "name": "Black",
-          "wall": "#8c8c8c",
-          "ink": "#000000",
+          "wall": "#000000",
+          "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/octo-black-cloth.webp",
+            "colour": "#28282a"
+          },
           "front": {
             "image": "assets/images/studio/octo-black-front.webp",
             "size": [

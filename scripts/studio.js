@@ -1,5 +1,5 @@
-/* Studio: hard slabs, side by side on a wide screen and stacked on a tall one. One is open and shows its
-   garment whole. The others are shut to a slit onto theirs, always at full size. Opening one shuts the last.
+/* Studio: seven bars of cloth, side by side on a wide screen and stacked on a tall one. They slam apart, and
+   the garment the cloth belongs to stands whole in the gap. Opening one shuts the last.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each slab). */
 (async () => {
     'use strict';
@@ -70,17 +70,20 @@
         const el = make('section', { className: 'slab garment-slab' }, inside, opener);
         el.setAttribute('aria-label', title);
         paint(el, colour);
+        el.style.setProperty('--dye', colour.cloth.colour);
+        el.style.setProperty('--cloth', `url("${new URL(colour.cloth.image, document.baseURI)}")`);
         garment.classList.toggle('can-turn', !!turn);
-        const flip = () => {
+        const face = (back) => {
             if (!turn) return;
-            pace(SLAM * 0.8);
-            turn.textContent = el.classList.toggle('is-turned') ? 'Front' : 'Back';
-            sides.forEach(({ img }, i) => img.setAttribute('aria-hidden', String(!!i !== el.classList.contains('is-turned'))));
+            el.classList.toggle('is-turned', back);
+            turn.textContent = back ? 'Front' : 'Back';
+            sides.forEach(({ img }, i) => img.setAttribute('aria-hidden', String(!!i !== back)));
         };
-        sides[1]?.img.setAttribute('aria-hidden', 'true');
+        const flip = () => { pace(SLAM * 0.8); face(!el.classList.contains('is-turned')); };
+        face(false);
         turn?.addEventListener('click', flip);
         garment.addEventListener('click', flip);
-        return { piece, title, name, sides, garment, facts, keys, inside, opener, el, middle: 0 };
+        return { piece, title, name, sides, cloth: colour.cloth.image, tall: colour.front.size[1], garment, facts, keys, inside, opener, el, face, middle: 0 };
     }));
     stage.append(...slabs.map((slab) => slab.el));
     const words = [...links.children].map((a) => { const word = lettering(a.textContent); a.setAttribute('aria-label', a.textContent); a.replaceChildren(word.svg); return { a, fit: word.fit }; });
@@ -88,9 +91,9 @@
     // ------------------------------------------------------------ measuring
 
     const MENU = -1;
-    // level: before anything has opened, the slabs stand side by side. piled: they lie at the foot of the screen.
-    const now = { open: 0, last: 0, level: true, piled: false, peek: null, pull: 0 };
-    let tall = false, bar = 0, slit = 0, spare = 0, peek = 0;
+    // level: before anything has opened, the cloth fills the screen.
+    const now = { open: 0, last: 0, level: true, peek: null, pull: 0 };
+    let tall = false, bar = 0, slit = 0, spare = 0;
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = (slab, W, H) => {
@@ -107,19 +110,19 @@
             const top = (H - height) / 2;
             // Measured from the middle of the garment, so the front and the back both clear the words.
             const reach = Math.max(...slab.sides.map((side) => (side.reach((factsEnd - top) / height) - 0.5) * side.ratio * height));
-            to = Math.min(W - Math.max(pad * 0.7, peek) - wide / 2, factsLeft - 14 - reach);
+            to = Math.min(W - pad * 0.7 - wide / 2, factsLeft - 14 - reach);
             name = Math.min(W * 0.36, to - wide / 2 - pad * 0.8 - inset);
             if (name >= W * 0.22 || height < H * 0.45) break;
         }
         from = inset + name + pad * 0.8 + wide / 2;
         slab.middle = Math.round(clamp((inset + name + W) / 2, from, Math.max(from, to)));
         slab.name.fit(inset, 0, Math.round(name), H);
-        hang(slab, slab.middle, H / 2, height, Math.ceil(wide));
+        hang(slab, slab.middle, H / 2, height, Math.ceil(wide), 0, H);
     };
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = (slab, W, H) => {
-        const pad = 16, name = Math.round(clamp(H * 0.2, 58, 190)), [first, ...rest] = slab.piece.facts;
+        const pad = 16, gap = Math.round(slit / 2), name = Math.round(clamp(H * 0.21, 58, 190)), [first, ...rest] = slab.piece.facts;
         slab.keys.style.left = '';
         slab.facts.textContent = `${first}\n${rest.join(', ')}`;
         // The words go onto a third line rather than under the buttons.
@@ -127,19 +130,20 @@
         const words = slab.facts.offsetHeight - 4;
         px(slab.facts, { left: pad, top: H - pad - words });
         px(slab.keys, { right: pad, top: H - pad - slab.keys.offsetHeight + 1 });
-        slab.name.fit(0, 10, W, name);
-        const top = name + 24, room = H - pad - words - 10 - top, ratio = Math.max(...slab.sides.map((side) => side.ratio));
+        slab.name.fit(0, gap, W, name);
+        const top = gap + name + 14, end = H - pad - words - 10, room = end - top, ratio = Math.max(...slab.sides.map((side) => side.ratio));
         const height = Math.min(room, (W - 2 * pad) / ratio);
         slab.middle = Math.round(top + room / 2);
-        hang(slab, W / 2, slab.middle, height, W);
+        hang(slab, W / 2, slab.middle, height, W, top, end);
     };
 
-    /** Puts both sides of a garment around the same point. */
-    const hang = (slab, x, y, height, wide) => {
+    /** Puts both sides of a garment around the same point. The back slides over between top and end, clear of the words. */
+    const hang = (slab, x, y, height, wide, top, end) => {
         const left = Math.round(x - wide / 2);
-        px(slab.garment, { left, width: wide });
+        px(slab.garment, { left, top, width: wide, height: end - top });
         slab.garment.style.setProperty('--back', `${-wide}px`);
-        for (const { img, ratio } of slab.sides) px(img, { left: x - left - ratio * height / 2, top: y - height / 2, width: ratio * height, height });
+        slab.el.style.setProperty('--weave', `${360 * height / slab.tall}px`);      // the cloth at the garment's own size
+        for (const { img, ratio } of slab.sides) px(img, { left: x - left - ratio * height / 2, top: y - top - height / 2, width: ratio * height, height });
     };
 
     const measure = () => {
@@ -147,12 +151,11 @@
         tall = H > W;
         stage.classList.toggle('is-tall', tall);
         bar = Math.round(tall ? 52 : clamp(W * 0.05, 58, 84));
-        slit = Math.round(tall ? clamp(H * 0.035, 22, 36) : clamp(W * 0.031, 26, 60));
-        peek = tall ? 0 : Math.round(slit / 2);           // as much as every slab keeps clear at its edges
+        slit = Math.round(tall ? clamp(H * 0.03, 24, 36) : clamp(W * 0.031, 22, 60));
         spare = long - bar - slit * slabs.length;
         for (const slab of slabs) {
-            (tall ? layTall : layWide)(slab, tall ? W : slit + spare, tall ? slit + spare : H);
-            px(slab.opener, tall ? { width: W, height: slit } : { width: slit + peek, height: H });
+            (tall ? layTall : layWide)(slab, tall ? W : spare, tall ? spare : H);
+            px(slab.opener, tall ? { width: W, height: slit } : { width: slit, height: H });
         }
         // The menu fills its slab with words, edge to edge.
         px(menuButton, tall ? { width: W, height: bar, paddingTop: 0 } : { width: bar, height: H, paddingTop: Math.round(clamp(H * 0.045, 16, 48)) - 4 });
@@ -175,16 +178,14 @@
 
     /** Stands every slab where it belongs. pull runs from -1 to 1, towards the slab before or after. */
     const stand = () => {
-        const { pull, piled } = now, level = now.level && !piled, open = piled ? MENU : now.open, other = open + Math.sign(pull);
+        const { pull, level, open } = now, other = open + Math.sign(pull);
         const share = slabs.map((_, i) => (level ? 1 / slabs.length : i === open ? 1 - Math.abs(pull) : i === other && pull ? Math.abs(pull) : 0));
-        const peeking = now.peek !== null && now.peek !== open && !pull && !level ? now.peek : null;
-        let edge = bar + (open === MENU ? spare : 0) - (open === MENU && peeking !== null ? peek : 0);
+        let edge = bar + (open === MENU ? spare : 0);
         slabs.forEach((slab, i) => {
-            const length = slit + share[i] * spare + (i === peeking ? peek : 0) - (i === open && peeking !== null ? peek : 0);
+            const length = slit + share[i] * spare;
             slide(slab.el, edge);
-            // Shut, a slab looks onto the middle of its garment. Open, everything is where it was laid.
-            const shut = (level ? length : slit + (i === peeking ? peek : 0)) / 2 - slab.middle;
-            slide(slab.inside, level ? shut : i === open && peeking !== null && peeking < open ? -peek : (1 - share[i]) * shut);
+            // The inside starts where the bar of cloth ends, and covers half of the bar when someone points at it.
+            slide(slab.inside, level ? length + 2 : i === now.peek && i !== open && !pull ? slit / 2 : slit);
             edge += length;
         });
     };
@@ -207,11 +208,12 @@
     const show = (i, ms = SLAM) => {
         const before = document.activeElement, from = now.open;
         if (i !== MENU) now.last = i;
-        Object.assign(now, { open: i, level: false, piled: false, pull: 0, peek: null });
+        Object.assign(now, { open: i, level: false, pull: 0, peek: null });
         pace(ms);
         stand();
         attend();
         if (i === from) return;
+        slabs[from]?.face(false);               // a garment shuts on its front
         said.textContent = i === MENU ? '' : slabs[i].title;
         // Someone using the keyboard carries on inside what has just opened.
         if (before && before !== menuButton && stage.contains(before)) (i === MENU ? words[0].a : slabs[i].keys.firstElementChild).focus({ preventScroll: true });
@@ -298,12 +300,9 @@
 
     // Without its outline a garment is simply kept clear of the words altogether.
     const ready = (side) => side.img.decode().then(() => outline(side.img)).catch(() => () => 1).then((reach) => { side.reach = reach; });
-    await Promise.all([document.fonts.load('600 15px "Special Gothic"').catch(() => {}), ...slabs.flatMap((slab) => slab.sides.map(ready))]);
-    // Nobody is coming in through the cut canvas if this is already known, or never will be.
-    const direct = !window.roomOpens || await Promise.race([window.roomOpens.then((ms) => !ms), new Promise((go) => setTimeout(go, 0, false))]);
+    await Promise.all([document.fonts.load('600 15px "Special Gothic"').catch(() => {}), ...slabs.flatMap((slab) => slab.sides.map(ready)), ...slabs.map((slab) => Object.assign(new Image(), { src: slab.cloth }).decode().catch(() => {}))]);
     measure();
     now.level = !calm.matches;
-    now.piled = now.level && tall && direct;
     stand();
     attend();
     stage.classList.add('is-set');
@@ -319,9 +318,9 @@
     }).observe(stage);
 
     window.roomIsReady?.();
-    // All seven stand side by side for a moment, then the first slams open.
+    // Seven widths of cloth for a moment, then they slam apart.
     const opening = await window.roomOpens;
     if (!now.level) return;
-    await new Promise((go) => setTimeout(go, opening ? opening * (tall ? 0.56 : 0.66) : 420));
+    await new Promise((go) => setTimeout(go, opening ? opening * 0.66 : 420));
     if (now.level) show(0, SLAM * 1.15);
 })();

@@ -1,4 +1,4 @@
-/* Studio: flat slabs with hard edges. Where each one stands is worked out in scripts/studio.js. */
+/* Studio: bars of cloth with hard edges, and flat walls behind the garments. scripts/studio.js works out where each one stands. */
 @font-face {
     font-family: "Special Gothic";
     src: url("fonts/SpecialGothic-600.woff2") format("woff2");
@@ -44,17 +44,19 @@ body {
 }
 
 .slab, .in, .cover, .cover img { transition: transform var(--time) var(--fall); }
-.slab, .in { will-change: transform; }
+.slab { will-change: transform; }
 
 #slabs.is-held .slab, #slabs.is-held .in { transition: none; }
 #slabs:not(.is-set) .garment-slab, #slabs:not(.menu-seen) #links { visibility: hidden; }
 
-.in { position: absolute; inset: 0; }
+/* A slab is cloth. What it holds slides over the cloth and leaves only a bar of it. */
+.garment-slab { background: var(--dye) var(--cloth) 0 0 / var(--weave); }
+.in { position: absolute; inset: 0; background: var(--wall); }
 .in > * { position: absolute; }
 .word { overflow: visible; fill: currentColor; }
 
 /* The back is one more slab, sliding over the front. */
-.garment { inset-block: 0; overflow: hidden; }
+.garment { overflow: hidden; }
 .garment img { position: absolute; max-width: none; pointer-events: none; }
 .cover {
     position: absolute;
@@ -81,6 +83,7 @@ body {
     text-decoration: none;
     cursor: pointer;
 }
+.keys button { min-width: 58px; }
 .keys > *::after { content: ""; position: absolute; inset: -9px -3px; }
 
 .opener {
@@ -91,7 +94,7 @@ body {
     background: none;
     cursor: pointer;
 }
-.opener:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.opener:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 5px #000; }
 
 /* The menu is a slab too. */
 #menu-button {
