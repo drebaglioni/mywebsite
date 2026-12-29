@@ -322,7 +322,9 @@
             // ---- all of it opens quickly at first and slows down; it closes gathering speed and stops dead
             held = Math.max(0, held - dt);
             if (held) moving = true;
-            const most = calm ? 0 : held ? 1 : pull ? pull.much : now.open ? 0.7 : waiting.length ? 0.07 : nudged > 0 ? 0.2 : hinted ? 0.05 : 0;
+            // Pointing at a name stirs it, unless that is what already hangs there: then it stays whole.
+            const other = hinted && PANELS.some((p) => worn[p].piece !== hinted.piece || worn[p].colour !== hinted.colour);
+            const most = calm ? 0 : held ? 1 : pull ? pull.much : now.open ? 0.7 : waiting.length ? 0.07 : nudged > 0 ? 0.2 : other ? 0.05 : 0;
             nudged = Math.max(0, nudged - dt);
             if (nudged) moving = true;
             if (apart < most || pull) { apart = to(apart, most, pull ? 24 : 14, 0.002); speed = 0; }
