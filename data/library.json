@@ -1696,6 +1696,26 @@
     "isbn": "9780141032139"
   },
   {
+    "id": "a-friendly-introduction-to-number-theory",
+    "title": "A Friendly Introduction to Number Theory",
+    "author": "Joseph H. Silverman",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1997,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL3275858W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0321816196.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780321816191"
+  },
+  {
     "id": "a-toolkit-for-gathering",
     "title": "A Toolkit for Gathering",
     "author": "Rachel Berger, Meg Bisineer, Sara Dean, Janette Kim",
@@ -1717,6 +1737,27 @@
     "isbn": "9781733474450"
   },
   {
+    "id": "an-introduction-to-the-theory-of-numbers",
+    "title": "An Introduction to the Theory of Numbers",
+    "author": "G. H. Hardy, E. M. Wright",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1938,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL14856220W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0199219869.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780199219865"
+  },
+  {
     "id": "beloved",
     "title": "Beloved",
     "author": "Toni Morrison",
@@ -1732,6 +1773,47 @@
     "cover_image": "https://m.media-amazon.com/images/P/0099273934.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780099273936"
+  },
+  {
+    "id": "calculus",
+    "title": "Calculus",
+    "author": "Michael Spivak",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1967,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL3169378W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0914098918.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780914098911"
+  },
+  {
+    "id": "calculus-made-easy",
+    "title": "Calculus Made Easy",
+    "author": "Silvanus P. Thompson",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1910,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL1084219W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0333772431.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780333772430"
   },
   {
     "id": "cartoon-history-of-the-universe",
@@ -1847,6 +1929,27 @@
     "isbn": "9780375713965"
   },
   {
+    "id": "euclid-s-elements",
+    "title": "Euclid's Elements",
+    "author": "Euclid",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": null,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL15677131W",
+    "notes": null,
+    "cover_image": "assets/images/library/covers/euclid-s-elements.jpg",
+    "cover_source": "manual",
+    "isbn": "9783836517751"
+  },
+  {
     "id": "exit-west",
     "title": "Exit West",
     "author": "Mohsin Hamid",
@@ -1879,6 +1982,27 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780099592532-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780099592532"
+  },
+  {
+    "id": "fermat-s-enigma",
+    "title": "Fermat's Enigma",
+    "author": "Simon Singh",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1997,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://books.apple.com/us/book/fermats-enigma/id1195423578",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication111/v4/30/52/57/30525799-90ff-60d1-9130-f9f63ffc0b82/9780525435327.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9780525435327"
   },
   {
     "id": "forward-the-foundation",
@@ -1919,6 +2043,87 @@
     "isbn": "9783721201451"
   },
   {
+    "id": "g-del-s-proof",
+    "title": "G\u00f6del's Proof",
+    "author": "Ernest Nagel, James R. Newman",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1958,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL5567662W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/c0/6e/d7/c06ed728-7070-3e30-a5b8-1b6c045a84e0/1058202217.jpg/1000x1000bb.jpg",
+    "cover_source": "manual"
+  },
+  {
+    "id": "g-del-escher-bach",
+    "title": "G\u00f6del, Escher, Bach",
+    "author": "Douglas R. Hofstadter",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1979,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL716850W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0465026567.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780465026562"
+  },
+  {
+    "id": "how-not-to-be-wrong",
+    "title": "How Not to Be Wrong",
+    "author": "Jordan Ellenberg",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2014,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL17062668W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication30/v4/cf/2c/12/cf2c12d2-f82b-4239-32d2-c29df7e1aa42/9780698163843.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9780698163843"
+  },
+  {
+    "id": "how-to-solve-it",
+    "title": "How to Solve It",
+    "author": "G. Polya",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1945,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL4569830W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/069116407X.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780691164076"
+  },
+  {
     "id": "into-thin-air-a-personal-account-of-the-mt-everest-disaster",
     "title": "Into Thin Air: A Personal Account of the Mt. Everest Disaster",
     "author": "Jon Krakauer",
@@ -1936,6 +2141,26 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780385494786-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780385494786"
+  },
+  {
+    "id": "introduction-to-probability",
+    "title": "Introduction to Probability",
+    "author": "Joseph K. Blitzstein, Jessica Hwang",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2014,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL22320351W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication125/v4/7e/6c/5b/7e6c5b86-b98b-c516-6f94-2bee2f6ebdbf/9780429766732.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9780429766732"
   },
   {
     "id": "jonathan-ledgard-believes-imagination-could-save-the-world",
@@ -2005,6 +2230,46 @@
     "cover_image": "https://m.media-amazon.com/images/P/1501191977.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9781501191978"
+  },
+  {
+    "id": "linear-algebra-done-right",
+    "title": "Linear Algebra Done Right",
+    "author": "Sheldon Axler",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1996,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL2666012W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/3031410254.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9783031410253"
+  },
+  {
+    "id": "logicomix",
+    "title": "Logicomix",
+    "author": "Apostolos Doxiadis, Christos Papadimitriou",
+    "format": "book",
+    "subjects": [
+      "math",
+      "graphic-novel",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2008,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL965998W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication124/v4/6f/a6/09/6fa6099a-1d85-53ef-798d-16f0fc2f5f62/1030309403.jpg/1000x1000bb.jpg",
+    "cover_source": "manual"
   },
   {
     "id": "lonesome-dove",
@@ -2096,6 +2361,26 @@
     "isbn": "9781564968937"
   },
   {
+    "id": "naive-set-theory",
+    "title": "Naive Set Theory",
+    "author": "Paul R. Halmos",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1960,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL2776836W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/bd/5d/4d/bd5d4d01-ee45-5afc-ca3e-3f7a0c5d983c/9780486821153.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9780486821153"
+  },
+  {
     "id": "natural-language-agent-harnesses",
     "title": "Natural-Language Agent Harnesses",
     "author": "Linyue Pan et al.",
@@ -2153,6 +2438,46 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780593159972-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780593159972"
+  },
+  {
+    "id": "prime-obsession",
+    "title": "Prime Obsession",
+    "author": "John Derbyshire",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2003,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL2939203W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication/9b/54/76/mzi.ruvwszsy.png/1000x1000bb.jpg",
+    "cover_source": "manual"
+  },
+  {
+    "id": "principles-of-mathematical-analysis",
+    "title": "Principles of Mathematical Analysis",
+    "author": "Walter Rudin",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1953,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL1295436W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0070856133.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780070856134"
   },
   {
     "id": "research-for-people-who-think-they-would-rather-create",
@@ -2272,6 +2597,27 @@
     "isbn": "9781840649222"
   },
   {
+    "id": "the-calculus-gallery",
+    "title": "The Calculus Gallery",
+    "author": "William Dunham",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2004,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL2040047W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0691136262.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780691136264"
+  },
+  {
     "id": "the-city-and-its-uncertain-walls",
     "title": "The City and Its Uncertain Walls",
     "author": "Haruki Murakami",
@@ -2289,6 +2635,27 @@
     "notes": "Purchased 2026-08-21 at East Bay Booksellers (Virgil handoff).",
     "cover_image": "https://covers.openlibrary.org/b/id/14831770-L.jpg?default=false",
     "cover_source": "manual"
+  },
+  {
+    "id": "the-drunkard-s-walk",
+    "title": "The Drunkard's Walk",
+    "author": "Leonard Mlodinow",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2008,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL12404493W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication/v4/09/ec/41/09ec410b-4fdf-4dc7-d669-78b6e455de4c/9780307377548.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9780307377548"
   },
   {
     "id": "the-glass-bead-game",
@@ -2310,6 +2677,27 @@
     "cover_image": "https://m.media-amazon.com/images/P/0312278497.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780312278496"
+  },
+  {
+    "id": "the-joy-of-x",
+    "title": "The Joy of x",
+    "author": "Steven Strogatz",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2012,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL16681334W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication116/v4/a2/0f/53/a20f53ee-3ca1-0e14-0051-f2bcec909893/9780547517667.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9780547517667"
   },
   {
     "id": "the-making-of-a-manager",
@@ -2367,6 +2755,27 @@
     "isbn": "9780393356687"
   },
   {
+    "id": "the-princeton-companion-to-mathematics",
+    "title": "The Princeton Companion to Mathematics",
+    "author": "Timothy Gowers",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2008,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL16802291W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication116/v4/d0/e9/fb/d0e9fba0-2dfc-2754-63d9-c96531b559fd/9781400830398.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9781400830398"
+  },
+  {
     "id": "the-return-fathers-sons-and-the-land-in-between",
     "title": "The Return: Fathers, Sons and the Land in Between",
     "author": "Hisham Matar",
@@ -2401,6 +2810,47 @@
     "cover_image": "https://covers.openlibrary.org/b/isbn/9780801868986-L.jpg?default=false",
     "cover_source": "manual",
     "isbn": "9780801868986"
+  },
+  {
+    "id": "the-signal-and-the-noise",
+    "title": "The Signal and the Noise",
+    "author": "Nate Silver",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2012,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL16700318W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication122/v4/98/77/c6/9877c6e2-bda7-e0f5-fe9b-ea5614db195c/9781101595954.d.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9781101595954"
+  },
+  {
+    "id": "the-theory-that-would-not-die",
+    "title": "The Theory That Would Not Die",
+    "author": "Sharon Bertsch McGrayne",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2011,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL16059512W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/50/d8/be/50d8bef9-e175-a556-38da-57b3f8cbd639/1058092758.jpg/1000x1000bb.jpg",
+    "cover_source": "manual"
   },
   {
     "id": "type-matters",
@@ -2440,6 +2890,26 @@
     "cover_source": "manual"
   },
   {
+    "id": "visual-complex-analysis",
+    "title": "Visual Complex Analysis",
+    "author": "Tristan Needham",
+    "format": "book",
+    "subjects": [
+      "math",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1997,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL2882085W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0192868918.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780192868916"
+  },
+  {
     "id": "ways-of-seeing",
     "title": "Ways of Seeing",
     "author": "John Berger",
@@ -2459,6 +2929,48 @@
     "cover_image": "https://m.media-amazon.com/images/P/014103579X.01._SCLZZZZZZZ_.jpg",
     "cover_source": "manual",
     "isbn": "9780141035796"
+  },
+  {
+    "id": "what-is-mathematics",
+    "title": "What Is Mathematics?",
+    "author": "Richard Courant, Herbert Robbins",
+    "format": "book",
+    "subjects": [
+      "math",
+      "history",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 1941,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL811195W",
+    "notes": null,
+    "cover_image": "https://images-na.ssl-images-amazon.com/images/P/0195105192.01._SCRMZZZZZZZ_.jpg",
+    "cover_source": "manual",
+    "isbn": "9780195105193"
+  },
+  {
+    "id": "zero-the-biography-of-a-dangerous-idea",
+    "title": "Zero: The Biography of a Dangerous Idea",
+    "author": "Charles Seife",
+    "format": "book",
+    "subjects": [
+      "math",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2000,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL41168W",
+    "notes": null,
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication115/v4/69/59/a4/6959a414-4f6e-cf29-6943-a55d3b29573e/9781101199602.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9781101199602"
   },
   {
     "id": "zugzwang-chess-logo-archive",
