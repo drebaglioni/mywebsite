@@ -18,7 +18,7 @@
 
     const canvas = $('#room'), names = $('#names'), facts = $('#facts'), colours = $('#colours'), turnButton = $('#turn'), factsButton = $('#facts-button'), email = $('#email'), said = $('#said'), still = $('#still');
     const [{ pieces }, cuts] = await Promise.all([
-        ...['swag', 'cuts'].map((file) => fetch(`data/${file}.json?v=20270111`).then((r) => r.json())),
+        ...['swag', 'cuts'].map((file) => fetch(`data/${file}.json?v=20270112`).then((r) => r.json())),
         document.fonts.load(`100px ${FONT}`).catch(() => {})
     ]);
 
@@ -33,7 +33,8 @@
 
     const lookOf = ({ piece, colour }) => pieces[piece].colours[colour];
     const sideOf = (w) => lookOf(w)[w.side] || lookOf(w).front;
-    const cutOf = (w) => cuts[sideOf(w).image.split('/').pop().replace('.webp', '')];
+    const cutFor = (image) => cuts[image.split('/').pop().replace('.webp', '')];
+    const cutOf = (w) => cutFor(sideOf(w).image);
     const has = (w, panel) => cutOf(w).panels.some((p) => p.role === panel);
     const same = (a, b) => a.piece === b.piece && a.colour === b.colour && a.side === b.side;
     const whole = (piece, colour = looks[piece], side = 'front') => Object.fromEntries(PANELS.map((p) => [p, { piece, colour, side }]));
@@ -223,10 +224,15 @@
 
         // ---- pictures
 
-        const load = (w) => {
-            const { image } = sideOf(w);
-            if (!loading.has(image)) loading.set(image, (async () => { const i = new Image(); i.src = image; await i.decode(); ready.set(image, room.garment(i, cutOf(w))); wake(); })());
+        const picture = (image) => {
+            if (!loading.has(image)) loading.set(image, (async () => { const i = new Image(); i.src = image; await i.decode(); ready.set(image, room.garment(i, cutFor(image))); made = null; wake(); })());
             return loading.get(image);
+        };
+        /** A hood lies over the body. What it hides comes in a second picture, for when the body wears somebody else's collar. */
+        const load = (w) => {
+            const { image, bare } = sideOf(w), first = picture(image);
+            if (bare) first.then(() => picture(bare)).catch(() => {});
+            return first;
         };
 
         // ---- putting together
@@ -244,21 +250,33 @@
             for (const p of PANELS) {
                 const cut = cutOf(set[p]);
                 if (!has(set[p], p)) continue;
-                // On somebody else's body a sleeve has its own cut: up to the armhole instead of the collar, or without the corner its own body hid.
-                const lent = p.startsWith('sleeve') && set[p].piece !== set.body.piece, short = lent && cut.panels.some((q) => q.role === p && q.short);
+                const lent = set[p].piece !== set.body.piece, sleeve = p.startsWith('sleeve');
+                // On somebody else's body some sleeves have their own cut: up to the armhole instead of the collar, or without the corner their own body hid.
+                const short = lent && sleeve && cut.panels.some((q) => q.role === p && q.short);
                 if (p !== 'body') {
-                    const cuff = p.startsWith('cuff') && p.replace('cuff', 'sleeve'), wrist = p.replace('cuff', 'wrist');
-                    // a set-in sleeve meets a raglan body at the armpit, any other at the shoulder
-                    const arm = p.replace('sleeve', body.join.raglan && !cut.join.raglan ? 'in' : 'arm'), tilt = lent && cut.join.raglan ? (p === 'sleeveL' ? TILT : -TILT) : 0, base = cuff ? cutOf(set[cuff]) : body, k = p === 'hem' ? base.join.wide / cut.join.wide : base.join.unit / cut.join.unit;
+                    const cuff = p.startsWith('cuff') && p.replace('cuff', 'sleeve'), base = cuff ? cutOf(set[cuff]) : body, { unit } = base.join;
                     if (cuff && !has(set[cuff], cuff)) continue;
-                    const spot = p === 'top' ? 'neck' : p === 'hem' ? 'hem' : cuff ? wrist : arm;
-                    at[p] = join(cut, cut.join[spot], base, at[cuff || 'body'], base.join[spot], k, (cuff ? base.join[spot][2] - cut.join[spot][2] : tilt) * Math.PI / 180);
+                    const spot = p === 'top' ? 'neck' : cuff ? p.replace('cuff', 'wrist') : p.replace('sleeve', 'arm');
+                    const k = p === 'hem' ? base.join.wide / cut.join.wide : unit / cut.join.unit, side = p.endsWith('L') ? 1 : -1;
+                    const under = base.join[p.replace('sleeve', 'in')];         // the armpit
+                    let [x, y, tilt = 0] = base.join[spot];
+                    if (cuff) tilt -= cut.join[spot][2];
+                    else if (lent) {
+                        // The body covers the end of a sleeve or a hem, and a collar goes down until it closes the neck.
+                        if (p === 'hem') y -= base.join.arch;
+                        else if (p === 'top') y += Math.max(0, cut.join.deep * k - base.join.open) * 0.7;
+                        else if (base.join.raglan) { x = under[0] + side * unit * 0.05; y = under[1] - unit * 0.19; tilt = side * (cut.join.tall ? 4 : 9); }
+                        else if (cut.join.raglan) tilt = side * TILT;
+                        else if (cut.join.tall) x = base.join.tall ? x + side * unit * 0.012 : under[0];
+                    }
+                    at[p] = join(cut, cut.join[spot], base, at[cuff || 'body'], [x, y], k, tilt * Math.PI / 180);
                 }
-                const mine = cut.panels.map((q, i) => [q, i]).filter(([q]) => q.role === p && !!q.short === short);
+                const { image, bare } = sideOf(set[p]), from = p === 'body' && set.top.piece !== set.body.piece && ready.has(bare) ? bare : image;
+                const mine = cutFor(from).panels.map((q, i) => [q, i]).filter(([q]) => q.role === p && !!q.short === short);
                 mine.forEach(([q, index], i) => {
                     const { k, a, x, y } = at[p], xs = [], ys = [];
                     for (let j = 0; j < q.at.length; j += 2) { const [u, v] = on(at[p], [q.at[j] / 2, q.at[j + 1] / 2]); xs.push(u); ys.push(v); }
-                    parts.push({ panel: p, index, image: sideOf(set[p]).image, half: mine.length > 1 ? i * 2 - 1 : 0, k, a, x, y, outline: q.at, box: [Math.min(...xs) + 12 * k, Math.min(...ys) + 12 * k, Math.max(...xs) - 12 * k, Math.max(...ys) - 12 * k] });
+                    parts.push({ panel: p, index, image: from, half: mine.length > 1 ? i * 2 - 1 : 0, k, a, x, y, outline: q.at, box: [Math.min(...xs) + 12 * k, Math.min(...ys) + 12 * k, Math.max(...xs) - 12 * k, Math.max(...ys) - 12 * k] });
                 });
             }
             return { parts, box: parts.map((q) => q.box).reduce(both) };
