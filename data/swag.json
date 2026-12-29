@@ -186,6 +186,12 @@
    "facts": [
     "Hoodie"
    ],
+   "keeps": [
+    "sleeveL",
+    "sleeveR",
+    "cuffL",
+    "cuffR"
+   ],
    "colours": [
     {
      "name": "Black",
