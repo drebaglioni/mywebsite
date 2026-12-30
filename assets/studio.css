@@ -60,6 +60,12 @@ body {
 .still > * { position: absolute; }
 .word { overflow: visible; fill: currentColor; }
 
+/* What shut cloth says: the garment's name along a bar, the colour's down a strip. */
+.tag, .hue { position: absolute; fill: var(--thread); }
+.hue { transform: rotate(90deg); transform-origin: 0 0; }
+/* What stands open, or is about to, has its name on the wall. */
+.is-open .tag, #slabs:not(.is-aside) .is-first .hue { visibility: hidden; }
+
 /* The back is one more slab, sliding over the front. */
 .garment { overflow: hidden; }
 .garment img { position: absolute; max-width: none; pointer-events: none; }
@@ -100,6 +106,8 @@ body {
     background: none;
     cursor: pointer;
 }
+/* It still answers where it stood before it was pointed at. */
+.opener::after { content: ""; position: absolute; inset: 0 -14px -14px 0; }
 .opener:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 5px #000; }
 
 /* The menu is a slab too. */

@@ -1,6 +1,7 @@
 /* Studio: every garment is a bar of its own cloth, and its colours lie side by side in that bar. One bar slams open
    and the garment stands whole on a flat wall, with its other colours as strips of cloth beside it.
    Down is another garment. Across is another colour of the same one: a strip sweeps over it, and nothing else moves.
+   Shut cloth says what it is: the garment's name along a bar, the colour's down a strip. All of it can be pressed.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each wall). */
 (async () => {
     'use strict';
@@ -8,6 +9,7 @@
     const EMAIL = 'aristotlecheckmate@gmail.com';
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
+    const LIFT = 14;                            // px that cloth opens by when it is pointed at
     const FACTS = 132;                          // width kept for the few words beside a garment
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
@@ -42,6 +44,12 @@
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
 
+    /** Black or white, whichever is easier to read on a cloth. */
+    const thread = (colour) => {
+        const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(colour.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#000' : '#fff';
+    };
+
     /** How far right the garment reaches in its top share of the picture, as a share of its width. */
     const outline = (img) => {
         const w = 60, h = 60, pen = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
@@ -71,11 +79,16 @@
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
-            const el = make('section', { className: 'garment-slab' }, inside, opener);
+            // What the cloth says. A garment that comes in one colour has no strips to name.
+            const tag = lettering(piece.name), hues = piece.colours.length > 1 ? [lettering(colour.name), lettering(colour.name)] : [];
+            tag.svg.classList.add('tag');
+            for (const { svg } of hues) svg.classList.add('hue');
+            const el = make('section', { className: 'garment-slab' }, tag.svg, hues[0]?.svg, inside, opener);
             el.setAttribute('aria-label', title);
-            const strip = make('div', { className: 'strip' });
+            const strip = make('div', { className: 'strip' }, hues[1]?.svg);
             paint(el, colour);
             for (const cloth of [el, strip]) {
+                cloth.style.setProperty('--thread', thread(colour.cloth.colour));
                 cloth.style.setProperty('--dye', colour.cloth.colour);
                 cloth.style.setProperty('--cloth', `url("${new URL(colour.cloth.image, document.baseURI)}")`);
             }
@@ -90,7 +103,7 @@
             face(false);
             turn?.addEventListener('click', flip);
             garment.addEventListener('click', flip);
-            return { title, name, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, facts, keys, still, inside, opener, el, strip, face };
+            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, facts, keys, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -104,11 +117,12 @@
     // ------------------------------------------------------------ measuring
 
     // bar: the menu's own. lid: a garment that is shut. slit: a colour that is shut. rest: what stays in view beside the open menu.
-    let tall = false, bar = 0, lid = 0, slit = 0, rest = 0, across = 0, down = 0, room = 0;
+    // edge: how far in from the left every name stands.
+    let tall = false, bar = 0, lid = 0, slit = 0, rest = 0, across = 0, down = 0, room = 0, edge = 0;
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
-        const pad = Math.round(clamp(H * 0.05, 14, 48)), inset = Math.round(clamp(W * 0.016, 10, 30)), lines = piece.facts.length;
+        const pad = Math.round(clamp(H * 0.05, 14, 48)), lines = piece.facts.length;
         const factsLeft = W - pad - FACTS, factsEnd = pad + lines * 18.3 + 44, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
@@ -118,23 +132,23 @@
             // Measured from the middle of the garment, so every colour of it, front and back, clears the words.
             const reach = Math.max(...sides.map((side) => (side.reach((factsEnd - top) / height) - 0.5) * side.ratio * height));
             to = Math.min(W - pad * 0.7 - wide / 2, factsLeft - 14 - reach);
-            name = Math.min(W * 0.36, to - wide / 2 - pad * 0.8 - inset);
+            name = Math.min(W * 0.36, to - wide / 2 - pad * 0.8 - edge);
             if (name >= W * 0.22 || height < H * 0.45) break;
         }
-        from = inset + name + pad * 0.8 + wide / 2;
-        const middle = Math.round(clamp((inset + name + W) / 2, from, Math.max(from, to)));
+        from = edge + name + pad * 0.8 + wide / 2;
+        const middle = Math.round(clamp((edge + name + W) / 2, from, Math.max(from, to)));
         for (const slab of slabs) {
             slab.facts.textContent = piece.facts.join('\n');
             px(slab.facts, { left: factsLeft, top: pad - 4 });
             px(slab.keys, { left: factsLeft, top: pad + lines * 18.3 + 4 });
-            slab.name.fit(inset, 0, Math.round(name), H);
+            slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
     };
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = ({ piece, slabs }, W, H) => {
-        const pad = 12, gap = 10, [first, ...more] = piece.facts, { facts, keys } = slabs[0];
+        const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts, keys } = slabs[0];
         // The words stand beside the buttons on as few lines as that takes, or above them if they must.
         const ways = [[first, more.join(', ')], [first, more.slice(0, -1).join(', '), more.at(-1)], piece.facts];
         const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + keys.offsetWidth <= W - 2 * pad - 14; });
@@ -168,15 +182,24 @@
         tall = H > W;
         stage.classList.toggle('is-tall', tall);
         bar = Math.round(tall ? 52 : clamp(W * 0.05, 58, 84));
-        lid = Math.round(tall ? clamp(H * 0.05, 32, 44) : clamp(H * 0.054, 24, 50));
-        slit = Math.round(tall ? clamp(W * 0.0615, 20, 40) : clamp(W * 0.031, 22, 60));
+        lid = Math.round(tall ? clamp(H * 0.066, 36, 52) : clamp(H * 0.066, 30, 62));
+        slit = Math.round(tall ? clamp(W * 0.082, 26, 48) : clamp(W * 0.038, 30, 68));
         rest = slit * 4;
         across = W - (tall ? 0 : bar);
         down = H - (tall ? bar : 0);
         room = down - lid * (rows.length - 1);
+        edge = tall ? 10 : Math.round(clamp(across * 0.016, 10, 30));
+        // How tall the letters are. A name on a bar has to fit the first colour, however narrow.
+        const onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
+        const onStrip = Math.round(slit * (tall ? 0.58 : 0.5));
         for (const row of rows) {
             px(row.el, { width: across, height: down });
-            for (const { strip } of row.slabs) px(strip, { width: slit, height: room });
+            for (const { strip, tag, hues, colour } of row.slabs) {
+                px(strip, { width: slit, height: room });
+                tag.fit(edge, Math.round((lid - onBar) / 2), Math.round(window.blockWidth(row.piece.name, onBar)), onBar);
+                const long = Math.round(window.blockWidth(colour, onStrip));
+                for (const hue of hues) hue.fit(Math.round((slit + onStrip) / 2), Math.round((room - long) / 2), long, onStrip);
+            }
             (tall ? layTall : layWide)(row, across - slit * (row.slabs.length - 1), room);
         }
         // The menu fills its slab with words, edge to edge.
@@ -207,10 +230,11 @@
             return {
                 x: across - width, y: at, height: y - at,
                 cells: row.slabs.map((_, c) => {
-                    const j = mod(c - row.base, n), strip = width + (swept && j < m ? j - m : j) * slit;
-                    if (i !== open) return { x: j * width / n, cloth: width / n, drop, strip };
+                    const j = mod(c - row.base, n), strip = width + (swept && j < m ? (j - m) * slit : j * slit + 1);     // waiting just out of sight
+                    const over = j === n - 1 ? 1 : 0;                           // the last cloth runs past the edge of the screen
+                    if (i !== open) return { x: j * width / n, cloth: width / n + over, drop, strip };
                     if (!j) return { x: 0, cloth: 0, drop, strip };
-                    return { x: !swept ? width - (n - j) * slit : j > m ? width - (n - j + m) * slit : (j - m - 1) * slit, cloth: slit, drop, strip };
+                    return { x: !swept ? width - (n - j) * slit : j > m ? width - (n - j + m) * slit : (j - m - 1) * slit, cloth: slit + over, drop, strip };
                 })
             };
         });
@@ -221,8 +245,8 @@
         const mix = (u, v) => Math.round((u + (v - u) * t) * devicePixelRatio) / devicePixelRatio, left = mix(a[i].x, b[i].x);
         return [[row.el, left + (tall ? 0 : bar), mix(a[i].y, b[i].y)], ...row.slabs.flatMap((slab, c) => {
             const u = a[i].cells[c], v = b[i].cells[c], x = mix(u.x, v.x), cloth = mix(u.cloth, v.cloth);
-            // What stands on a wall is held still while the wall is being uncovered.
-            return [[slab.el, x, 0], [slab.inside, cloth, mix(u.drop, v.drop)], [slab.still, -left - x - cloth, 0], [slab.strip, mix(u.strip, v.strip), 0]];
+            // What stands on a wall is held still while the wall is being uncovered, and so is the name on a bar.
+            return [[slab.el, x, 0], [slab.tag.svg, -x, 0], [slab.inside, cloth, mix(u.drop, v.drop)], [slab.still, -left - x - cloth, 0], [slab.strip, mix(u.strip, v.strip), 0]];
         })];
     });
     const place = (x, y) => `translate3d(${x}px, ${y}px, 0)`;
@@ -237,15 +261,23 @@
     const order = (row, base, doors = 0) => {
         Object.assign(row, { base, doors });
         const n = row.slabs.length;
-        row.slabs.forEach(({ el, strip }, c) => { const j = mod(c - base, n); el.style.zIndex = j; strip.style.zIndex = n + j; });
+        row.slabs.forEach(({ el, strip }, c) => {
+            const j = mod(c - base, n);
+            el.style.zIndex = j;
+            strip.style.zIndex = n + j;
+            el.classList.toggle('is-first', !j);
+        });
     };
 
     let running = [];
+    let lifted = null;                          // cloth that is being pointed at, and has started to open
     /** Ends whatever is moving, exactly where it was going. */
     const settle = () => {
-        running.forEach((move) => move.cancel());
+        [...running, ...(lifted?.moves || [])].forEach((move) => move.cancel());
         running = [];
-        rows.forEach((row) => order(row, row.at));
+        lifted = null;
+        rows.forEach((row, i) => { order(row, row.at); row.el.classList.toggle('is-open', i === now.open); });
+        if (now.open !== MENU) stage.classList.remove('is-aside');
         draw(parts(pose(now.open)));
         pace(0);
         rows.forEach((row) => row.slabs.forEach((slab) => {
@@ -267,39 +299,46 @@
             order(row, row.at, mod(at - row.at, row.slabs.length));
             ends = [pose(now.open), pose(open, true)];
         }
+        if (open !== now.open) rows[now.open]?.el.classList.remove('is-open');
         // Never both ways at once: first everything goes down, then everything goes across.
         const [a, b] = ends, half = b.map((to, i) => ({ ...a[i], y: to.y, height: to.height, cells: to.cells.map(({ drop }, c) => ({ ...a[i].cells[c], drop })) }));
         if (half.some(({ y, height }, i) => y !== a[i].y || height !== a[i].height)) ends = [a, half, b];
         return { open, at, ends };
     };
 
-    /** Runs through a list of places, each move taking its own time. */
-    const run = (stops, times) => {
+    /** Goes through a list of places, each move taking its own time. */
+    const go = (stops, times) => {
         const total = times.reduce((a, b) => a + b, 0), end = stops[stops.length - 1];
         draw(end);
-        if (calm.matches) return settle();
+        if (calm.matches) return [];
         let so = 0;
         const offsets = [0, ...times.map((ms) => (so += ms) / total)];
-        running = end.flatMap(([el], i) => {
+        return end.flatMap(([el], i) => {
             const path = stops.map((stop) => place(stop[i][1], stop[i][2]));
             return path.every((p) => p === path[0]) ? [] : [el.animate(path.map((transform, k) => ({ transform, offset: Math.min(1, offsets[k]), easing: FALL })), { duration: total })];
         });
-        if (!running.length) return settle();
-        running[0].finished.then(settle, () => {});
     };
+    /** At rest. Cloth may have moved under a mouse that has not, so this looks again at what is being pointed at. */
+    const land = () => {
+        settle();
+        if (mouse) over = places.get(document.elementFromPoint(...mouse)) || null;
+        lift();
+    };
+    const wait = () => { if (running.length) running[0].finished.then(land, () => {}); else land(); };
+    const run = (stops, times) => { running = go(stops, times); wait(); };
 
     /** What can be reached: only what is open. */
     const attend = () => {
         const stands = pose(now.open);
         rows.forEach((row, i) => row.slabs.forEach((slab, c) => {
-            const open = slab === shown(), { cloth } = stands[i].cells[c];
+            const open = slab === shown(), cloth = i === now.open ? slit : stands[i].cells[c].cloth;
             slab.inside.inert = !open;
             slab.opener.hidden = open;
             if (!open) px(slab.opener, { width: cloth, height: stands[i].height });
         }));
         const open = now.open === MENU;
         stage.classList.toggle('is-begun', now.open !== null);
-        if (open) stage.classList.add('menu-seen');
+        if (open) stage.classList.add('menu-seen', 'is-aside');
         links.inert = !open;
         menuButton.setAttribute('aria-expanded', String(open));
         menuButton.textContent = open ? 'Close' : 'Menu';
@@ -316,7 +355,11 @@
         // Someone using the keyboard carries on inside what has just opened.
         if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.firstElementChild : words[0].a).focus({ preventScroll: true });
     };
-    const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => { if (open !== now.open || (rows[open] && at !== rows[open].at)) carry(aim(open, at, way), ms); };
+    const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => {
+        if (open === now.open && (!rows[open] || at === rows[open].at)) return;
+        const t = lifted && lifted.open === open && lifted.at === at ? lifted.t : 0;    // it carries on from where it is
+        carry(aim(open, at, way), ms, t);
+    };
 
     /** The garment or the colour next door, if there is one. */
     const next = (sideways, way) => {
@@ -329,21 +372,37 @@
 
     // ------------------------------------------------------------ hands
 
-    rows.forEach((row, i) => row.slabs.forEach((slab, c) => {
-        // Pointing at cloth uncovers half of it.
-        const look = (on) => {
-            if (running.length || hold?.moving || now.open === null || slab === shown()) return;
-            const { cloth, drop } = pose(now.open)[i].cells[c], ways = [place(cloth, 0), place(cloth / 2, 0)];
-            slab.inside.style.transform = on ? ways[1] : place(cloth, drop);
-            slab.still.style.visibility = 'hidden';
-            if (!calm.matches) slab.inside.animate((on ? ways : ways.reverse()).map((transform) => ({ transform })), { duration: 90 });
+    /** Cloth that is pointed at starts to open, by a few pixels, and waits. */
+    let over = null, mouse = null;
+    const places = new Map(rows.flatMap((row, open) => row.slabs.map((slab, at) => [slab.opener, { open, at }])));
+    const lift = () => {
+        if (!over || lifted || running.length || hold || now.open === null) return;
+        const { open, at } = over;
+        if (rows[open].slabs[at] === shown()) return;
+        const { ends: [a, b] } = aim(open, at), from = parts(a), to = parts(b);
+        const t = LIFT / Math.max(...to.map(([, x, y], i) => Math.max(Math.abs(x - from[i][1]), Math.abs(y - from[i][2]))));
+        lifted = { open, at, t, moves: go([from, parts(a, b, t)], [110]) };
+    };
+    for (const [opener, place] of places) {
+        const point = () => { over = place; lift(); };
+        const leave = () => {
+            if (over === place) over = null;
+            if (!lifted || lifted.open !== place.open || lifted.at !== place.at) return;
+            running = lifted.moves;
+            lifted = null;
+            running.forEach((move) => move.reverse());
+            wait();
         };
-        slab.opener.addEventListener('click', () => show(i, c));
-        slab.opener.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !e.buttons) look(true); });
-        slab.opener.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') look(false); });
-        slab.opener.addEventListener('focus', () => { if (slab.opener.matches(':focus-visible')) look(true); });
-        slab.opener.addEventListener('blur', () => look(false));
-    }));
+        opener.addEventListener('click', () => show(place.open, place.at));
+        opener.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) point(); });
+        opener.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leave(); });
+        opener.addEventListener('focus', () => { if (opener.matches(':focus-visible')) point(); });
+        opener.addEventListener('blur', leave);
+    }
+    for (const kind of ['pointermove', 'pointerdown', 'pointerout']) addEventListener(kind, (e) => {
+        const gone = e.pointerType !== 'mouse' || (kind === 'pointerout' && !e.relatedTarget);     // a finger, or a mouse that left the window
+        mouse = gone ? null : [e.clientX, e.clientY];
+    }, true);
     menuButton.addEventListener('click', () => show(now.open === MENU ? last : MENU));
 
     // Taking hold of the cloth: up and down for the garments, sideways for the colours.
