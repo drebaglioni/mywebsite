@@ -80,6 +80,7 @@ body {
 .cover, .cover img { transition: transform var(--time) cubic-bezier(0.5, 0, 0.88, 0.5); }
 .is-turned .cover, .is-turned .cover img { transform: none; }
 .can-turn { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { #slabs * { transition: none !important; } }        /* straight there */
 
 .facts { margin: 0; white-space: pre; }
 .keys { display: flex; gap: 6px; }
