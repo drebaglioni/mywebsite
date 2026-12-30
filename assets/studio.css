@@ -1,4 +1,4 @@
-/* Studio: bars of cloth with hard edges, and flat walls behind the garments. scripts/studio.js works out where each one stands. */
+/* Studio: bars of cloth with hard edges, and flat walls behind the garments. scripts/studio.js works out where everything stands. */
 @font-face {
     font-family: "Special Gothic";
     src: url("fonts/SpecialGothic-600.woff2") format("woff2");
@@ -29,30 +29,35 @@ body {
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
     --time: 0ms;
-    --fall: linear;
 }
 
-/* Every slab is as big as the screen. The next one stands on top of it and hides the rest. */
-.slab {
+/* A row is a garment, and the slabs in it are its colours. Each is as big as the screen allows: the next one lies on
+   top of it and hides the rest. */
+.slab, .garment-slab, .row {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    overflow: clip;
+    outline: none;
+}
+.slab { background: var(--wall); }
+.slab, .garment-slab { color: var(--ink); }
+.row { inset: 0 auto auto 0; }
+.row, .garment-slab, .in, .still { will-change: transform; }
+#slabs:not(.is-set) .row, #slabs:not(.menu-seen) #links { visibility: hidden; }
+
+/* A colour is cloth. Its wall lies over the cloth, and what hangs on the wall never moves with it. */
+.garment-slab, .strip { background: var(--dye) var(--cloth) 0 0 / var(--weave); }
+.strip { position: absolute; left: 0; top: 0; }
+.in {
     position: absolute;
     inset: 0;
     overflow: hidden;
     overflow: clip;
     background: var(--wall);
-    color: var(--ink);
-    outline: none;
 }
-
-.slab, .in, .cover, .cover img { transition: transform var(--time) var(--fall); }
-.slab { will-change: transform; }
-
-#slabs.is-held .slab, #slabs.is-held .in { transition: none; }
-#slabs:not(.is-set) .garment-slab, #slabs:not(.menu-seen) #links { visibility: hidden; }
-
-/* A slab is cloth. What it holds slides over the cloth and leaves only a bar of it. */
-.garment-slab { background: var(--dye) var(--cloth) 0 0 / var(--weave); }
-.in { position: absolute; inset: 0; background: var(--wall); }
-.in > * { position: absolute; }
+.still { position: absolute; inset: 0; }
+.still > * { position: absolute; }
 .word { overflow: visible; fill: currentColor; }
 
 /* The back is one more slab, sliding over the front. */
@@ -66,6 +71,7 @@ body {
     transform: translateX(100%);
 }
 .cover img { transform: translateX(var(--back)); }
+.cover, .cover img { transition: transform var(--time) cubic-bezier(0.5, 0, 0.88, 0.5); }
 .is-turned .cover, .is-turned .cover img { transform: none; }
 .can-turn { cursor: pointer; }
 
