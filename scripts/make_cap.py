@@ -1,11 +1,12 @@
 """Draws the Prompt cap for the Studio: a six-panel cap in fine corduroy at a real cap's measurements, modelled stitch by
-stitch and lit like a photograph. It comes in three colours: claude, chatgpt and grok (see MADE_IN).
+stitch and lit like a photograph. The words are set like a terminal and sewn in satin stitch, thread by thread.
+It comes in three colours: orange, green and black (see MADE_IN).
 
-    pip install bpy scipy pillow numpy          (bpy is Blender)
-    COLOUR=grok python scripts/make_cap.py front|back out.png 1200 60 InterTight-Medium.ttf
+    pip install bpy scipy pillow numpy scikit-image          (bpy is Blender)
+    COLOUR=black python scripts/make_cap.py front|back out.png 1700 60 DejaVuSansMono.ttf
 
 Set CLAY=1 for a quick look without the fuzz; YAW, EL and EM turn the cap, raise the camera and size the words.
-The font is Inter Tight Medium. The pictures on the site were then trimmed and saved as webp."""
+The font is DejaVu Sans Mono. The pictures on the site were then trimmed and saved as webp."""
 import sys, math, os
 import numpy as np
 import bpy
@@ -13,6 +14,8 @@ from mathutils import Vector
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from PIL import Image, ImageDraw, ImageFont
+from skimage.morphology import skeletonize
+from scipy.ndimage import convolve, label
 
 side, out, WIDTH, SAMPLES = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 rng = np.random.default_rng(7)
@@ -28,8 +31,8 @@ C0 = 0.31                                       # how much the bill, and the rim
 def lin(h):
     v = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
     return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
-MADE_IN = {'claude': ('#df7450', '#f3efe4'), 'chatgpt': ('#12a07c', '#ffffff'), 'grok': ('#1b1b1d', '#ffffff')}
-CLOTH, CREAM = (lin(c) for c in MADE_IN[os.environ.get('COLOUR', 'claude')])
+MADE_IN = {'orange': ('#df7450', '#f3efe4'), 'green': ('#12a07c', '#efece5'), 'black': ('#1b1b1d', '#efece5')}
+CLOTH, CREAM = (lin(c) for c in MADE_IN[os.environ.get('COLOUR', 'orange')])
 
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -102,7 +105,7 @@ def material(name, rough=0.9, sheen=0.0, attr=True, colour=None, metal=0.0, fuzz
 bpy.ops.wm.read_factory_settings(use_empty=True)
 CORD = material('corduroy', 0.95, 0.35, fuzz=0.55)
 THREAD = material('thread', 0.55, 0.15, attr=False, colour=CLOTH * 0.86)
-IVORY = material('ivory', 0.5, 0.2, attr=True)
+IVORY = material('ivory', 0.36, 0.1, attr=True); IVORY.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.5
 LINING = material('lining', 0.95, 0.0, attr=True, fuzz=0.2, scale=300)
 BRASS = material('brass', 0.32, attr=False, colour=(0.62, 0.40, 0.17), metal=1.0)
 
@@ -169,13 +172,12 @@ im0 = np.searchsorted(theta, 0); U0 = run - run[:, [im0]]        # distance from
 
 # ------------------------------------------------------------------ the words
 PX = 2400                                                       # picture points per unit
-FONT, EM = sys.argv[5], float(os.environ.get('EM', 0.153))
+FONT, EM = sys.argv[5], float(os.environ.get('EM', 0.150))
 img = Image.new('L', (int(1.5 * PX), int(0.8 * PX))); d = ImageDraw.Draw(img); font = ImageFont.truetype(FONT, int(EM * PX))
 for i, line in enumerate(['don\u2019t make', 'mistakes']):
-    # Set by hand: a little tight, and tighter still around the apostrophe.
-    tight = [-0.012 - (0.055 if c == '\u2019' else 0.045 if after == '\u2019' else 0) for c, after in zip(line, line[1:] + ' ')]
-    steps = [font.getlength(c) + t * EM * PX for c, t in zip(line, tight)]; pen = (img.width - sum(steps)) / 2
-    for c, by in zip(line, steps): d.text((pen, img.height / 2 + (0.24 * EM + (i - 0.5) * 1.02 * EM) * PX), c, font=font, fill=255, anchor='ls'); pen += by
+    # As it would be typed: every letter equally wide, both lines from the same left edge.
+    cell = font.getlength('m') * float(os.environ.get('TRACK', 0.93)); left = img.width / 2 - 5 * cell
+    for n, c in enumerate(line): d.text((left + (n + 0.5) * cell, img.height / 2 + (0.24 * EM + (i - 0.5) * 1.16 * EM) * PX), c, font=font, fill=255, anchor='ms')
 WORDS = np.asarray(img, float) / 255
 def words_at(uu, ww, sigma):
     m = gaussian_filter(WORDS, sigma * PX) if sigma else WORDS
@@ -189,8 +191,10 @@ h, g = wale(u + 0.0035 * folds(60, 40, 11) * 0.5)
 G = P.copy()                                                    # the cloth without its ribs, for things to be sewn to
 P = P + N * (RIB * h * (1 - flat) + RIB * 0.45 * flat + 0.004 * smooth(0.3, 0.7, pad))[..., None]
 groove = g * (1 - flat) + 0.55 * np.exp(-(dseam / 0.008) ** 2) * ironed + 0.25 * np.clip(dent, 0, 1)
-colour = cloth(np.clip(groove, 0, 1.2), seed=1)
-under = smooth(0.5, 0.7, pad)[..., None]; colour = colour * (1 - under) + CREAM * 0.62 * under
+ring_ = np.clip(words_at(U0, hem, 0.020) * near * 2.0, 0, 1) * (1 - smooth(0.3, 0.6, pad))
+P = P + N * (ring_ * (-0.0050 + 0.0016 * folds(9, 9, 31)))[..., None]
+colour = cloth(np.clip(groove + 0.30 * ring_, 0, 1.2), seed=1)
+under = smooth(0.5, 0.7, pad)[..., None]; colour = colour * (1 - under) + CREAM * 0.40 * under
 HOLES = [math.radians(a) for a in (-30, 30, -90, 90, -150, 150)]
 iv = np.searchsorted(zv, 0.79)
 for a in HOLES:
@@ -258,28 +262,59 @@ def on_front(uu, ww):
         x = np.clip(x, 0, NT - 2); x0 = x.astype(int); fx = (uu - U0[idx, x0]) / step[idx, x0]
         res += wt[..., None] * (G[idx, x0] * (1 - fx)[..., None] + G[idx, x0 + 1] * fx[..., None]); nn += wt[..., None] * N[idx, x0]
     return res, nn / np.linalg.norm(nn, axis=-1, keepdims=True)
-PITCH, SLANT = 0.0021, math.radians(6)
-cs, sn = math.cos(SLANT), math.sin(SLANT); threads = []
-line_t = np.arange(-0.9, 0.9, 1 / PX)
-for o in np.arange(-0.75, 0.75, PITCH):
-    xs, ys = line_t * cs - o * sn, line_t * sn + o * cs                # across, up from the middle
-    i = np.round(img.height / 2 - ys * PX).astype(int); jx = np.round(img.width / 2 + xs * PX).astype(int)
-    ok = (i >= 0) & (i < img.height) & (jx >= 0) & (jx < img.width); on = np.zeros(len(xs), bool); on[ok] = WORDS[i[ok], jx[ok]] > 0.5
-    ed = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0])).reshape(-1, 2)
-    for a, b in ed:
-        a, b = line_t[min(a, len(line_t) - 1)], line_t[min(b, len(line_t) - 1)]
-        if b - a < 0.0015: continue
-        w_, mid_ = max(b - a - 0.0020, 0.0052), (a + b) / 2             # the thread itself is thick: keep the letter as thin as it was drawn
-        a, b = mid_ - w_ / 2 - rng.uniform(0, 0.0005), mid_ + w_ / 2 + rng.uniform(0, 0.0005)
-        n = max(1, int(round((b - a) / 0.085)))                 # long ones are tacked down on the way
-        cut = np.linspace(a, b, n + 1); cut[1:-1] += rng.uniform(-0.018, 0.018, n - 1)
-        for s0, s1 in zip(cut[:-1], cut[1:]): threads.append((s0, s1, o))
-threads = np.array(threads); k = np.linspace(0, 1, 9)
-along = threads[:, :1] + (threads[:, 1:2] - threads[:, :1]) * k; off = threads[:, 2:3] + rng.normal(0, 0.0002, (len(threads), 1))
-pt, nn = on_front(along * cs - off * sn, along * sn + off * cs + CENTRE)
-length = threads[:, 1] - threads[:, 0]; rise = np.clip(length * 0.22, 0.0018, 0.0042)[:, None] * np.clip(np.sin(np.pi * k), 0, 1) ** 0.55
-pt = pt + nn * (0.0060 + rise + rng.normal(0, 0.0002, (len(threads), 1)))[..., None]
-v, F = tubes(pt, 0.0014, 6, nn); shadev = np.repeat(CREAM[None] * rng.uniform(0.94, 1.03, (len(threads), 1)), 9 * 6, 0)
+# Satin stitch, as a machine sews it: it walks along the middle of every stroke and lays its threads across.
+PITCH, YARN = 0.0034, 0.00185
+def middles(mask):
+    """The line down the middle of every stroke, as separate paths of points."""
+    ring8 = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]])
+    sk = skeletonize(mask); thick = mask.sum() / sk.sum()
+    for _ in range(3):                                          # cut off the little forks at the ends of strokes
+        deg = convolve(sk.astype(int), ring8, mode='constant') * sk; cut = sk & (deg < 3); lab, n = label(cut, np.ones((3, 3))); knots = convolve((sk & (deg >= 3)).astype(int), np.ones((3, 3), int)) > 0
+        for k in range(1, n + 1):
+            part = lab == k
+            if part.sum() < 0.75 * thick and (part & (deg == 1)).any() and (part & knots).any(): sk = sk & ~part
+        sk = skeletonize(sk)
+    deg = convolve(sk.astype(int), ring8, mode='constant') * sk; free = sk & (deg == 1); lab, n = label(sk & (deg < 3), np.ones((3, 3))); paths = []
+    for k in range(1, n + 1):
+        left = {tuple(p) for p in np.argwhere(lab == k)}
+        if len(left) < 6: continue
+        near_ = lambda p: sorted((q_ for q_ in ((p[0] + a, p[1] + b) for a in (-1, 0, 1) for b in (-1, 0, 1)) if q_ in left), key=lambda q_: abs(q_[0] - p[0]) + abs(q_[1] - p[1]))
+        ends = [p for p in left if len(near_(p)) <= 2]; p = ends[0] if ends else next(iter(left)); path = [p]; left.discard(p)
+        while near_(p): p = near_(p)[0]; path.append(p); left.discard(p)
+        closed = not ends and len(path) > 20; paths.append((np.array(path, float), closed, bool(free[path[0]]), bool(free[path[-1]])))
+    return paths, thick
+inside = lambda y, x: WORDS[np.clip(np.round(y).astype(int), 0, img.height - 1), np.clip(np.round(x).astype(int), 0, img.width - 1)] > 0.5
+paths, thick = middles(gaussian_filter(WORDS, 1.5) > 0.5); covered = np.zeros(WORDS.shape, bool); threads = []
+for path, closed, free0, free1 in paths:
+    if not closed:                                              # carry on to the very end of the stroke, or into the one it joins
+        for end, free_ in ((0, free0), (1, free1)):
+            tip = path[0] if end == 0 else path[-1]; m_ = min(len(path) - 1, int(thick * 0.7)); way = tip - (path[m_] if end == 0 else path[-1 - m_]); way /= max(np.linalg.norm(way), 1e-6)
+            more = tip + way * np.arange(1, int(thick * (1.1 if free_ else 0.45)))[:, None]; ok = np.cumprod(inside(more[:, 0], more[:, 1])).astype(bool); more = more[ok]
+            path = np.concatenate([more[::-1], path]) if end == 0 else np.concatenate([path, more])
+    line = np.stack([gaussian_filter1d(path[:, c], thick * 0.22, mode='wrap' if closed else 'nearest') for c in (0, 1)], -1)
+    run_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]; n = max(2, int(round(run_[-1] / (PITCH * PX)))); at_ = (np.arange(n) + 0.5) * run_[-1] / n
+    c_ = np.stack([np.interp(at_, run_, line[:, k]) for k in (0, 1)], -1); t_ = np.stack([np.interp(at_, run_, np.gradient(gaussian_filter1d(line[:, k], thick * 0.3, mode='wrap' if closed else 'nearest'))) for k in (0, 1)], -1)
+    t_ /= np.maximum(np.linalg.norm(t_, axis=1, keepdims=True), 1e-9); across_ = np.stack([-t_[:, 1], t_[:, 0]], -1)
+    far = np.arange(1, int(thick * 1.4)); reach = []
+    for sgn in (-1, 1):
+        ray = c_[:, None] + sgn * across_[:, None] * far[None, :, None]; reach.append(np.cumprod(inside(ray[..., 0], ray[..., 1]), 1).sum(1).astype(float))
+    reach = [np.minimum(v_, thick * 0.62) for v_ in reach]
+    for k in range(n):
+        lo, hi = c_[k] - across_[k] * reach[0][k], c_[k] + across_[k] * reach[1][k]
+        if np.linalg.norm(hi - lo) < thick * 0.35: continue
+        threads.append((*lo, *hi)); m_ = np.linspace(0, 1, 60)[:, None]; dots = np.round(lo + (hi - lo) * m_).astype(int); covered[np.clip(dots[:, 0], 0, img.height - 1), np.clip(dots[:, 1], 0, img.width - 1)] = True
+# Whatever is left over is filled in with short level threads.
+bare = (WORDS > 0.5) & (gaussian_filter(covered.astype(float), PITCH * PX * 0.7) < 0.03)
+for y in range(0, img.height, max(1, int(PITCH * PX))):
+    for a, b in np.flatnonzero(np.diff(np.r_[0, bare[y].astype(int), 0])).reshape(-1, 2):
+        if b - a > thick * 0.3: threads.append((y, a, y, b))
+T4 = np.array(threads, float); print('stitches', len(T4)); T4 += rng.normal(0, 0.0003 * PX, T4.shape)
+k = np.linspace(0, 1, 11); ys_, xs_ = T4[:, :1] + (T4[:, 2:3] - T4[:, :1]) * k, T4[:, 1:2] + (T4[:, 3:4] - T4[:, 1:2]) * k
+pt, nn = on_front((xs_ - img.width / 2) / PX, CENTRE - (ys_ - img.height / 2) / PX)
+long_ = np.hypot(T4[:, 2] - T4[:, 0], T4[:, 3] - T4[:, 1]) / PX
+rise = np.clip(long_ * 0.50, 0.004, 0.0078)[:, None] * np.sin(np.pi * k) ** 0.62                    # it rises over the padding and dives back into the cloth
+pt = pt + nn * (0.0030 + rise + rng.normal(0, 0.0003, (len(T4), 1)))[..., None]
+v, F = tubes(pt, YARN * (0.8 + 0.2 * np.sin(np.pi * k))[None], 9, nn); shadev = np.repeat(CREAM[None] * rng.uniform(0.74, 1.02, (len(T4), 1)), 11 * 9, 0)
 mesh('words', v, F, IVORY, shadev)
 
 # ------------------------------------------------------------------ the bill

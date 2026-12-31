@@ -191,71 +191,71 @@
       ],
       "colours": [
         {
-          "name": "Claude",
+          "name": "Orange",
           "wall": "#ffffff",
           "ink": "#000000",
           "cloth": {
-            "image": "assets/images/studio/prompt-claude-cloth.webp",
-            "colour": "#c96d4f"
+            "image": "assets/images/studio/prompt-orange-cloth.webp",
+            "colour": "#c66b4e"
           },
           "front": {
-            "image": "assets/images/studio/prompt-claude-front.webp",
+            "image": "assets/images/studio/prompt-orange-front.webp",
             "size": [
-              1149,
-              1020
+              1400,
+              1241
             ]
           },
           "back": {
-            "image": "assets/images/studio/prompt-claude-back.webp",
+            "image": "assets/images/studio/prompt-orange-back.webp",
             "size": [
-              1149,
-              1020
+              1400,
+              1241
             ]
           }
         },
         {
-          "name": "ChatGPT",
+          "name": "Green",
           "wall": "#000000",
           "ink": "#ffffff",
           "cloth": {
-            "image": "assets/images/studio/prompt-chatgpt-cloth.webp",
-            "colour": "#0e9674"
+            "image": "assets/images/studio/prompt-green-cloth.webp",
+            "colour": "#0e9372"
           },
           "front": {
-            "image": "assets/images/studio/prompt-chatgpt-front.webp",
+            "image": "assets/images/studio/prompt-green-front.webp",
             "size": [
-              1149,
-              1020
+              1400,
+              1241
             ]
           },
           "back": {
-            "image": "assets/images/studio/prompt-chatgpt-back.webp",
+            "image": "assets/images/studio/prompt-green-back.webp",
             "size": [
-              1149,
-              1020
+              1400,
+              1241
             ]
           }
         },
         {
-          "name": "Grok",
+          "name": "Black",
           "wall": "#ffffff",
           "ink": "#000000",
           "cloth": {
-            "image": "assets/images/studio/prompt-grok-cloth.webp",
+            "image": "assets/images/studio/prompt-black-cloth.webp",
             "colour": "#242425"
           },
           "front": {
-            "image": "assets/images/studio/prompt-grok-front.webp",
+            "image": "assets/images/studio/prompt-black-front.webp",
             "size": [
-              1149,
-              1020
+              1400,
+              1241
             ]
           },
           "back": {
-            "image": "assets/images/studio/prompt-grok-back.webp",
+            "image": "assets/images/studio/prompt-black-back.webp",
             "size": [
-              1149,
-              1020
+              1400,
+              1241
             ]
           }
         }
