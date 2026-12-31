@@ -186,7 +186,7 @@
       "says": "don’t make mistakes",
       "facts": [
         "Cotton cap",
-        "Brass buckle",
+        "Metal buckle",
         "One size"
       ],
       "colours": [
@@ -196,20 +196,20 @@
           "ink": "#000000",
           "cloth": {
             "image": "assets/images/studio/prompt-orange-cloth.webp",
-            "colour": "#d07253"
+            "colour": "#dd815e"
           },
           "front": {
             "image": "assets/images/studio/prompt-orange-front.webp",
             "size": [
-              1400,
-              1146
+              1500,
+              1119
             ]
           },
           "back": {
             "image": "assets/images/studio/prompt-orange-back.webp",
             "size": [
-              1400,
-              1146
+              1500,
+              1119
             ]
           }
         },
@@ -219,20 +219,20 @@
           "ink": "#ffffff",
           "cloth": {
             "image": "assets/images/studio/prompt-green-cloth.webp",
-            "colour": "#0f9c79"
+            "colour": "#11a782"
           },
           "front": {
             "image": "assets/images/studio/prompt-green-front.webp",
             "size": [
-              1400,
-              1146
+              1500,
+              1119
             ]
           },
           "back": {
             "image": "assets/images/studio/prompt-green-back.webp",
             "size": [
-              1400,
-              1146
+              1500,
+              1119
             ]
           }
         },
@@ -242,20 +242,20 @@
           "ink": "#000000",
           "cloth": {
             "image": "assets/images/studio/prompt-black-cloth.webp",
-            "colour": "#242426"
+            "colour": "#313133"
           },
           "front": {
             "image": "assets/images/studio/prompt-black-front.webp",
             "size": [
-              1400,
-              1146
+              1500,
+              1119
             ]
           },
           "back": {
             "image": "assets/images/studio/prompt-black-back.webp",
             "size": [
-              1400,
-              1146
+              1500,
+              1119
             ]
           }
         }
