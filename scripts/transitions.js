@@ -37,8 +37,11 @@
        so either version can be live and the transition still finds its mark. */
 
     /* ---- Destinations ----
-       Each returns { ms, draw(ctx, t) }, with t running 0..1.
-       s.animate(pseudo, keyframes) runs for the whole transition. */
+       Each returns { ms, draw(ctx, t) }, with t running 0..1. It can also have prepare(ctx), for what has to be made first,
+       and strain: how many ms at the start may go by slowly while the next page is still getting ready.
+       With steps, the page being left moves in that many steps, and is always put in the very one that is drawn.
+       s.animate(pseudo, keyframes) runs for the whole transition. Keyframes can be a function: it is given how far
+       this canvas is from the corner of the page's picture, which is not 0 under a phone's address bar. */
     const ROOMS = {
         // Home: the page breaks into dots, and the dots become the name.
         index(s) {
@@ -290,90 +293,218 @@
             };
         },
 
-        // Studio: the page becomes one blank orange canvas. A blade cuts it three times,
-        // the cuts fall open, and the room behind pulls the canvas apart.
+        // Studio: the page turns out to be cloth. It is grabbed by one end and torn off in three strips,
+        // and the raw cloth of the room is behind it. No two tears are the same.
         swag(s) {
-            const tall = s.h > s.w;
-            // x and y are the middle of each cut; long is its length, lean its tilt, bow its curve.
-            const CUTS = (tall
-                ? [{ x: 0.5, y: 0.46, long: 0.74, lean: 0.05 }, { x: 0.24, y: 0.55, long: 0.56, lean: 0.03 }, { x: 0.77, y: 0.6, long: 0.5, lean: 0.07 }]
-                : [{ x: 0.47, y: 0.49, long: 0.8, lean: 0.07 }, { x: 0.3, y: 0.56, long: 0.6, lean: 0.045 }, { x: 0.655, y: 0.45, long: 0.66, lean: 0.09 }]
-            ).map((cut, i) => ({ ...cut, bow: [0.012, -0.01, 0.016][i], start: 0.2 + i * 0.075 }));
-            const STEPS = 44;
-            s.animate(OLD, [{ opacity: 1 }, { opacity: 1 }]);
-            let covered = false;
+            const MS = 1000, POSES = 120, FRAY = 46, W = s.full.width, H = s.full.height;
+            const tall = H > W, ratio = Math.min(window.devicePixelRatio || 1, 2), seed = 1 + Math.floor(Math.random() * 500);
+            // Everything is measured along the tear (u) and across it (v): sideways on a wide screen, up and down on a tall one.
+            const L = tall ? H : W, B = tall ? W : H;
+            // The first strip is grabbed at the end nearest to what was pressed, and level with it.
+            const [near, level] = s.left.press ? (tall ? [...s.left.press].reverse() : s.left.press) : [1, 0.5];
+            const fu = near < 0.5 ? -1 : 1, fv = Math.random() < 0.5 ? -1 : 1, middle = clamp(fv < 0 ? 1 - level : level, 0.28, 0.72);
+            const screen = (u, v) => { const a = fu < 0 ? L - u : u, b = fv < 0 ? B - v : v; return tall ? [b, a] : [a, b]; };
+            /** Something as far to the right and down as this on the screen, in u and v. */
+            const offset = (x, y) => (tall ? [y * fu, x * fv] : [x * fu, y * fv]);
 
-            // The outline of a cut: pointed at both ends, fullest just below the middle.
-            const outline = (cut, t) => {
-                const blade = easeInOut(span(t, cut.start, cut.start + 0.11));
-                if (!blade) return null;
-                const relax = easeOut(span(t, cut.start + 0.06, cut.start + 0.34));
-                // First the cut rips past the top and bottom of the screen, then it is drawn wide.
-                const rip = Math.pow(span(t, 0.54, 0.8), 2);
-                const pull = Math.pow(span(t, 0.62, 0.97), 3);
-                const length = cut.long * s.h * (1 + rip * 5 + pull * 8);
-                const half = 1.1 + relax * Math.min(s.w * (tall ? 0.036 : 0.019), 30) + pull * s.w * 0.95;
-                const top = cut.y * s.h - length / 2;
-                const left = [], right = [], shade = [], shine = [], cast = [];
-                const lip = half * 1.5 * relax;
-                for (let n = 0; n <= STEPS; n++) {
-                    const u = (n / STEPS) * blade;
-                    const middle = cut.x * s.w - ((u - 0.5) * cut.lean * s.h + Math.sin(u * Math.PI) * -cut.bow * s.w) * (1 + rip * 3);
-                    const full = Math.pow(Math.sin(Math.PI * Math.pow(n / STEPS, 0.88)), 1.25);
-                    const wide = half * full, y = top + u * length;
-                    left.push([middle - wide * 0.92, y]);
-                    right.push([middle + wide * 1.08, y]);
-                    // Everything narrows to nothing at the points, like the cut itself.
-                    shade.push([middle - wide * 0.92 - lip * full * 1.7, y]);
-                    shine.push([middle + wide * 1.08 + lip * full, y]);
-                    cast.push([middle - wide * 0.92 + wide * 1.1, y]);
+            /** One tear, from end to end: straight, as cloth tears, with the odd jump of a few threads. */
+            const tear = (from, to, salt) => {
+                const R = (n) => noise((seed + salt) * 997 + n), line = [];
+                for (let n = 0, u = -120, jump = 0; u < L + 140; n++, u += 5 + R(n + 1300) * 15) {
+                    if (R(n) < 0.07) jump += (R(n + 500) - 0.5) * 26;
+                    jump *= 0.975;
+                    line.push([u, lerp(from, to, u / L) * B + jump + (R(n + 900) - 0.5) * 2.6 + Math.sin(u * 0.011 + seed + salt) * 2.5]);
                 }
-                return { left, right, shade, shine, cast, relax, pull };
+                return line;
             };
-            const line = (c, points) => points.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y)));
-            const shape = (c, cut) => {
+            const at = (line, u) => {
+                let i = 1;
+                while (i < line.length - 1 && line[i][0] < u) i++;
+                const [a, b] = [line[i - 1], line[i]];
+                return lerp(a[1], b[1], clamp((u - a[0]) / (b[0] - a[0])));
+            };
+            const edge = (v) => [[-120, v], [L + 140, v]];
+            const thin = tall ? 0.125 : 0.095, high = tear(0.23, middle - thin, 3), low = tear(0.79, middle + thin, 8);
+
+            // When each strip is grabbed, goes, and is gone, in ms. way: the end it is pulled to. lean: how far off straight.
+            const strips = [
+                { sides: [high, low], grab: 0, go: 80, end: 280, way: -1, lean: 0.1 },
+                { sides: [edge(-120), high], grab: 350, go: 400, end: 570, way: 1, lean: 0.13 },
+                { sides: [low, edge(B + 120)], grab: 455, go: 505, end: 690, way: 1, lean: -0.11 }
+            ].map((strip) => ({ ...strip, shape: [...strip.sides[0], ...[...strip.sides[1]].reverse()] }));
+
+            /** Where a strip is folded back at a moment: a line through (p, q). What has come away is on the side of (nu, nv). */
+            const fold = ({ sides, grab, go, end, way, lean }, ms) => {
+                if (ms < grab) return null;
+                const k = span(ms, go, end), held = Math.min(L, 900) * lerp(0.05, 0.075, span(ms, grab, go));
+                const gone = held + Math.pow(k, 1.7) * (L * 1.12 + 60 - held), p = way < 0 ? L - gone : gone, turn = lean * lerp(0.4, 1, k);
+                return { p, q: (at(sides[0], p) + at(sides[1], p)) / 2, nu: Math.cos(turn) * -way, nv: Math.sin(turn), done: k === 1 };
+            };
+            /** Every yank drags the whole page with it, and leaves it hanging crooked. */
+            const hang = (ms) => {
+                const pull = strips.reduce((sum, { grab, go, way }) => sum + (ms < grab ? 0 : way * 18 * (1 - span(ms, go + 25, go + 60))), 0);
+                const torn = strips.filter(({ go }) => ms > go).length;
+                return { du: pull + [0, -8, 10, 10][torn], dv: torn ? 5 : 0, turn: [0, -0.006, 0.011, 0.011][torn] };
+            };
+            const pose = (n) => { const ms = n / POSES * MS; return { folds: strips.map((strip) => fold(strip, ms)), hung: hang(ms) }; };
+
+            /** The part of a shape on one side of a fold. */
+            const part = (shape, { p, q, nu, nv }, side) => {
+                const deep = ([u, v]) => ((u - p) * nu + (v - q) * nv) * side;
+                return shape.flatMap((a, i) => {
+                    const b = shape[(i + 1) % shape.length], da = deep(a), db = deep(b), k = da / (da - db);
+                    const kept = da >= 0 ? [a] : [];
+                    return (da >= 0) === (db >= 0) ? kept : [...kept, [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]];
+                });
+            };
+
+            // What is left of the page at every moment. Its picture can start a little way off from where this canvas does.
+            s.animate(OLD, (x, y) => {
+                const round = (v) => Math.round(v * 10) / 10, turned = (tall ? -1 : 1) * fu * fv;
+                const path = (shape) => (shape.length < 3 ? '' : `M${shape.map(([u, v]) => { const [a, b] = screen(u, v); return `${round(a + x)} ${round(b + y)}`; }).join('L')}Z`);
+                const whole = strips.map(({ shape }) => path(shape));
+                return Array.from({ length: POSES + 1 }, (_, n) => {
+                    const { folds, hung: { du, dv, turn } } = pose(n), [a, b] = tall ? [dv * fv, du * fu] : [du * fu, dv * fv];
+                    const left = strips.map(({ shape }, i) => (!folds[i] ? whole[i] : folds[i].done ? '' : path(part(shape, folds[i], -1)))).join('');
+                    return { clipPath: `path("${left || 'M0 0h0v0z'}")`, transform: `translate(${round(a)}px, ${round(b)}px) rotate(${turn * turned}rad)`, transformOrigin: `${x + W / 2}px ${y + H / 2}px`, easing: 'steps(1)' };
+                });
+            });
+
+            /* The raw back of the page, and its loose threads. */
+            const pad = (w, h) => {
+                const el = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * ratio), height: Math.ceil(h * ratio) });
+                const pen = el.getContext('2d');
+                pen.scale(ratio, ratio);
+                return [el, pen];
+            };
+            /** Black cloth, close up: tight threads going over and under each other, every one a little different. */
+            const weave = () => {
+                const N = 96, STEP = 3, size = N * STEP, el = Object.assign(document.createElement('canvas'), { width: size, height: size });
+                const pen = el.getContext('2d'), image = pen.createImageData(size, size), pixels = new Uint32Array(image.data.buffer);
+                const grain = Float32Array.from({ length: 4096 }, (_, n) => noise(n) - 0.5);
+                const threads = Array.from({ length: N * 2 }, (_, n) => ({ tone: (noise(n * 7 + 1) - 0.5) * 0.24, thick: noise(n * 13 + 1) < 0.12 ? noise(n * 17 + 1) * N : -99 }));
+                for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+                    const i = (x / STEP) | 0, j = (y / STEP) | 0, up = (i + j) & 1, { tone, thick } = threads[up ? i : N + j];
+                    const light = clamp((up ? 0.78 : 0.6) - Math.abs((up ? x : y) % STEP - 1) * 0.28 + tone + grain[(x * 57 + y * 1319) & 4095] * 0.2 + Math.max(0, 1 - Math.abs((up ? j : i) - thick) / 7) * 0.2);
+                    pixels[y * size + x] = 0xff000000 | ((4 + 58 * light * light) | 0) * 0x010101;
+                }
+                pen.putImageData(image, 0, 0);
+                return el;
+            };
+            /** The threads along one side of a tear: short straight ends, and a few long ones pulled out along it.
+                side: 1 when they point to where v grows, -1 when they point back. */
+            const fringe = (line, side, way, salt) => {
+                const vs = line.map((q) => q[1]), from = Math.min(...vs) - FRAY, tallest = Math.max(...vs) + FRAY - from, long = L + 120;
+                const R = (n) => noise((seed + salt) * 331 + n * 1.7), wave = (u) => Math.sin(u * 0.031 + salt) * 0.5 + Math.sin(u * 0.083 + salt * 3) * 0.3 + Math.sin(u * 0.19 + salt * 5) * 0.2;
+                const kinds = [['#fff', 0.6], ['#e9e9e7', 0.75], ['#c9c9c6', 0.55], ['#f6f6f4', 0.9]].map(([colour, wide]) => ({ colour, wide, path: new Path2D() }));
+                const pick = (n) => kinds[(R(n + 600) * 4) | 0].path;
+                for (let n = 0, u = -50; u < L + 50; n++, u += 0.8 + R(n) * 1.1) {
+                    const v = at(line, u), reach = (3 + R(n + 90) ** 2 * 9) * (1 + wave(u) * 0.7), lean = wave(u * 1.7) * 0.5 + (R(n + 200) - 0.5) * 0.35, path = pick(n);
+                    path.moveTo(u, v - side * 2.5);
+                    path.lineTo(u + lean * reach, v + side * reach);
+                }
+                for (let n = 0, u = -40; u < L + 40; n++, u += 3 + R(n + 5) ** 3 * 90) {
+                    const v = at(line, u), reach = 5 + R(n + 31) ** 2 * 26, lean = (R(n + 47) - 0.5) * 4, bend = (R(n + 53) - 0.5) * 1.4, path = pick(n + 11);
+                    path.moveTo(u, v - side * 2);
+                    path.quadraticCurveTo(u + (lean * 0.4 + bend) * reach * 0.5, v + side * reach * 0.75, u + lean * reach * 0.6, v + side * reach);
+                }
+                for (let n = 0, u = 20; u < L; n++, u += 50 + R(n + 61) * 150) {
+                    const v = at(line, u), run = way * (50 + R(n + 67) * 150), off = side * (8 + R(n + 73) * (FRAY - 14)), end = at(line, u + run), path = pick(n + 23);
+                    path.moveTo(u, v);
+                    path.bezierCurveTo(u + run * 0.3, v + off * 1.1, u + run * 0.6, end + off * 0.2, u + run, end + off);
+                }
+                const [bare, pen] = pad(long, tallest), [el, ink] = pad(long, tallest);
+                pen.translate(60, -from);
+                kinds.forEach(({ colour, wide, path }) => { pen.lineWidth = wide; pen.strokeStyle = colour; pen.stroke(path); });
+                // They throw one hard shadow on whatever is under them.
+                ink.drawImage(bare, ...offset(1, 2.5), long, tallest);
+                ink.globalCompositeOperation = 'source-in';
+                ink.fillStyle = 'rgba(0, 0, 0, .7)';
+                ink.fillRect(0, 0, long, tallest);
+                ink.globalCompositeOperation = 'source-over';
+                ink.drawImage(bare, 0, 0, long, tallest);
+                return (c) => c.drawImage(el, -60, from, long, tallest);
+            };
+
+            const trace = (c, shape) => { c.beginPath(); shape.forEach(([u, v]) => c.lineTo(u, v)); c.closePath(); };
+            /** Everything on one side of a fold. */
+            const half = ({ p, q, nu, nv }, side) => [[-1, 0], [1, 0], [1, side], [-1, side]].map(([a, b]) => [p + (b * nu - a * nv) * 4000, q + (b * nv + a * nu) * 4000]);
+            /** Folds whatever is drawn next flat over the line. */
+            const flip = (c, { p, q, nu, nv }) => { const k = 2 * (p * nu + q * nv); c.transform(1 - 2 * nu * nu, -2 * nu * nv, -2 * nu * nv, 1 - 2 * nv * nv, k * nu, k * nv); };
+            /** The threads that still hold, stretched from the strip to the page just behind the fold. */
+            const taut = (c, line, { p, q, nu, nv }, way, salt) => {
+                const R = (n) => noise((seed + salt) * 77 + n * 2.3), first = Math.round(p / 5);
                 c.beginPath();
-                line(c, cut.left);
-                [...cut.right].reverse().forEach(([x, y]) => c.lineTo(x, y));
-                c.closePath();
-            };
-            // Shading from one line towards another, built from thin layers that pile up at the first.
-            const between = (c, from, to, colour, strength) => {
-                c.fillStyle = colour;
-                c.globalAlpha = strength / 16;
-                for (let n = 1; n <= 16; n++) {
-                    const k = Math.pow(n / 16, 1.6);
-                    c.beginPath();
-                    line(c, from);
-                    for (let m = to.length - 1; m >= 0; m--) c.lineTo(lerp(from[m][0], to[m][0], k), to[m][1]);
-                    c.closePath();
-                    c.fill();
+                for (let m = -8; m < 60; m++) {
+                    const n = first - way * m, u = (n + R(n)) * 5, v = at(line, u), deep = (u - p) * nu + (v - q) * nv;
+                    if (deep < 1 || deep > (R(n + 900) < 0.1 ? 60 + R(n + 40) * 130 : 6 + R(n + 300) * 34)) continue;
+                    c.moveTo(u, v);
+                    c.lineTo(u - 2 * deep * nu, v - 2 * deep * nv);
                 }
-                c.globalAlpha = 1;
+                c.stroke();
             };
+
+            let cloth, threads;
             return {
-                ms: 1600,
+                ms: MS,
+                strain: strips[0].go,
+                steps: POSES,
+                prepare(c) {
+                    cloth = c.createPattern(weave(), 'repeat');
+                    cloth.setTransform(new DOMMatrix().scale(ratio > 1 ? 1 / ratio : 0.75));
+                    const [first, above, below] = strips;
+                    threads = [[fringe(high, -1, first.way, 1), fringe(low, 1, first.way, 2)], [null, fringe(high, 1, above.way, 3)], [fringe(low, -1, below.way, 4), null]];
+                },
                 draw(c, t) {
-                    c.globalAlpha = easeOut(span(t, 0, 0.17));
-                    c.fillStyle = '#FF4F00';
-                    c.fillRect(0, 0, s.w, s.h);
-                    c.globalAlpha = 1;
-                    // The old page goes only once the canvas hides it completely.
-                    if (t >= 0.17 && !covered) covered = root.animate([{ opacity: 0 }, { opacity: 0 }], { pseudoElement: OLD, duration: 1, fill: 'forwards' });
-                    const cuts = CUTS.map((cut) => outline(cut, t)).filter(Boolean);
-                    if (!cuts.length) return;
-                    // The canvas curls inward at each cut: one lip in shade, the other catching light.
-                    for (const cut of cuts) {
-                        between(c, cut.left, cut.shade, '#6E1500', 1.3 * cut.relax);
-                        between(c, cut.right, cut.shine, '#FFB07A', 0.8 * cut.relax);
-                    }
-                    c.globalCompositeOperation = 'destination-out';
-                    c.fillStyle = '#000';
-                    for (const cut of cuts) { shape(c, cut); c.fill(); }
-                    // Drawn behind what is left of the canvas, so its shadow falls only inside the cuts.
-                    c.globalCompositeOperation = 'destination-over';
-                    for (const cut of cuts) between(c, cut.left, cut.cast, '#000', 1.6 * (1 - clamp(cut.pull * 12)));
-                    c.globalCompositeOperation = 'source-over';
+                    const { folds, hung: { du, dv, turn } } = pose(Math.floor(t * POSES));
+                    c.scale(s.w / W, s.h / H);
+                    if (tall) c.transform(0, 1, 1, 0, 0, 0);
+                    c.transform(fu, 0, 0, fv, fu < 0 ? L : 0, fv < 0 ? B : 0);
+                    c.translate(L / 2 + du, B / 2 + dv);
+                    c.rotate(turn);
+                    c.translate(-L / 2, -B / 2);
+                    // The torn edges of what still hangs, as far as the first strip has gone.
+                    [[1, 1], [2, 0]].forEach(([i, side]) => {
+                        if (folds[i]?.done) return;
+                        c.save();
+                        if (!folds[0].done) { trace(c, half(folds[0], 1)); c.clip(); }
+                        if (folds[i]) { trace(c, half(folds[i], -1)); c.clip(); }
+                        threads[i][side](c);
+                        c.restore();
+                    });
+                    // What is coming away, folded flat over itself.
+                    strips.forEach(({ shape, way }, i) => {
+                        const f = folds[i], off = f && !f.done ? part(shape, f, 1) : [];
+                        if (off.length < 3) return;
+                        c.save();
+                        c.translate(...offset(9, 15));
+                        flip(c, f);
+                        trace(c, off);
+                        c.fillStyle = 'rgba(0, 0, 0, .34)';
+                        c.fill();
+                        c.restore();
+                        c.save();
+                        flip(c, f);
+                        c.save();
+                        trace(c, half(f, 1));
+                        c.clip();
+                        threads[i].forEach((lay) => lay?.(c));
+                        c.restore();
+                        trace(c, off);
+                        c.fillStyle = cloth;
+                        c.fill();
+                        c.restore();
+                        if (i) return;                                          // only the first strip is torn out of whole cloth
+                        c.lineWidth = 0.8;
+                        [[offset(1, 2.5), 'rgba(0, 0, 0, .6)'], [[0, 0], '#fff']].forEach(([shift, colour]) => {
+                            c.save();
+                            c.translate(...shift);
+                            c.strokeStyle = colour;
+                            taut(c, high, f, way, 5);
+                            taut(c, low, f, way, 6);
+                            c.restore();
+                        });
+                    });
                 }
             };
         },
@@ -450,9 +581,13 @@
         }
     };
 
-    /* ---- Leaving: remember where things were, for Projects to trace ---- */
+    /* ---- Leaving: remember where things were for Projects to trace, and what was pressed for Studio to grab ---- */
+    let press = null;
+    window.addEventListener('pointerdown', (event) => { press = [event.clientX / innerWidth, event.clientY / innerHeight]; }, { capture: true, passive: true });
     window.addEventListener('pageswap', (event) => {
-        if (!event.viewTransition || !event.activation || roomOf(event.activation.entry.url) !== 'projects') return;
+        const to = event.viewTransition && event.activation && roomOf(event.activation.entry.url);
+        if (to === 'swag') store.set('vt-left', { press });
+        if (to !== 'projects') return;
         const boxes = [];
         for (const el of document.querySelectorAll('h1, h2, h3, p, img, button, input, nav a, .display-text, .cover-card, .tape, main a')) {
             const r = rectOf(el);
@@ -482,9 +617,10 @@
         const queue = [], cues = [];
         const s = {
             w, h, left: store.get('vt-left') || {},
+            full: stage.getBoundingClientRect(),                // on a phone the canvas reaches under the browser's own bars
             // Queued: there is nothing to animate until the browser has its picture of both pages.
             animate(pseudo, keyframes, fixed = {}) {
-                const job = { pseudo, keyframes: keyframes.map((k) => ({ ...fixed, ...k })), animation: null };
+                const job = { pseudo, keyframes: (...from) => (typeof keyframes === 'function' ? keyframes(...from) : keyframes).map((k) => ({ ...fixed, ...k })), animation: null };
                 queue.push(job);
                 return job;
             },
@@ -512,28 +648,46 @@
         store.set('vt-seen', { ...seen, [key]: true });
 
         const ctx = stage.getContext('2d');
+        const paint = (t) => {
+            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.clearRect(0, 0, w, h);
+            play.draw(ctx, t);
+        };
         vt.ready.then(async () => {
+            const { e: x, f: y } = new DOMMatrix(getComputedStyle(root, '::view-transition-group(vt-stage)').transform);
+            play.prepare?.(ctx);
             for (const job of queue) {
-                job.animation = root.animate(job.keyframes, { pseudoElement: job.pseudo, duration: ms, fill: 'both' });
-                if (window.roomReady) job.animation.pause();
+                job.animation = root.animate(job.keyframes(x, y), { pseudoElement: job.pseudo, duration: ms, fill: 'both' });
             }
-            if (window.roomReady) {
-                await Promise.race([window.roomReady, new Promise((go) => setTimeout(go, HOLD))]);
-                for (const job of queue) job.animation.play();
+            const page = queue.find((job) => job.pseudo === OLD).animation, moving = queue.map((job) => job.animation);
+            let clock = page;
+            // Left to itself the page could be a whole step away from the drawing, whenever a picture falls just between two.
+            if (play.steps) {
+                page.pause();
+                clock = moving[moving.indexOf(page)] = root.animate([], ms);
             }
-            opens(ms);
-            const clock = queue.find((job) => job.pseudo === OLD).animation;
+            const pace = (rate) => { for (const animation of moving) animation.playbackRate = rate; };
+            if (window.roomReady) pace((play.strain || 0) * ms / play.ms / HOLD);
             const frame = () => {
                 if (!stage.isConnected) return;
-                ctx.setTransform(scale, 0, 0, scale, 0, 0);
-                ctx.globalAlpha = 1;
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.clearRect(0, 0, w, h);
-                try { play.draw(ctx, clamp((clock.currentTime || 0) / ms)); } catch (error) { console.error(error); vt.skipTransition(); return; }
+                const t = clock.playState === 'finished' ? 1 : clamp((clock.currentTime || 0) / ms);
+                try {
+                    if (play.steps && t < 1) page.currentTime = (Math.floor(t * play.steps) + 0.5) / play.steps * ms;
+                    else if (play.steps) page.finish();
+                    paint(t);
+                } catch (error) { console.error(error); vt.skipTransition(); return; }
                 requestAnimationFrame(frame);
             };
             frame();
-        }).catch(() => opens(0));       // skipped by the browser: the page is simply shown
+            // Until the room is ready the page stands still, or strains: its first moments are spread over the whole wait.
+            if (window.roomReady) {
+                await Promise.race([window.roomReady, new Promise((go) => setTimeout(go, HOLD))]);
+                pace(1);
+            }
+            opens(ms);
+        }).catch(() => { opens(0); vt.skipTransition(); });     // skipped, or something went wrong: the page is simply shown
         vt.finished.then(clean, clean);
     });
 })();
