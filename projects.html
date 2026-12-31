@@ -579,6 +579,15 @@
             .node-title::before { background: var(--paper); }
         }
 
+        /* Swag's picture comes in three shapes, so its garments are whole on every screen. */
+        @media (max-aspect-ratio: 31/20) {
+            .project-node.swag { --picture: url("assets/images/projects/preview-swag-square.webp"); }
+        }
+
+        @media (max-aspect-ratio: 1/1) {
+            .project-node.swag { --picture: url("assets/images/projects/preview-swag-tall.webp"); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .node-title,
             .subject {
@@ -667,7 +676,7 @@
             library: { x: 0.82, y: 0.2, phase: Math.PI * 0.62, wide: [0.5, 0.4, 1.04], tall: [0.155, 0.4, 1] },
             cinema: { x: 0.8, y: 0.43, phase: Math.PI * 0.9, wide: [0.524, 0.46, 1.04], tall: [0.524, 0.4, 1] },
             mind: { x: 0.82, y: 0.78, phase: Math.PI * 1.58, wide: [0.5, 0.5, 1.04], tall: [0.68, 0.5, 1] },
-            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, wide: [0.5, 0.42, 1.04], tall: [0.84, 0.42, 1] },
+            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, wide: [0.5, 0.5, 1.03], tall: [0.5, 0, 1] },
             half: { x: 0.5, y: 0.74, phase: Math.PI * 1.86, wide: [0.5, 0.4, 1.04], tall: [0.5, 0.5, 1] },
             gambit: { x: 0.18, y: 0.47, phase: Math.PI * 0.34, wide: [0.5, 0.5, 1.04], tall: [0.5, 0.3, 1] }
         };
@@ -891,6 +900,17 @@
                 return images[key].arrival;
             }
 
+            // Once no picture is up, those that come in another shape for this window are dropped, to be fetched again.
+            function dropOldShapes() {
+                reshaped = false;
+                Object.keys(images).forEach((key) => {
+                    if (images[key].getAttribute("src") === addressOf(key)) return;
+                    if (textures[key]) gl.deleteTexture(textures[key]);
+                    delete images[key];
+                    delete textures[key];
+                });
+            }
+
             // The picture as the graphics card holds it, or nothing while it is still on its way.
             function picture(key) {
                 if (textures[key]) return textures[key];
@@ -906,6 +926,7 @@
             let mask = null;
             let textures = {};
             const images = {};
+            let reshaped = false;            // the window has changed since they were fetched
             if (!setUp()) return goPlain();
 
             let open = 0;                    // 0 = the shape, 1 = a picture
@@ -995,6 +1016,7 @@
             };
 
             function turnPages(seconds) {
+                if (reshaped && open === 0) dropOldShapes();
                 if (hovering && picture(active)) {
                     if (open === 0) {
                         [before, shown, flip] = [active, active, 1];
@@ -1109,6 +1131,7 @@
             function resize() {
                 width = canvas.clientWidth;
                 height = canvas.clientHeight;
+                reshaped = true;
                 ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (width * height))); // very large screens stay smooth
                 const pixels = [width, height].map((length) => Math.round(length * ratio));
                 if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels; // this also wipes it

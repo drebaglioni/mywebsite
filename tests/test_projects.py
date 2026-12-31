@@ -26,6 +26,13 @@ class ProjectsPageTests(unittest.TestCase):
         for picture in pictures.values():
             self.assertTrue((self.repository / picture).is_file(), picture)
 
+    def test_every_shape_of_every_picture_exists(self):
+        pictures = re.findall(r'--picture: url\("([^"]+)"\)', self.html)
+        self.assertIn("assets/images/projects/preview-swag-tall.webp", pictures)
+        self.assertIn("assets/images/projects/preview-swag-square.webp", pictures)
+        for picture in pictures:
+            self.assertTrue((self.repository / picture).is_file(), picture)
+
     def test_cinema_project_links_to_page_and_uses_local_preview(self):
         self.assertRegex(
             self.html,
