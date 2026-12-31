@@ -182,7 +182,7 @@
       ]
     },
     {
-      "name": "Typo",
+      "name": "Prompt",
       "says": "don’t make mistakes",
       "facts": [
         "Corduroy cap",
@@ -191,25 +191,71 @@
       ],
       "colours": [
         {
-          "name": "Claude orange",
+          "name": "Claude",
           "wall": "#ffffff",
           "ink": "#000000",
           "cloth": {
-            "image": "assets/images/studio/typo-claude-orange-cloth.webp",
-            "colour": "#bf664a"
+            "image": "assets/images/studio/prompt-claude-cloth.webp",
+            "colour": "#c96d4f"
           },
           "front": {
-            "image": "assets/images/studio/typo-claude-orange-front.webp",
+            "image": "assets/images/studio/prompt-claude-front.webp",
             "size": [
-              1176,
-              1099
+              1149,
+              1020
             ]
           },
           "back": {
-            "image": "assets/images/studio/typo-claude-orange-back.webp",
+            "image": "assets/images/studio/prompt-claude-back.webp",
             "size": [
-              1176,
-              1099
+              1149,
+              1020
+            ]
+          }
+        },
+        {
+          "name": "ChatGPT",
+          "wall": "#000000",
+          "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/prompt-chatgpt-cloth.webp",
+            "colour": "#0e9674"
+          },
+          "front": {
+            "image": "assets/images/studio/prompt-chatgpt-front.webp",
+            "size": [
+              1149,
+              1020
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/prompt-chatgpt-back.webp",
+            "size": [
+              1149,
+              1020
+            ]
+          }
+        },
+        {
+          "name": "Grok",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/prompt-grok-cloth.webp",
+            "colour": "#242425"
+          },
+          "front": {
+            "image": "assets/images/studio/prompt-grok-front.webp",
+            "size": [
+              1149,
+              1020
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/prompt-grok-back.webp",
+            "size": [
+              1149,
+              1020
             ]
           }
         }

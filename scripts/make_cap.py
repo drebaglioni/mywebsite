@@ -1,12 +1,11 @@
-"""Draws the Typo cap for the Studio: a six-panel, low-profile corduroy cap at a real cap's measurements (7 cm bill, about
-17 cm up the front seam), modelled rib by rib and stitch by stitch, then lit like a photograph.
+"""Draws the Prompt cap for the Studio: a six-panel cap in fine corduroy at a real cap's measurements, modelled stitch by
+stitch and lit like a photograph. It comes in three colours: claude, chatgpt and grok (see MADE_IN).
 
     pip install bpy scipy pillow numpy          (bpy is Blender)
-    python scripts/make_cap.py front|back out.png 1300 110 EBGaramond-Medium.ttf
+    COLOUR=grok python scripts/make_cap.py front|back out.png 1200 60 InterTight-Medium.ttf
 
 Set CLAY=1 for a quick look without the fuzz; YAW, EL and EM turn the cap, raise the camera and size the words.
-The font is EB Garamond Medium. The pictures on the site were then graded so that the lit ribs are #d97757, trimmed,
-and saved as webp."""
+The font is Inter Tight Medium. The pictures on the site were then trimmed and saved as webp."""
 import sys, math, os
 import numpy as np
 import bpy
@@ -17,19 +16,20 @@ from PIL import Image, ImageDraw, ImageFont
 
 side, out, WIDTH, SAMPLES = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 rng = np.random.default_rng(7)
-CLAY, YAW, EL = 'CLAY' in os.environ, float(os.environ.get('YAW', -4)), float(os.environ.get('EL', 7))
+CLAY, YAW, EL = 'CLAY' in os.environ, float(os.environ.get('YAW', -23)), float(os.environ.get('EL', 11))
 
 # 1 unit = 10 cm. The front of the cap looks towards -y.
-A, B, H = 0.98, 0.81, 0.98
+A, B, H = 0.98, 0.81, 1.00
 TURN = math.radians(YAW if side == 'front' else 180 + 14)       # the cap is turned; the lights stay                      # half length, half width, height
-WALE, RIB = 0.0265, 0.0068                       # one rib of corduroy, and how high it stands
-TM = math.radians(75)                           # where the bill meets the crown
+WALE, RIB = 0.0170, 0.0030                       # one rib of corduroy, and how high it stands
+TM = math.radians(62)                           # where the bill meets the crown
 XM = B * math.sin(TM)
 C0 = 0.31                                       # how much the bill, and the rim with it, is bent
 def lin(h):
     v = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
     return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
-ORANGE, CREAM = lin('#df7450'), lin('#f3efe4')
+MADE_IN = {'claude': ('#df7450', '#f3efe4'), 'chatgpt': ('#12a07c', '#ffffff'), 'grok': ('#1b1b1d', '#ffffff')}
+CLOTH, CREAM = (lin(c) for c in MADE_IN[os.environ.get('COLOUR', 'claude')])
 
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -84,7 +84,7 @@ def stitches(line, up, length, gap, r, lift, jitter=0.0012):
 def material(name, rough=0.9, sheen=0.0, attr=True, colour=None, metal=0.0, fuzz=0.0, scale=420):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']
     b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; b.inputs['Specular IOR Level'].default_value = 0.5 if metal else 0.18
-    b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = 0.42; b.inputs['Sheen Tint'].default_value = (1, 0.72, 0.58, 1)
+    b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = 0.42; b.inputs['Sheen Tint'].default_value = (*(CLOTH / CLOTH.max() * 0.5 + 0.5), 1)
     if attr:
         a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; src = a.outputs['Color']
     else:
@@ -101,14 +101,14 @@ def material(name, rough=0.9, sheen=0.0, attr=True, colour=None, metal=0.0, fuzz
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 CORD = material('corduroy', 0.95, 0.35, fuzz=0.55)
-THREAD = material('thread', 0.55, 0.15, attr=False, colour=ORANGE * 0.86)
+THREAD = material('thread', 0.55, 0.15, attr=False, colour=CLOTH * 0.86)
 IVORY = material('ivory', 0.5, 0.2, attr=True)
 LINING = material('lining', 0.95, 0.0, attr=True, fuzz=0.2, scale=300)
 BRASS = material('brass', 0.32, attr=False, colour=(0.62, 0.40, 0.17), metal=1.0)
 
 def cloth(groove, tint=None, seed=0):
     """Cloth is darker down in its valleys, and never quite one colour."""
-    c = ORANGE * (1 - 0.50 * groove[..., None])
+    c = CLOTH * (1 - 0.34 * groove[..., None])
     n = gaussian_filter(np.random.default_rng(seed).normal(size=groove.shape), 14); n /= n.std()
     return c * (1 + 0.035 * n[..., None]) * (1 if tint is None else tint[..., None])
 
@@ -117,14 +117,18 @@ NT, NV = 2600, 760
 theta = np.linspace(-np.pi, np.pi, NT, endpoint=False)         # 0 is the front
 SEAMS = np.radians([-180, -120, -60, 0, 60, 120, 180])
 # The profile, walked at an even pace from the rim to the button.
-f = np.linspace(0, np.pi / 2, 6000); e = 2 / 2.28
-r0, z0 = np.cos(f) ** e, np.sin(f) ** e
-r0 = r0 * (1 + 0.012 * np.sin(np.pi * np.clip(z0 / 0.75, 0, 1)))    # soft crowns are a little fuller above the band
-arc = np.r_[0, np.cumsum(np.hypot(np.diff(r0) * 0.9, np.diff(z0) * H))]; q = np.linspace(0, arc[-1], NV)
-rv, zv = np.interp(q, arc, r0), np.interp(q, arc, z0)
-rv[-1] = 1e-4
+# The front stands up and turns over late, the sides are rounder, and the back slopes away.
+def profile(n):
+    f = np.linspace(0, np.pi / 2, 6000); r0, z0 = np.cos(f) ** (2 / n), np.sin(f) ** (2 / n)
+    arc = np.r_[0, np.cumsum(np.hypot(np.diff(r0) * 0.9, np.diff(z0) * H))]; q = np.linspace(0, arc[-1], NV); r = np.interp(q, arc, r0); r[-1] = 1e-4
+    return q, r, np.interp(q, arc, z0)
+SHAPES = np.linspace(2.0, 3.2, 25); made = [profile(n) for n in SHAPES]; Q3, R3, Z3 = (np.array([m[k] for m in made]) for k in range(3))
+FRONT, SIDE, BACK = 2.85, 2.42, 2.12
+turned = np.interp(np.abs(theta), [0, 0.45, 1.35, np.pi], [FRONT, FRONT - 0.05, SIDE, BACK]); turned = gaussian_filter1d(turned, 90, mode='wrap')
+at = (turned - SHAPES[0]) / (SHAPES[1] - SHAPES[0]); a0 = at.astype(int); fr_ = at - a0
+R, Z, HEM = ((t[a0] * (1 - fr_)[:, None] + t[a0 + 1] * fr_[:, None]).T for t in (R3, Z3, Q3))
+q = HEM[:, np.searchsorted(theta, 0)]; zv = Z[:, np.searchsorted(theta, np.pi / 3)]
 TH, V = np.meshgrid(theta, np.arange(NV))
-R, Z = rv[:, None], zv[:, None]
 rim = -C0 * np.where(np.abs(TH) < np.pi / 2, (B * np.sin(TH)) ** 2, B * B)
 X = B * np.sin(TH) * R; Y = -A * np.cos(TH) * R + 0.03 * Z ** 2; Zz = rim + (H - rim) * Z
 P = np.stack([X, Y, Zz], -1)
@@ -145,12 +149,12 @@ for a0, w0, tilt, depth in ((0.98, 0.10, 0.55, 0.012), (1.25, 0.30, 0.35, 0.010)
 P[..., 2] -= 0.022 * np.exp(-((TH - 0.35) / 0.5) ** 2) * smooth(0.6, 0.95, Z) * smooth(1.0, 0.9, Z)
 # Each panel is full in the middle and pulled in at its seams, with small puckers where it is sewn.
 pucker = np.sin(np.arange(NV) * 0.32)[:, None] * 0.0022 * np.exp(-dseam / 0.045)
-CENTRE = 0.44
-ironed = 1 - 0.95 * np.exp(-((q[:, None] - CENTRE) / 0.070) ** 2) * smooth(0.5, 0.3, np.abs(TH))
+CENTRE = 0.45
+ironed = 1 - 0.95 * np.exp(-((q[:, None] - CENTRE) / 0.150) ** 4) * smooth(0.5, 0.3, np.abs(TH))
 P = P + N * ((0.022 * (1 - np.exp(-dseam / 0.075) * ironed) - (0.013 * np.exp(-(dseam / 0.0065) ** 2) + pucker) * ironed) * smooth(1.0, 0.93, Z))[..., None]
 N = normals(P, True)
 STITCH = 0.034
-hem = q[:, None] * np.ones_like(TH)                            # height above the rim along the cloth
+hem = HEM                            # height above the rim along the cloth
 dent = np.exp(-((dseam - STITCH) / 0.007) ** 2) * smooth(1, 0.9, Z) + np.exp(-((hem - 0.055) / 0.007) ** 2)
 P = P - N * (0.006 * np.clip(dent, 0, 1))[..., None]
 P = P - N * (0.018 * smooth(0.012, 0, hem))[..., None]          # the folded edge
@@ -165,9 +169,13 @@ im0 = np.searchsorted(theta, 0); U0 = run - run[:, [im0]]        # distance from
 
 # ------------------------------------------------------------------ the words
 PX = 2400                                                       # picture points per unit
-FONT, EM = sys.argv[5], float(os.environ.get('EM', 0.120))
+FONT, EM = sys.argv[5], float(os.environ.get('EM', 0.153))
 img = Image.new('L', (int(1.5 * PX), int(0.8 * PX))); d = ImageDraw.Draw(img); font = ImageFont.truetype(FONT, int(EM * PX))
-d.text((img.width / 2, img.height / 2 + 0.22 * EM * PX), 'don\u2019t make mistakes', font=font, fill=255, anchor='ms')
+for i, line in enumerate(['don\u2019t make', 'mistakes']):
+    # Set by hand: a little tight, and tighter still around the apostrophe.
+    tight = [-0.012 - (0.055 if c == '\u2019' else 0.045 if after == '\u2019' else 0) for c, after in zip(line, line[1:] + ' ')]
+    steps = [font.getlength(c) + t * EM * PX for c, t in zip(line, tight)]; pen = (img.width - sum(steps)) / 2
+    for c, by in zip(line, steps): d.text((pen, img.height / 2 + (0.24 * EM + (i - 0.5) * 1.02 * EM) * PX), c, font=font, fill=255, anchor='ls'); pen += by
 WORDS = np.asarray(img, float) / 255
 def words_at(uu, ww, sigma):
     m = gaussian_filter(WORDS, sigma * PX) if sigma else WORDS
@@ -184,7 +192,7 @@ groove = g * (1 - flat) + 0.55 * np.exp(-(dseam / 0.008) ** 2) * ironed + 0.25 *
 colour = cloth(np.clip(groove, 0, 1.2), seed=1)
 under = smooth(0.5, 0.7, pad)[..., None]; colour = colour * (1 - under) + CREAM * 0.62 * under
 HOLES = [math.radians(a) for a in (-30, 30, -90, 90, -150, 150)]
-iv = np.searchsorted(zv, 0.80)
+iv = np.searchsorted(zv, 0.79)
 for a in HOLES:
     c = G[iv, np.searchsorted(theta, a)]; dist = np.linalg.norm(G - c, axis=-1)
     P = P - N * (0.05 * smooth(0.021, 0.012, dist))[..., None]; colour = colour * (1 - 0.93 * smooth(0.021, 0.014, dist))[..., None]
@@ -198,12 +206,12 @@ F = grid(NV, NT, True); keep = ~gone.reshape(-1)[F].any(1)
 mesh('crown', P, F[keep], CORD, colour)
 # Inside: plain cotton, taped seams and a band.
 IN = P * 0 + G - N * 0.028; taped = np.exp(-(dseam / 0.05) ** 8)[..., None]
-inner = (ORANGE * 0.55) * (1 - taped) + CREAM * 0.75 * taped
+inner = (CLOTH * 0.55) * (1 - taped) + CLOTH * 0.8 * taped
 s2 = 3; k = np.arange(0, NV, s2); j = np.arange(0, NT, s2); Fi = grid(len(k), len(j), True); gi = gone[np.ix_(k, j)].reshape(-1)
 mesh('lining', IN[np.ix_(k, j)], Fi[~gi[Fi].any(1)], LINING, inner[np.ix_(k, j)])
 sw = (hem < 0.30) ; kb = k[q[k] < 0.32]
 band = G[np.ix_(kb, j)] - N[np.ix_(kb, j)] * 0.05; gb = gone[np.ix_(kb, j)].reshape(-1); Fb = grid(len(kb), len(j), True)
-mesh('sweatband', band, Fb[~gb[Fb].any(1)], LINING, np.broadcast_to(lin('#7a5140'), band.shape))
+mesh('sweatband', band, Fb[~gb[Fb].any(1)], LINING, np.broadcast_to(CLOTH * 0.35, band.shape))
 
 FUZZ = []
 def fuzz(P, N, F, height, colour, per, rng=np.random.default_rng(21)):
@@ -213,13 +221,13 @@ def fuzz(P, N, F, height, colour, per, rng=np.random.default_rng(21)):
     if not per: return
     n = int(area.sum() * per); pick = rng.choice(len(F), n, p=area / area.sum()); pick = pick[rng.random(n) < hh[pick]]; n = len(pick)
     p = a[pick] + (b - a)[pick] * rng.random((n, 1)) + (c - a)[pick] * rng.random((n, 1)); m = N.reshape(-1, 3)[F[pick, 0]]
-    d = m * 0.8 + rng.normal(0, 0.42, (n, 3)) + [0, 0, -0.22]; d /= np.linalg.norm(d, axis=1, keepdims=True); l = rng.uniform(0.0022, 0.0055, (n, 1))
+    d = m * 0.8 + rng.normal(0, 0.42, (n, 3)) + [0, 0, -0.22]; d /= np.linalg.norm(d, axis=1, keepdims=True); l = rng.uniform(0.0014, 0.0036, (n, 1))
     q_ = np.stack([p - m * 0.001, p + d * l * 0.5, p + (d + [0, 0, -0.15]) * l], 1); FUZZ.append((q_, np.clip(colour.reshape(-1, 3)[F[pick, 0]], 0, 1) ** 0.62 * rng.uniform(0.90, 1.12, (n, 1))))
 PER = 0 if CLAY else 230000
 fuzz(P, normals(P, True), F[keep], np.clip(h * 1.15 - 0.2, 0, 1) * (1 - np.clip(flat * 1.3, 0, 1)) * (np.cos(TH + TURN) > -0.35) * smooth(0.004, 0.03, hem), colour, PER)
 
 SEW, SEWU = [], []
-def sew(line, up, length=0.030, gap=0.009, r=0.0044, lift=0.0075):
+def sew(line, up, length=0.022, gap=0.007, r=0.0034, lift=0.0055):
     p, w = stitches(line, up, length, gap, r, lift); SEW.append(p); SEWU.append(w)
 # Two rows down every seam, one row around the rim.
 for a in SEAMS[1:]:
@@ -275,14 +283,14 @@ v, F = tubes(pt, 0.0014, 6, nn); shadev = np.repeat(CREAM[None] * rng.uniform(0.
 mesh('words', v, F, IVORY, shadev)
 
 # ------------------------------------------------------------------ the bill
-LEN = 0.70; YC = -A * math.cos(TM); WB, LB = 0.80, A + LEN + YC
-C1, SLOPE = 0.62, 0.10
+LEN = 0.76; YC = -A * math.cos(TM); WB, LB = 0.735, A + LEN + YC
+C1, SLOPE = 0.55, 0.16
 def bill_z(x, y):
     fwd = (-A * np.sqrt(np.clip(1 - (x / 1.02) ** 2, 0, 1)) - y) / 0.06; fwd = 0.06 * (np.logaddexp(0, fwd) - 0.69 * np.exp(-np.maximum(fwd, 0)))
     return -C0 * x ** 2 - C1 * x ** 2 * fwd - SLOPE * fwd - 0.10 * fwd ** 2 + 0.0
 NS, NK = 1500, 520
 sb = np.linspace(-1, 1, NS); sb = np.sign(sb) * (1 - (1 - np.abs(sb)) ** 1.15)
-ph = sb * np.pi / 2; ex = 2 / 2.35
+ph = sb * np.pi / 2; ex = 2 / 2.5
 O = np.stack([WB * np.sign(ph) * np.abs(np.sin(ph)) ** ex, YC - LB * np.clip(np.cos(ph), 0, 1) ** ex], -1)
 th = sb * TM; I = np.stack([0.965 * B * np.sin(th), -0.965 * A * np.cos(th)], -1)
 THICK = 0.026
@@ -315,9 +323,9 @@ for r in ROWS:
     line = np.c_[c, bill_z(c[:, 0], c[:, 1]) ]; eps = 1e-3
     up = np.c_[-(bill_z(c[:, 0] + eps, c[:, 1]) - bill_z(c[:, 0] - eps, c[:, 1])) / (2 * eps), -(bill_z(c[:, 0], c[:, 1] + eps) - bill_z(c[:, 0], c[:, 1] - eps)) / (2 * eps), np.ones(len(c))]
     up /= np.linalg.norm(up, axis=1, keepdims=True)
-    sew(line + up * (THICK - 0.002), up, 0.032, 0.010, lift=0.0070)
+    sew(line + up * (THICK - 0.002), up, 0.024, 0.008, lift=0.0045)
 
-SEW = np.concatenate(SEW); SEWU = np.concatenate(SEWU); v, F = tubes(SEW, 0.0046, 7, SEWU); mesh('stitching', v, F, THREAD)
+SEW = np.concatenate(SEW); SEWU = np.concatenate(SEWU); v, F = tubes(SEW, 0.0032, 7, SEWU); mesh('stitching', v, F, THREAD)
 
 # ------------------------------------------------------------------ the button
 nb, mb = 220, 500; a = np.linspace(0, np.pi / 2 * 1.12, nb); w = np.linspace(0, 2 * np.pi, mb, endpoint=False); AA, WW = np.meshgrid(a, w, indexing='ij')
@@ -338,7 +346,7 @@ if side == 'back':
     bl, bnn = on_back(bu, np.maximum(bw, 0.0)); K = 60; aa = np.linspace(0, 2 * np.pi, K, endpoint=False)
     T = np.gradient(bl, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); W1 = np.cross(T, bnn); W1 /= np.linalg.norm(W1, axis=1, keepdims=True)
     ring = bl[:, None] + 0.030 * np.cos(aa)[None, :, None] * W1[:, None] + (0.017 * np.sin(aa) + 0.003)[None, :, None] * bnn[:, None]
-    mesh('binding', ring, grid(400, K, True), LINING, np.broadcast_to(ORANGE * 0.92, ring.shape))
+    mesh('binding', ring, grid(400, K, True), LINING, np.broadcast_to(CLOTH * 0.92, ring.shape))
     for sgn in (-1,):
         p_, w_ = stitches(bl + W1 * 0.017 * sgn, bnn, 0.028, 0.009, 0.004, 0.021); v, F = tubes(p_, 0.0042, 7, w_); mesh('bindsew', v, F, THREAD)
     # The strap: ribs run along it.
@@ -348,7 +356,7 @@ if side == 'back':
         p = np.stack([B * np.sin(T2) * rad, -A * np.cos(T2) * rad, zr + y], -1); n = np.stack([np.sin(T2) / B, -np.cos(T2) / A, 0 * T2], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
         ed = np.minimum(HW, 1 - HW) * (hi - lo); h_, g_ = wale(y + 0.0); sq = np.exp(-((ed - 0.022) / 0.006) ** 2); body = 0.016 * np.sqrt(np.clip(1 - np.clip(1 - ed / 0.016, 0, 1) ** 2, 0, 1))
         q_ = p + n * (outw + body + RIB * 0.8 * h_ * (1 - sq))[..., None]
-        cc = cloth(np.clip(g_ + 0.3 * sq, 0, 1), seed=seed); mesh(name, q_, grid(240, m), CORD, cc); fuzz(q_, n, grid(240, m), np.clip(h_ - 0.1, 0, 1) * (1 - sq), cc, PER); mesh(name + 'in', p + n * (outw - 0.004), grid(240, m), LINING, np.broadcast_to(ORANGE * 0.5, p.shape))
+        cc = cloth(np.clip(g_ + 0.3 * sq, 0, 1), seed=seed); mesh(name, q_, grid(240, m), CORD, cc); fuzz(q_, n, grid(240, m), np.clip(h_ - 0.1, 0, 1) * (1 - sq), cc, PER); mesh(name + 'in', p + n * (outw - 0.004), grid(240, m), LINING, np.broadcast_to(CLOTH * 0.5, p.shape))
         for r_ in (0.022, hi - lo - 0.022):
             i = int(r_ / (hi - lo) * 239); ps, ws = stitches((p + n * (outw + 0.016))[i], n[i], 0.030, 0.009, 0.004, 0.008); v, F = tubes(ps, 0.0044, 7, ws); mesh(name + 'sew', v, F, THREAD)
     PI = np.pi; BK = 0.10                                          # the buckle sits a little to one side
@@ -386,8 +394,8 @@ def lamp(pos, size, power, colour=(1, 1, 1)):
 lamp((-4.2, -3.2, 4.0), 1.7, 385, (1, 0.975, 0.95))             # the window: from the left, so that every rib has a dark side
 lamp((4.6, -3.5, 1.6), 3.2, 60)
 lamp((1.8, 4.0, 3.6), 2.0, 170)
-cam = bpy.data.cameras.new('c'); cam.lens = float(os.environ.get('LENS', 163)); co = bpy.data.objects.new('c', cam); bpy.context.collection.objects.link(co); sc.camera = co
-el = math.radians(EL if side == 'front' else -1.5); dist = 8.6; aim = Vector((0, -0.12, float(os.environ.get('AIM', 0.27))) if side == 'front' else (0, 0, 0.30))
+cam = bpy.data.cameras.new('c'); cam.lens = float(os.environ.get('LENS', 146)); co = bpy.data.objects.new('c', cam); bpy.context.collection.objects.link(co); sc.camera = co
+el = math.radians(EL if side == 'front' else -1.5); dist = 8.6; aim = Vector((-0.17, -0.12, float(os.environ.get('AIM', 0.16))) if side == 'front' else (0, 0, 0.30))
 co.location = aim + Vector((0, -math.cos(el) * dist, math.sin(el) * dist)); co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.resolution_x = WIDTH; sc.render.resolution_y = int(WIDTH * float(os.environ.get('RATIO', 0.92))); sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.image_settings.color_depth = '16'
 sc.render.filepath = out; bpy.ops.render.render(write_still=True)
