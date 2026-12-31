@@ -4,7 +4,7 @@
     python scripts/sew_cap.py DejaVuSansMono.ttf [orange,green,black] [front,back]
 
 It reads front.jpg and back.jpg from the folder it is run in. Where they come from: assets/images/studio/CREDITS.txt.
-EM is the size of the words in centimetres; S0 and T0 are how far they are from the middle seam and from the bill.
+EM is the size of the words in centimetres; S0 and T0 are how far the middle of them is from the middle seam and from the bill.
 The pictures on the site were then trimmed and saved as webp."""
 import sys, os
 import numpy as np
@@ -15,8 +15,9 @@ FONT = sys.argv[1]; rng = np.random.default_rng(5)
 lin = lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
 enc = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.clip(v, 0, None) ** (1 / 2.4) - .055)
 rgb = lambda h: lin(np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) / 255)
-DYES = {'orange': ('d97757', 1.10, 'f4efe6'), 'green': ('0f9b78', 1.12, 'f4f1ea'), 'black': ('29292b', 1.25, 'f1eee8')}
+DYES = {'orange': ('d97757', 1.22, '1b1816'), 'green': ('0f9474', 1.26, 'f4f1ea'), 'black': ('252527', 1.35, 'f1eee8')}
 
+PALE = {'orange': 'f3b795', 'green': '8fd0b6', 'black': '8d8b88'}
 def cut_out(img, seeds):
     """The cap without its white background, its edge pixels taken from just inside it."""
     near = img.min(-1) > .935; lab, _ = label(near); bg = np.isin(lab, [lab[s] for s in seeds])
@@ -24,16 +25,21 @@ def cut_out(img, seeds):
     core = binary_erosion(fg, iterations=9); idx = distance_transform_edt(~core, return_indices=True)[1]
     alpha = np.clip((gaussian_filter(binary_erosion(fg, iterations=3).astype(float), 1.0) - .1) / .8, 0, 1)
     fill = img[idx[0], idx[1]]; keep = gaussian_filter(core.astype(float), 1.5)[..., None]
-    return img * keep + fill * (1 - keep), alpha
+    img = img * keep + fill * (1 - keep)
+    # The white studio shines on the rim of the cap. The rim is brought down to the cloth just inside it.
+    deep = distance_transform_edt(fg); inner = ((deep > 26) & (deep < 80)).astype(float); grey = img.mean(-1); near = gaussian_filter(grey * inner, 14) / np.maximum(gaussian_filter(inner, 14), 1e-4)
+    glow = gaussian_filter(grey * fg, 3) / np.maximum(gaussian_filter(fg.astype(float), 3), 1e-4); down = np.clip(near / np.maximum(glow, 1e-3), .45, 1); band = np.clip((30 - deep) / 12, 0, 1) * (gaussian_filter(inner, 14) > .01)
+    return img * (1 - band * (1 - down))[..., None], alpha
 
 # ------------------------------------------------------------------ the words, flat
-Q = 320                                                          # points per centimetre
-EM = float(os.environ.get('EM', 1.0)); PITCH, YARN = .026, .021    # cm
-W_, H_ = int(8 * Q), int(3.6 * Q)
+Q = 220                                                          # points per centimetre
+EM = float(os.environ.get('EM', 1.88)); PITCH, YARN = .030, .024    # cm
+LINES = os.environ.get('LINES', 'don\u2019t make mistakes').split('|')
+LONG = max(map(len, LINES)); W_, H_ = int((LONG * .6 + 1) * EM * Q), int((len(LINES) * 1.2 + .8) * EM * Q)
 def words():
     im = Image.new('L', (W_, H_)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, int(EM * Q)); cell = f.getlength('m') * .94
-    for i, line in enumerate(('don\u2019t make', 'mistakes')):
-        for n, c in enumerate(line): d.text((W_ / 2 - 5 * cell + (n + .5) * cell, H_ / 2 + (.24 + (i - .5) * 1.2) * EM * Q), c, font=f, fill=255, anchor='ms')
+    for i, line in enumerate(LINES):
+        for n, c in enumerate(line): d.text((W_ / 2 - LONG / 2 * cell + (n + .5) * cell, H_ / 2 + (.24 + (i - (len(LINES) - 1) / 2) * 1.15) * EM * Q), c, font=f, fill=255, anchor='ms')
     return gaussian_filter(np.asarray(im, float) / 255, .012 * Q) > float(os.environ.get('FAT', .36))
 def middles(mask):
     ring = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]]); sk = skeletonize(mask); thick = mask.sum() / sk.sum()
@@ -105,6 +111,11 @@ def dye(img, name, metal=None):
     hue, gamma, _ = DYES[name]; L = lin(img) @ [.2126, .7152, .0722]; ref = np.median(L[L < .6]); k = (L / ref)
     c = rgb(hue)[None, None] * (k ** gamma)[..., None]; c = c / (1 + np.clip(c - .8, 0, None))
     if name == 'black': c = c + .004
+    # Washed: the dye goes thin along the seams and the folds that stand up, never as dots and never as an outline.
+    wash = float(os.environ.get('WASH', 1)); g = L / ref; body = gaussian_filter((L < .8).astype(float), 3); inner = np.clip((gaussian_filter(body, 14) - .80) / .19, 0, 1)
+    ridge = gaussian_filter(np.clip(gaussian_filter(g, 4.5) - gaussian_filter(g, 26), 0, .3), 2.0); fold = gaussian_filter(g, 14) - gaussian_filter(g, 110)
+    rub = (np.clip(ridge * 2.0, 0, .30) + np.clip(fold * .45, 0, .09)) * inner * wash * {'orange': .9, 'green': .38, 'black': .16}[name]; pale = rgb(PALE[name])[None, None] * (.45 + .55 * k[..., None])
+    c = c * (1 - rub[..., None]) + pale * rub[..., None]
     return c if metal is None else c * (1 - metal[..., None]) + lin(img) * metal[..., None]
 
 def front(name, s0, t0):
@@ -115,6 +126,7 @@ def front(name, s0, t0):
     pre = lambda a: gaussian_filter(a, 1.15)                    # three points of drawing go into one of the photograph
     a = gaussian_filter(sample(pre(cover), s, t), .45); a = np.clip(a * 1.04, 0, 1); sh = gaussian_filter(sample(pre(shade * cover), s, t), .45) / np.maximum(a, .02)
     thread = rgb(DYES[name][2])[None, None] * (np.clip(sh, 0, 1.08) ** 1.25 * low ** .8)[..., None]
+    if name == 'orange': thread = thread + .014 * (np.clip(sh - .62, 0, 1) * 2 * low)[..., None]
     # The cloth is drawn down beside the thread: a little darker right at the needle holes, and gently dished around the word.
     hole = np.clip(gaussian_filter(a, 1.6) * 1.6, 0, 1) * (1 - a); dish = gaussian_filter(a, 9); dy, dx = np.gradient(dish); tilt = np.clip((dx * -.42 + dy * -.62) * 9, -.10, .10)
     cloth = base * (1 - .42 * hole)[..., None] * (1 - .10 * np.clip(dish * 1.6, 0, 1) + tilt * (1 - a))[..., None]
@@ -129,6 +141,6 @@ def back(name):
     return dye(img, name, metal), alpha
 def save(c, a, path): Image.fromarray(np.uint8((np.dstack([np.clip(enc(c), 0, 1), a]) * 255).round()), 'RGBA').save(path)
 if __name__ == '__main__':
-    s0, t0 = float(os.environ.get('S0', 4.5)), float(os.environ.get('T0', 3.4))
+    s0, t0 = float(os.environ.get('S0', 6.35)), float(os.environ.get('T0', 1.62))
     for name in (sys.argv[2].split(',') if len(sys.argv) > 2 else DYES):
         for side in (sys.argv[3].split(',') if len(sys.argv) > 3 else ('front', 'back')): save(*(front(name, s0, t0) if side == 'front' else back(name)), f'{name}_{side}{os.environ.get("TAG", "")}.png'); print(name, side)

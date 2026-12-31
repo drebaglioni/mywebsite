@@ -192,11 +192,11 @@
       "colours": [
         {
           "name": "Orange",
-          "wall": "#ffffff",
+          "wall": "#c4623f",
           "ink": "#000000",
           "cloth": {
             "image": "assets/images/studio/prompt-orange-cloth.webp",
-            "colour": "#dd815e"
+            "colour": "#e08865"
           },
           "front": {
             "image": "assets/images/studio/prompt-orange-front.webp",
@@ -215,11 +215,11 @@
         },
         {
           "name": "Green",
-          "wall": "#000000",
+          "wall": "#0b7a5e",
           "ink": "#ffffff",
           "cloth": {
             "image": "assets/images/studio/prompt-green-cloth.webp",
-            "colour": "#11a782"
+            "colour": "#1ca683"
           },
           "front": {
             "image": "assets/images/studio/prompt-green-front.webp",
@@ -238,11 +238,11 @@
         },
         {
           "name": "Black",
-          "wall": "#ffffff",
-          "ink": "#000000",
+          "wall": "#3a3a3d",
+          "ink": "#ffffff",
           "cloth": {
             "image": "assets/images/studio/prompt-black-cloth.webp",
-            "colour": "#313133"
+            "colour": "#313132"
           },
           "front": {
             "image": "assets/images/studio/prompt-black-front.webp",
