@@ -497,9 +497,9 @@
     }).observe(stage);
 
     window.roomIsReady?.();
-    // The cloth fills the screen for a moment, then it slams apart.
+    // The cloth slams apart while the last of the page before it is still being torn away.
     const opening = await window.roomOpens;
     if (now.open !== null) return;
-    await new Promise((go) => setTimeout(go, opening ? opening * 0.66 : 420));
+    await new Promise((go) => setTimeout(go, opening ? opening * 0.54 : 420));
     if (now.open === null) show(0, 0, 1, SLAM * 1.15);
 })();
