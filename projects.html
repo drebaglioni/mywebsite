@@ -676,7 +676,7 @@
             library: { x: 0.82, y: 0.2, phase: Math.PI * 0.62, wide: [0.5, 0.4, 1.04], tall: [0.155, 0.4, 1] },
             cinema: { x: 0.8, y: 0.43, phase: Math.PI * 0.9, wide: [0.524, 0.46, 1.04], tall: [0.524, 0.4, 1] },
             mind: { x: 0.82, y: 0.78, phase: Math.PI * 1.58, wide: [0.5, 0.5, 1.04], tall: [0.68, 0.5, 1] },
-            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, wide: [0.5, 0.5, 1.03], tall: [0.5, 0, 1] },
+            swag: { x: 0.2, y: 0.78, phase: Math.PI * 1.14, wide: [0.5, 0.4, 1.03], tall: [0.5, 0, 1] },
             half: { x: 0.5, y: 0.74, phase: Math.PI * 1.86, wide: [0.5, 0.4, 1.04], tall: [0.5, 0.5, 1] },
             gambit: { x: 0.18, y: 0.47, phase: Math.PI * 0.34, wide: [0.5, 0.5, 1.04], tall: [0.5, 0.3, 1] }
         };
@@ -784,12 +784,14 @@
                 vec2 at = gl_PointCoord - 0.5;
                 float far = length(at);
                 if (far > mix(0.5, 0.75, vTurn.x)) discard;
-                float alpha = vInk.a * mix(1.0 - smoothstep(0.28, 0.5, far), 1.0, vTurn.x)
-                    * (1.0 - texture2D(uCutouts, gl_FragCoord.xy / uPixels).a);
+                // Around the man a picture's dots turn to bare paper, so his outline stays clean where they overlap.
+                float cut = texture2D(uCutouts, gl_FragCoord.xy / uPixels).a;
+                float alpha = vInk.a * mix((1.0 - smoothstep(0.28, 0.5, far)) * (1.0 - cut), 1.0, vTurn.x);
                 vec2 piece = vPiece.xy + at * vPiece.zw;
                 vec3 before = texture2D(uBefore, uCropBefore.xy + piece * uCropBefore.zw).rgb;
                 vec3 now = texture2D(uNow, uCropNow.xy + piece * uCropNow.zw).rgb;
-                gl_FragColor = vec4(mix(vInk.rgb, mix(before, now, vTurn.y), vTurn.x) * alpha, alpha);
+                vec3 ink = mix(vInk.rgb, mix(before, now, vTurn.y), vTurn.x);
+                gl_FragColor = vec4(mix(ink, vec3(1.0, 0.992, 0.961), smoothstep(0.25, 0.75, cut) * min(1.0, vTurn.x * 8.0)) * alpha, alpha);
             }
         `;
 
@@ -1095,7 +1097,7 @@
                 drawCutouts();
             }));
             function drawCutouts() {
-                const scale = 0.75;
+                const scale = open > 0 ? 1.25 : 0.75; // his outline is only sharp against a picture
                 const flat = document.createElement("canvas");
                 flat.width = Math.round(width * scale);
                 flat.height = Math.round(height * scale);
