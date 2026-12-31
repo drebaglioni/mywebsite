@@ -824,6 +824,18 @@
             }
         }
 
+        /* On small phones the menu shares out the width, so it stays on one line. */
+        @media (max-width: 400px) {
+            .library-nav {
+                flex-wrap: nowrap;
+            }
+
+            .library-nav a {
+                flex: 1 1 auto;
+                padding-inline: 0;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .library-detail {
                 transform: none;
