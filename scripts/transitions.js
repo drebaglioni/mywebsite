@@ -39,6 +39,7 @@
     /* ---- Destinations ----
        Each returns { ms, draw(ctx, t) }, with t running 0..1. It can also have prepare(ctx), for what has to be made first,
        and strain: how many ms at the start may go by slowly while the next page is still getting ready.
+       With steps, the page being left moves in that many steps, and is always put in the very one that is drawn.
        s.animate(pseudo, keyframes) runs for the whole transition. Keyframes can be a function: it is given how far
        this canvas is from the corner of the page's picture, which is not 0 under a phone's address bar. */
     const ROOMS = {
@@ -447,6 +448,7 @@
             return {
                 ms: MS,
                 strain: strips[0].go,
+                steps: POSES,
                 prepare(c) {
                     cloth = c.createPattern(weave(), 'repeat');
                     cloth.setTransform(new DOMMatrix().scale(ratio > 1 ? 1 / ratio : 0.75));
@@ -454,7 +456,7 @@
                     threads = [[fringe(high, -1, first.way, 1), fringe(low, 1, first.way, 2)], [null, fringe(high, 1, above.way, 3)], [fringe(low, -1, below.way, 4), null]];
                 },
                 draw(c, t) {
-                    const { folds, hung: { du, dv, turn } } = pose(Math.floor(t * POSES + 1e-6));
+                    const { folds, hung: { du, dv, turn } } = pose(Math.floor(t * POSES));
                     c.scale(s.w / W, s.h / H);
                     if (tall) c.transform(0, 1, 1, 0, 0, 0);
                     c.transform(fu, 0, 0, fv, fu < 0 ? L : 0, fv < 0 ? B : 0);
@@ -659,12 +661,23 @@
             for (const job of queue) {
                 job.animation = root.animate(job.keyframes(x, y), { pseudoElement: job.pseudo, duration: ms, fill: 'both' });
             }
-            const clock = queue.find((job) => job.pseudo === OLD).animation;
-            const pace = (rate) => { for (const job of queue) job.animation.playbackRate = rate; };
+            const page = queue.find((job) => job.pseudo === OLD).animation, moving = queue.map((job) => job.animation);
+            let clock = page;
+            // Left to itself the page could be a whole step away from the drawing, whenever a picture falls just between two.
+            if (play.steps) {
+                page.pause();
+                clock = moving[moving.indexOf(page)] = root.animate([], ms);
+            }
+            const pace = (rate) => { for (const animation of moving) animation.playbackRate = rate; };
             if (window.roomReady) pace((play.strain || 0) * ms / play.ms / HOLD);
             const frame = () => {
                 if (!stage.isConnected) return;
-                try { paint(clamp((clock.currentTime || 0) / ms)); } catch (error) { console.error(error); vt.skipTransition(); return; }
+                const t = clock.playState === 'finished' ? 1 : clamp((clock.currentTime || 0) / ms);
+                try {
+                    if (play.steps && t < 1) page.currentTime = (Math.floor(t * play.steps) + 0.5) / play.steps * ms;
+                    else if (play.steps) page.finish();
+                    paint(t);
+                } catch (error) { console.error(error); vt.skipTransition(); return; }
                 requestAnimationFrame(frame);
             };
             frame();
