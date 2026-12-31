@@ -180,6 +180,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Typo",
+      "says": "don’t make mistakes",
+      "facts": [
+        "Corduroy cap",
+        "Brass buckle",
+        "One size"
+      ],
+      "colours": [
+        {
+          "name": "Claude orange",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/typo-claude-orange-cloth.webp",
+            "colour": "#be6549"
+          },
+          "front": {
+            "image": "assets/images/studio/typo-claude-orange-front.webp",
+            "size": [
+              1112,
+              1142
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/typo-claude-orange-back.webp",
+            "size": [
+              1112,
+              1142
+            ]
+          }
+        }
+      ]
     }
   ]
 }
