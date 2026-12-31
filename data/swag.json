@@ -196,20 +196,20 @@
           "ink": "#000000",
           "cloth": {
             "image": "assets/images/studio/typo-claude-orange-cloth.webp",
-            "colour": "#be6549"
+            "colour": "#bf664a"
           },
           "front": {
             "image": "assets/images/studio/typo-claude-orange-front.webp",
             "size": [
-              1112,
-              1142
+              1176,
+              1099
             ]
           },
           "back": {
             "image": "assets/images/studio/typo-claude-orange-back.webp",
             "size": [
-              1112,
-              1142
+              1176,
+              1099
             ]
           }
         }
