@@ -185,7 +185,7 @@
       "name": "Prompt",
       "says": "don’t make mistakes",
       "facts": [
-        "Corduroy cap",
+        "Cotton cap",
         "Brass buckle",
         "One size"
       ],
@@ -196,20 +196,20 @@
           "ink": "#000000",
           "cloth": {
             "image": "assets/images/studio/prompt-orange-cloth.webp",
-            "colour": "#c66b4e"
+            "colour": "#d07253"
           },
           "front": {
             "image": "assets/images/studio/prompt-orange-front.webp",
             "size": [
               1400,
-              1241
+              1146
             ]
           },
           "back": {
             "image": "assets/images/studio/prompt-orange-back.webp",
             "size": [
               1400,
-              1241
+              1146
             ]
           }
         },
@@ -219,20 +219,20 @@
           "ink": "#ffffff",
           "cloth": {
             "image": "assets/images/studio/prompt-green-cloth.webp",
-            "colour": "#0e9372"
+            "colour": "#0f9c79"
           },
           "front": {
             "image": "assets/images/studio/prompt-green-front.webp",
             "size": [
               1400,
-              1241
+              1146
             ]
           },
           "back": {
             "image": "assets/images/studio/prompt-green-back.webp",
             "size": [
               1400,
-              1241
+              1146
             ]
           }
         },
@@ -242,20 +242,20 @@
           "ink": "#000000",
           "cloth": {
             "image": "assets/images/studio/prompt-black-cloth.webp",
-            "colour": "#242425"
+            "colour": "#242426"
           },
           "front": {
             "image": "assets/images/studio/prompt-black-front.webp",
             "size": [
               1400,
-              1241
+              1146
             ]
           },
           "back": {
             "image": "assets/images/studio/prompt-black-back.webp",
             "size": [
               1400,
-              1241
+              1146
             ]
           }
         }
