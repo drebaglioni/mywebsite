@@ -189,11 +189,13 @@
         "Metal buckle",
         "One size"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Orange",
           "wall": "#c4623f",
           "ink": "#000000",
+          "order": "",
           "cloth": {
             "image": "assets/images/studio/prompt-orange-cloth.webp",
             "colour": "#e08865"
@@ -217,6 +219,7 @@
           "name": "Green",
           "wall": "#0b7a5e",
           "ink": "#ffffff",
+          "order": "",
           "cloth": {
             "image": "assets/images/studio/prompt-green-cloth.webp",
             "colour": "#1ca683"
@@ -240,6 +243,7 @@
           "name": "Black",
           "wall": "#3a3a3d",
           "ink": "#ffffff",
+          "order": "",
           "cloth": {
             "image": "assets/images/studio/prompt-black-cloth.webp",
             "colour": "#313132"

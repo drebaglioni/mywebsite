@@ -39,7 +39,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, pieces } = await fetch('data/swag.json?v=20270119').then((r) => r.json());
+    const { menu: night, pieces } = await fetch('data/swag.json?v=20270120').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -74,7 +74,10 @@
             const garment = make('div', { className: 'garment' }, sides[0].img, sides[1] && make('div', { className: 'cover' }, sides[1].img));
             const turn = sides[1] && make('button', { type: 'button', textContent: 'Back' });
             const facts = make('p', { className: 'facts' });
-            const keys = make('div', { className: 'keys' }, turn, make('a', { href: `mailto:${EMAIL}?subject=${encodeURIComponent(title)}`, textContent: 'Email' }));
+            // Orders are taken only when the garment is open for them and this colour has somewhere to pay. See README-studio-orders.md.
+            const { order } = piece, pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
+            const buy = order && (pay ? make('a', { className: 'order', href: pay, textContent: `Order ${order.price}` }) : make('span', { className: 'order is-shut', textContent: order.shut }));
+            const keys = make('div', { className: 'keys' }, buy, turn, make('a', { href: `mailto:${EMAIL}?subject=${encodeURIComponent(title)}`, textContent: 'Email' }));
             const still = make('div', { className: 'still' }, name.svg, garment, facts, keys);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
@@ -123,7 +126,7 @@
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
         const pad = Math.round(clamp(H * 0.05, 14, 48)), lines = piece.facts.length;
-        const factsLeft = W - pad - FACTS, factsEnd = pad + lines * 18.3 + 44, sides = slabs.flatMap((slab) => slab.sides);
+        const factsLeft = W - pad - FACTS, factsEnd = pad + lines * 18.3 + 15 + Math.max(...slabs.map((slab) => slab.keys.offsetHeight)), sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -148,7 +151,8 @@
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = ({ piece, slabs }, W, H) => {
-        const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts, keys } = slabs[0];
+        const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts } = slabs[0];
+        const keys = slabs.map((slab) => slab.keys).reduce((a, b) => (b.offsetWidth > a.offsetWidth ? b : a));          // the widest
         // The words stand beside the buttons on as few lines as that takes, or above them if they must.
         const ways = [[first, more.join(', ')], [first, more.slice(0, -1).join(', '), more.at(-1)], piece.facts];
         const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + keys.offsetWidth <= W - 2 * pad - 14; });
@@ -162,7 +166,7 @@
         for (const slab of slabs) {
             slab.facts.textContent = written;
             px(slab.facts, { left: pad, top: H - foot });
-            px(slab.keys, { left: beside ? W - pad - keys.offsetWidth : pad, top: H - pad - keys.offsetHeight + 1 });
+            px(slab.keys, { left: beside ? W - pad - slab.keys.offsetWidth : pad, top: H - pad - keys.offsetHeight + 1 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
@@ -353,7 +357,7 @@
         attend();
         said.textContent = shown()?.title || '';
         // Someone using the keyboard carries on inside what has just opened.
-        if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.firstElementChild : words[0].a).focus({ preventScroll: true });
+        if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.querySelector('a, button') : words[0].a).focus({ preventScroll: true });
     };
     const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => {
         if (open === now.open && (!rows[open] || at === rows[open].at)) return;
