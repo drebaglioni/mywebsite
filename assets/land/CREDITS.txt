@@ -44,3 +44,8 @@ Heights: Terrain Tiles on AWS (Mapzen, Tilezen Joerd), which bring together
 
 LETTERS
 See assets/fonts/PixelSerif-LICENSE.txt
+
+
+THE PROMPT CAP ON THE STUDIO PAGE
+Made from two photographs by Amazon.com, from the Amazon Berkeley Objects dataset, CC BY 4.0.
+Cut out, recoloured, and the embroidered words added. The details are in assets/images/studio/CREDITS.txt.

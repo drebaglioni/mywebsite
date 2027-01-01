@@ -1,0 +1,11 @@
+Prompt (prompt-*.webp)
+
+The cap is made from two photographs in the Amazon Berkeley Objects dataset.
+Photographs: Amazon.com
+Dataset: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora (Amazon.com), Jasmine Collins and Jitendra Malik (UC Berkeley)
+Source: https://amazon-berkeley-objects.s3.amazonaws.com/index.html
+  Front: images/original/59/5993a58c.jpg
+  Back:  images/original/31/319143ac.jpg
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: cut out from the background, recoloured in orange, green and black, two marks removed, and the embroidered words added (scripts/sew_cap.py).
+Amazon has nothing to do with this cap and does not endorse it.
