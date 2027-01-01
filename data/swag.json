@@ -180,6 +180,86 @@
           }
         }
       ]
+    },
+    {
+      "name": "Prompt",
+      "says": "don’t make mistakes",
+      "facts": [
+        "Cotton cap",
+        "Metal buckle",
+        "One size"
+      ],
+      "colours": [
+        {
+          "name": "Orange",
+          "wall": "#c4623f",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/prompt-orange-cloth.webp",
+            "colour": "#e08865"
+          },
+          "front": {
+            "image": "assets/images/studio/prompt-orange-front.webp",
+            "size": [
+              1500,
+              1119
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/prompt-orange-back.webp",
+            "size": [
+              1500,
+              1119
+            ]
+          }
+        },
+        {
+          "name": "Green",
+          "wall": "#0b7a5e",
+          "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/prompt-green-cloth.webp",
+            "colour": "#1ca683"
+          },
+          "front": {
+            "image": "assets/images/studio/prompt-green-front.webp",
+            "size": [
+              1500,
+              1119
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/prompt-green-back.webp",
+            "size": [
+              1500,
+              1119
+            ]
+          }
+        },
+        {
+          "name": "Black",
+          "wall": "#3a3a3d",
+          "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/prompt-black-cloth.webp",
+            "colour": "#313132"
+          },
+          "front": {
+            "image": "assets/images/studio/prompt-black-front.webp",
+            "size": [
+              1500,
+              1119
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/prompt-black-back.webp",
+            "size": [
+              1500,
+              1119
+            ]
+          }
+        }
+      ]
     }
   ]
 }
