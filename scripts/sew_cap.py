@@ -33,8 +33,8 @@ def cut_out(img, seeds):
 
 # ------------------------------------------------------------------ the words, flat
 Q = 220                                                          # points per centimetre
-EM = float(os.environ.get('EM', 1.45)); PITCH, YARN = .030, .024    # cm
-LINES = os.environ.get('WORDS', 'don\u2019t make|mistakes').split('|')
+EM = float(os.environ.get('EM', 1.38)); PITCH, YARN = .030, .024    # cm
+LINES = os.environ.get('WORDS', 'make no mistakes').split('|')
 LONG = max(map(len, LINES)); W_, H_ = int((LONG * .6 + 1) * EM * Q), int((len(LINES) * 1.2 + .8) * EM * Q)
 def words():
     im = Image.new('L', (W_, H_)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, int(EM * Q)); cell = f.getlength('m') * .94
@@ -50,6 +50,10 @@ def middles(mask):
             if part.sum() < .75 * thick and (part & (deg == 1)).any() and (part & knots).any(): sk = sk & ~part
         sk = skeletonize(sk)
     deg = convolve(sk.astype(int), ring, mode='constant') * sk; free = sk & (deg == 1); lab, n = label(sk & (deg < 3), np.ones((3, 3))); out = []
+    blobs, m = label(mask, np.ones((3, 3)))
+    for k in range(1, m + 1):
+        at = np.argwhere(blobs == k); h = np.ptp(at[:, 0])
+        if len(at) < (1.9 * thick) ** 2 and h < 2 * thick: y, x = at.mean(0); lab[blobs == k] = 0; out.append((np.stack([y + np.arange(-3., 4.), np.full(7, x)], -1), False, True, True))
     for k in range(1, n + 1):
         left = {tuple(p) for p in np.argwhere(lab == k)}
         if len(left) < 6: continue
@@ -141,6 +145,6 @@ def back(name):
     return dye(img, name, metal), alpha
 def save(c, a, path): Image.fromarray(np.uint8((np.dstack([np.clip(enc(c), 0, 1), a]) * 255).round()), 'RGBA').save(path)
 if __name__ == '__main__':
-    s0, t0 = float(os.environ.get('S0', .25)), float(os.environ.get('T0', 3.2))
+    s0, t0 = float(os.environ.get('S0', .8)), float(os.environ.get('T0', 2.8))
     for name in (sys.argv[2].split(',') if len(sys.argv) > 2 else DYES):
         for side in (sys.argv[3].split(',') if len(sys.argv) > 3 else ('front', 'back')): save(*(front(name, s0, t0) if side == 'front' else back(name)), f'{name}_{side}{os.environ.get("TAG", "")}.png'); print(name, side)
