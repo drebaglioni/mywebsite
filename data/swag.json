@@ -260,6 +260,56 @@
           }
         }
       ]
+    },
+    {
+      "name": "SF",
+      "facts": [
+        "Hoodie",
+        "2022"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/sf-black-cloth.webp",
+            "colour": "#252527"
+          },
+          "front": {
+            "image": "assets/images/studio/sf-black-front.webp",
+            "size": [
+              1174,
+              1400
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "of 376",
+      "facts": [
+        "Embroidered hoodie",
+        "2021"
+      ],
+      "colours": [
+        {
+          "name": "Charcoal",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/376-charcoal-cloth.webp",
+            "colour": "#3a3131"
+          },
+          "front": {
+            "image": "assets/images/studio/376-charcoal-front.webp",
+            "size": [
+              1090,
+              1400
+            ]
+          }
+        }
+      ]
     }
   ]
 }

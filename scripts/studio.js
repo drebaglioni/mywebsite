@@ -39,7 +39,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, pieces } = await fetch('data/swag.json?v=20270119').then((r) => r.json());
+    const { menu: night, pieces } = await fetch('data/swag.json?v=20270125').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -116,9 +116,12 @@
 
     // ------------------------------------------------------------ measuring
 
-    // bar: the menu's own. lid: a garment that is shut. slit: a colour that is shut. rest: what stays in view beside the open menu.
+    // bar: the menu's own. lid: a shut garment next to the open one. sill: one that is further off, just an edge of its cloth.
+    // slit: a colour that is shut. rest: what stays in view beside the open menu.
     // edge: how far in from the left every name stands.
-    let tall = false, bar = 0, lid = 0, slit = 0, rest = 0, across = 0, down = 0, room = 0, edge = 0;
+    let tall = false, bar = 0, lid = 0, sill = 0, slit = 0, rest = 0, across = 0, down = 0, edge = 0;
+    /** How high each bar stands while this row is open. What they leave is the open row's own. */
+    const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
@@ -154,15 +157,15 @@
         const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + keys.offsetWidth <= W - 2 * pad - 14; });
         const beside = text !== undefined;
         if (!beside) facts.textContent = ways[0].join('\n');
-        const written = facts.textContent, high = facts.offsetHeight - 4, foot = pad + high + (beside ? 0 : keys.offsetHeight + 8);
+        const written = facts.textContent, high = facts.offsetHeight - 4, button = keys.offsetHeight, foot = pad + (beside ? Math.max(high, button) : high + button + 8);
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
         const name = Math.round(clamp(H - foot - gap - 28 - Math.max(...slabs.map(size)), Math.max(56, H * 0.2), H * 0.34));
         const top = gap + name + 14, end = H - foot - 10;
         for (const slab of slabs) {
             slab.facts.textContent = written;
-            px(slab.facts, { left: pad, top: H - foot });
-            px(slab.keys, { left: beside ? W - pad - keys.offsetWidth : pad, top: H - pad - keys.offsetHeight + 1 });
+            px(slab.facts, { left: pad, top: beside ? H - pad - high : H - foot });
+            px(slab.keys, { left: beside ? W - pad - keys.offsetWidth : pad, top: H - pad - button + 1 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
@@ -184,15 +187,17 @@
         bar = Math.round(tall ? 52 : clamp(W * 0.05, 58, 84));
         lid = Math.round(tall ? clamp(H * 0.066, 36, 52) : clamp(H * 0.066, 30, 62));
         slit = Math.round(tall ? clamp(W * 0.082, 26, 48) : clamp(W * 0.038, 30, 68));
+        sill = tall ? 9 : 12;
         rest = slit * 4;
         across = W - (tall ? 0 : bar);
         down = H - (tall ? bar : 0);
-        room = down - lid * (rows.length - 1);
+        rows.forEach((row, i) => { row.room = down - bars(i).reduce((a, b) => a + b, 0); });
         edge = tall ? 10 : Math.round(clamp(across * 0.016, 10, 30));
         // How tall the letters are. A name on a bar has to fit the first colour, however narrow.
         const onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
         const onStrip = Math.round(slit * (tall ? 0.58 : 0.5));
         for (const row of rows) {
+            const { room } = row;
             px(row.el, { width: across, height: down });
             for (const { strip, tag, hues, colour } of row.slabs) {
                 px(strip, { width: slit, height: room });
@@ -223,10 +228,11 @@
     const pose = (open, swept = false) => {
         // Beside the open menu the bars keep a narrow column, and the garment that was open keeps its height.
         const aside = open === MENU && !tall, width = aside ? rest : across, high = aside ? last : open;
+        const heights = open === null ? rows.map(() => down / rows.length) : high === MENU ? rows.map(() => lid) : bars(high).map((height, i) => (i === high ? rows[i].room : height));
         let y = tall ? bar + (open === MENU ? down - lid * rows.length : 0) : 0;
         return rows.map((row, i) => {
             const n = row.slabs.length, m = row.doors, at = y, drop = i === high ? 0 : lid;
-            y += open === null ? down / rows.length : i === high ? room : lid;
+            y += heights[i];
             return {
                 x: across - width, y: at, height: y - at,
                 cells: row.slabs.map((_, c) => {
@@ -431,7 +437,7 @@
             if (!to) settle();
         }
         if (!hold.move) return;
-        hold.pull = clamp(Math.abs(by) / (hold.sideways ? across - slit * (rows[now.open].slabs.length - 2) : room - lid), 0, 1);
+        hold.pull = clamp(Math.abs(by) / (hold.sideways ? across - slit * (rows[now.open].slabs.length - 2) : rows[now.open].room - lid), 0, 1);
         draw(parts(hold.move.ends[0], hold.move.ends[1], hold.pull));
     });
     const letGo = (e) => {
