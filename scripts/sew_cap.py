@@ -34,7 +34,7 @@ def cut_out(img, seeds):
 # ------------------------------------------------------------------ the words, flat
 Q = 220                                                          # points per centimetre
 EM = float(os.environ.get('EM', 1.45)); PITCH, YARN = .030, .024    # cm
-LINES = os.environ.get('WORDS', 'don\u2019t make|mistakes').split('|')
+LINES = os.environ.get('WORDS', '> make no |  mistakes').split('|')
 LONG = max(map(len, LINES)); W_, H_ = int((LONG * .6 + 1) * EM * Q), int((len(LINES) * 1.2 + .8) * EM * Q)
 def words():
     im = Image.new('L', (W_, H_)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, int(EM * Q)); cell = f.getlength('m') * .94
