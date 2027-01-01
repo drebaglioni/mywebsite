@@ -3,14 +3,17 @@
     "wall": "#000000",
     "ink": "#ffffff"
   },
+  "waitlist": { "url": "", "key": "" },
   "pieces": [
     {
       "name": "Moses",
+      "line": "600 grams of do not disturb",
       "facts": [
         "Knit sweater",
         "600–650 g",
         "S to XL"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Blue-black",
@@ -48,12 +51,14 @@
     },
     {
       "name": "Nido",
+      "line": "nido is italian for nest. the zip is for snacks",
       "facts": [
         "Cropped pullover",
         "60% wool",
         "40% polyester",
         "S to XL"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Green",
@@ -151,10 +156,12 @@
     },
     {
       "name": "Octo",
+      "line": "six arms short of an octopus",
       "facts": [
         "Hooded shell jacket",
         "S to XL"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Black",
@@ -183,6 +190,7 @@
     },
     {
       "name": "Prompt",
+      "line": "people need to know you(r\u00a0llm) can cook",
       "says": "make no mistakes",
       "facts": [
         "Cotton cap",
@@ -260,6 +268,60 @@
             "size": [
               1500,
               1119
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SF",
+      "line": "only 25 were made. gm",
+      "facts": [
+        "Hoodie",
+        "2022"
+      ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
+      "colours": [
+        {
+          "name": "Black",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/sf-black-cloth.webp",
+            "colour": "#252527"
+          },
+          "front": {
+            "image": "assets/images/studio/sf-black-front.webp",
+            "size": [
+              1174,
+              1400
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "of 376",
+      "line": "two old men who agree on everything",
+      "facts": [
+        "Embroidered hoodie",
+        "2021"
+      ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
+      "colours": [
+        {
+          "name": "Charcoal",
+          "wall": "#ffffff",
+          "ink": "#000000",
+          "cloth": {
+            "image": "assets/images/studio/376-charcoal-cloth.webp",
+            "colour": "#3a3131"
+          },
+          "front": {
+            "image": "assets/images/studio/376-charcoal-front.webp",
+            "size": [
+              1090,
+              1400
             ]
           }
         }

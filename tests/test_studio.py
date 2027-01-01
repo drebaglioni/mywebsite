@@ -7,7 +7,8 @@ from pathlib import Path
 class StudioOrders(unittest.TestCase):
     def setUp(self):
         root = Path(__file__).resolve().parents[1]
-        self.pieces = json.loads((root / "data/swag.json").read_text(encoding="utf-8"))["pieces"]
+        self.data = json.loads((root / "data/swag.json").read_text(encoding="utf-8"))
+        self.pieces = self.data["pieces"]
 
     def test_orders_are_shut_or_ready(self):
         for piece in self.pieces:
@@ -23,6 +24,17 @@ class StudioOrders(unittest.TestCase):
                 if order["open"]:
                     self.assertTrue(order["price"], "open for orders without a price")
                     self.assertTrue(links, "open for orders without a payment link")
+
+    def test_every_piece_says_something(self):
+        for piece in self.pieces:
+            self.assertTrue(piece["line"].strip(), piece["name"])
+
+    def test_waitlist_uses_only_a_public_key(self):
+        waitlist = self.data["waitlist"]
+        self.assertEqual(bool(waitlist["url"]), bool(waitlist["key"]))
+        if waitlist["url"]:
+            self.assertRegex(waitlist["url"], r"^https://[a-z]+\.supabase\.co/rest/v1/rpc/join_waitlist$")
+            self.assertTrue(waitlist["key"].startswith("sb_publishable_"))
 
 
 if __name__ == "__main__":

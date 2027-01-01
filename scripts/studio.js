@@ -2,11 +2,12 @@
    and the garment stands whole on a flat wall, with its other colours as strips of cloth beside it.
    Down is another garment. Across is another colour of the same one: a strip sweeps over it, and nothing else moves.
    Shut cloth says what it is: the garment's name along a bar, the colour's down a strip. All of it can be pressed.
+   Left alone, the pile riffles, to show that there is more in it.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each wall). */
 (async () => {
     'use strict';
 
-    const EMAIL = 'aristotlecheckmate@gmail.com';
+    const EMAIL = 'aristotlecheckmate@gmail.com';          // only for somebody whose place on the waitlist could not be saved
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
@@ -39,7 +40,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, pieces } = await fetch('data/swag.json?v=20270120').then((r) => r.json());
+    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270126').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -62,6 +63,57 @@
         return (share) => reach[clamp(Math.floor(share * h), 0, h - 1)];
     };
 
+    /** The waitlist: a slab on top of everything, in the colours of what it is for, with room for one address. */
+    const sheet = (() => {
+        const title = make('h2', { id: 'wait-title' }), note = make('p', { id: 'wait-note' });
+        const input = make('input', { type: 'email', name: 'email', required: true, maxLength: 254, autocomplete: 'email', placeholder: 'you@example.com' });
+        input.setAttribute('aria-label', 'Your email');
+        input.setAttribute('aria-describedby', 'wait-note');
+        const join = make('button', { textContent: 'Join' }), shut = make('button', { type: 'button', className: 'shut', textContent: 'Close' });
+        note.setAttribute('role', 'status');
+        const form = make('form', {}, input, join), el = make('dialog', { id: 'wait' }, title, form, note, shut);
+        el.setAttribute('aria-labelledby', 'wait-title');
+        document.body.append(el);
+        let what = null;
+        const ask = (name, colour) => {
+            what = { piece: name, colour: colour.name };
+            paint(el, colour);
+            title.textContent = `${name}, ${colour.name.toLowerCase()}`;
+            note.textContent = 'One email when you can buy it. Nothing else.';
+            form.hidden = false;
+            join.disabled = false;
+            el.showModal();
+            input.focus();
+        };
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (join.disabled) return;
+            const mine = what, email = input.value.trim();
+            join.disabled = true;
+            note.textContent = 'Saving…';
+            const saved = await fetch(waitlist.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', apikey: waitlist.key },
+                body: JSON.stringify({ email, ...mine }),
+                signal: AbortSignal.timeout?.(12000)
+            }).then((answer) => answer.ok, () => false);
+            if (what !== mine) return;                                          // shut, or opened for something else, in the meantime
+            join.disabled = false;
+            if (saved) {
+                form.hidden = true;
+                note.textContent = 'You’re on the list.';
+                shut.focus();
+            } else {
+                const letter = make('a', { textContent: 'email me', href: `mailto:${EMAIL}?subject=${encodeURIComponent(`Waitlist: ${title.textContent}`)}` });
+                note.replaceChildren('That didn’t save. Try again, or ', letter, '.');
+            }
+        });
+        shut.addEventListener('click', () => el.close());
+        el.addEventListener('click', (e) => { if (e.target === el) el.close(); });      // the dark around it
+        el.addEventListener('close', () => { what = null; listen(); });
+        return { el, ask };
+    })();
+
     const rows = pieces.map((piece) => {
         const slabs = piece.colours.map((colour) => {
             const title = `${piece.name}, ${colour.name.toLowerCase()}`;
@@ -77,8 +129,11 @@
             // Orders are taken only when the garment is open for them and this colour has somewhere to pay. See README-studio-orders.md.
             const { order } = piece, pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
             const buy = order && (pay ? make('a', { className: 'order', href: pay, textContent: `Order ${order.price}` }) : make('span', { className: 'order is-shut', textContent: order.shut }));
-            const keys = make('div', { className: 'keys' }, buy, turn, make('a', { href: `mailto:${EMAIL}?subject=${encodeURIComponent(title)}`, textContent: 'Email' }));
-            const still = make('div', { className: 'still' }, name.svg, garment, facts, keys);
+            const wait = !pay && waitlist?.url && make('button', { type: 'button', textContent: 'Waitlist' });
+            if (wait) wait.addEventListener('click', () => sheet.ask(piece.name, colour));
+            const line = make('p', { className: 'line', textContent: piece.line ?? '' });
+            const keys = make('div', { className: 'keys' }, buy, turn, wait);
+            const still = make('div', { className: 'still' }, name.svg, garment, line, facts, keys);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
@@ -106,7 +161,7 @@
             face(false);
             turn?.addEventListener('click', flip);
             garment.addEventListener('click', flip);
-            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, facts, keys, still, inside, opener, el, strip, face };
+            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, keys, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -119,14 +174,18 @@
 
     // ------------------------------------------------------------ measuring
 
-    // bar: the menu's own. lid: a garment that is shut. slit: a colour that is shut. rest: what stays in view beside the open menu.
+    // bar: the menu's own. lid: a shut garment next to the open one. sill: one that is further off, just an edge of its cloth.
+    // slit: a colour that is shut. rest: what stays in view beside the open menu.
     // edge: how far in from the left every name stands.
-    let tall = false, bar = 0, lid = 0, slit = 0, rest = 0, across = 0, down = 0, room = 0, edge = 0;
+    let tall = false, bar = 0, lid = 0, sill = 0, slit = 0, rest = 0, across = 0, down = 0, edge = 0;
+    /** How high each bar stands while this row is open. What they leave is the open row's own. */
+    const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
-        const pad = Math.round(clamp(H * 0.05, 14, 48)), lines = piece.facts.length;
-        const factsLeft = W - pad - FACTS, factsEnd = pad + lines * 18.3 + 15 + Math.max(...slabs.map((slab) => slab.keys.offsetHeight)), sides = slabs.flatMap((slab) => slab.sides);
+        for (const { line } of slabs) px(line, { width: FACTS });
+        const pad = Math.round(clamp(H * 0.05, 14, 48)), said = slabs[0].line, above = piece.line ? said.offsetHeight + 9 : 0, under = pad + above + piece.facts.length * 18.3;
+        const factsLeft = W - pad - FACTS, factsEnd = under + 15 + Math.max(...slabs.map((slab) => slab.keys.offsetHeight)), sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -142,8 +201,9 @@
         const middle = Math.round(clamp((edge + name + W) / 2, from, Math.max(from, to)));
         for (const slab of slabs) {
             slab.facts.textContent = piece.facts.join('\n');
-            px(slab.facts, { left: factsLeft, top: pad - 4 });
-            px(slab.keys, { left: factsLeft, top: pad + lines * 18.3 + 4 });
+            px(slab.line, { left: factsLeft, top: pad - 4 });
+            px(slab.facts, { left: factsLeft, top: pad - 4 + above });
+            px(slab.keys, { left: factsLeft, top: under + 4 });
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -153,20 +213,22 @@
     const layTall = ({ piece, slabs }, W, H) => {
         const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts } = slabs[0];
         const keys = slabs.map((slab) => slab.keys).reduce((a, b) => (b.offsetWidth > a.offsetWidth ? b : a));          // the widest
+        for (const { line } of slabs) px(line, { width: W - 2 * pad });
         // The words stand beside the buttons on as few lines as that takes, or above them if they must.
         const ways = [[first, more.join(', ')], [first, more.slice(0, -1).join(', '), more.at(-1)], piece.facts];
         const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + keys.offsetWidth <= W - 2 * pad - 14; });
         const beside = text !== undefined;
         if (!beside) facts.textContent = ways[0].join('\n');
-        const written = facts.textContent, high = facts.offsetHeight - 4, foot = pad + high + (beside ? 0 : keys.offsetHeight + 8);
+        const written = facts.textContent, high = facts.offsetHeight - 4, button = keys.offsetHeight, below = pad + (beside ? Math.max(high, button) : high + button + 8), foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
         const name = Math.round(clamp(H - foot - gap - 28 - Math.max(...slabs.map(size)), Math.max(56, H * 0.2), H * 0.34));
         const top = gap + name + 14, end = H - foot - 10;
         for (const slab of slabs) {
             slab.facts.textContent = written;
-            px(slab.facts, { left: pad, top: H - foot });
-            px(slab.keys, { left: beside ? W - pad - slab.keys.offsetWidth : pad, top: H - pad - keys.offsetHeight + 1 });
+            px(slab.line, { left: pad, top: H - foot });
+            px(slab.facts, { left: pad, top: beside ? H - pad - high : H - below });
+            px(slab.keys, { left: beside ? W - pad - slab.keys.offsetWidth : pad, top: H - pad - button + 1 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
@@ -191,18 +253,26 @@
         rest = slit * 4;
         across = W - (tall ? 0 : bar);
         down = H - (tall ? bar : 0);
-        room = down - lid * (rows.length - 1);
         edge = tall ? 10 : Math.round(clamp(across * 0.016, 10, 30));
         // How tall the letters are. A name on a bar has to fit the first colour, however narrow.
         const onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
+        // So thin that no letters show in it, even while the cloth beside it is being pointed at.
+        sill = clamp(Math.round((lid - onBar) / 2) - 3, 6, tall ? 9 : 12);
+        rows.forEach((row, i) => { row.room = down - bars(i).reduce((a, b) => a + b, 0); });
         const onStrip = Math.round(slit * (tall ? 0.58 : 0.5));
         for (const row of rows) {
+            const { room } = row;
             px(row.el, { width: across, height: down });
-            for (const { strip, tag, hues, colour } of row.slabs) {
+            for (const { strip } of row.slabs) {
                 px(strip, { width: slit, height: room });
-                tag.fit(edge, Math.round((lid - onBar) / 2), Math.round(window.blockWidth(row.piece.name, onBar)), onBar);
-                const long = Math.round(window.blockWidth(colour, onStrip));
-                for (const hue of hues) hue.fit(Math.round((slit + onStrip) / 2), Math.round((room - long) / 2), long, onStrip);
+            }
+            const wide = Math.round(window.blockWidth(row.piece.name, onBar));
+            row.write = (more = 0) => row.slabs.forEach(({ tag }) => tag.fit(edge, Math.round((lid - onBar) / 2), wide, onBar + more));
+            row.write();
+            for (const slab of row.slabs) {
+                const long = Math.round(window.blockWidth(slab.colour, onStrip));
+                slab.write = (more = 0) => slab.hues.forEach((hue) => hue.fit(Math.round((slit + onStrip) / 2) + more, Math.round((room - long) / 2), long, onStrip + more));
+                slab.write();
             }
             (tall ? layTall : layWide)(row, across - slit * (row.slabs.length - 1), room);
         }
@@ -227,10 +297,11 @@
     const pose = (open, swept = false) => {
         // Beside the open menu the bars keep a narrow column, and the garment that was open keeps its height.
         const aside = open === MENU && !tall, width = aside ? rest : across, high = aside ? last : open;
+        const heights = open === null ? rows.map(() => down / rows.length) : high === MENU ? rows.map(() => lid) : bars(high).map((height, i) => (i === high ? rows[i].room : height));
         let y = tall ? bar + (open === MENU ? down - lid * rows.length : 0) : 0;
         return rows.map((row, i) => {
             const n = row.slabs.length, m = row.doors, at = y, drop = i === high ? 0 : lid;
-            y += open === null ? down / rows.length : i === high ? room : lid;
+            y += heights[i];
             return {
                 x: across - width, y: at, height: y - at,
                 cells: row.slabs.map((_, c) => {
@@ -280,6 +351,7 @@
         [...running, ...(lifted?.moves || [])].forEach((move) => move.cancel());
         running = [];
         lifted = null;
+        still();
         rows.forEach((row, i) => { order(row, row.at); row.el.classList.toggle('is-open', i === now.open); });
         if (now.open !== MENU) stage.classList.remove('is-aside');
         draw(parts(pose(now.open)));
@@ -327,6 +399,7 @@
         settle();
         if (mouse) over = places.get(document.elementFromPoint(...mouse)) || null;
         lift();
+        listen();
     };
     const wait = () => { if (running.length) running[0].finished.then(land, () => {}); else land(); };
     const run = (stops, times) => { running = go(stops, times); wait(); };
@@ -351,6 +424,8 @@
     const carry = ({ open, at, ends }, ms = SLAM, t = 0) => {
         const [first, second, third] = ends;
         const before = document.activeElement, row = rows[open];
+        if (row && rows[now.open]) known[open === now.open ? 'across' : 'down'] = true;
+        riffles = 0;
         now.open = open;
         if (row) { row.at = at; last = open; }
         run([parts(first, second, t), parts(second), ...(third ? [parts(third)] : [])], third ? [ms * 0.85, SLAM * 0.75] : [ms]);
@@ -374,34 +449,102 @@
     };
     const step = (sideways, way) => { const to = next(sideways, way); if (to) show(...to); };
 
+    // ------------------------------------------------------------ a hint
+
+    const OPENS = 120, TURN = 150, WAITS = 30, LASTS = 250;                     // ms: opening or shutting, from one to the next, and how long each stays open
+    const known = { down: false, across: false };                               // what somebody has found out for themselves
+    let riffling = 0, riffles = 0, left = 6, quiet = 0;
+    /** Stops the riffle, and lets go of everything it has stretched. */
+    const still = () => {
+        clearTimeout(quiet);
+        if (!riffling) return;
+        cancelAnimationFrame(riffling);
+        riffling = 0;
+        rows.forEach((row) => { row.write(); row.slabs.forEach((slab) => slab.write()); });
+    };
+    /** How far open cloth is, t ms after its turn began: it gathers speed, stops dead, waits, and slams shut. */
+    const gape = (t, waits) => {
+        const shuts = t - OPENS - waits;
+        return t <= 0 || shuts >= OPENS ? 0 : t < OPENS ? (t / OPENS) ** 2.4 : shuts <= 0 ? 1 : 1 - (shuts / OPENS) ** 2.4;
+    };
+    /** As if a thumb ran along the pile: every garment further down opens until its name shows, and shuts, one after another up
+        to the one next door, which opens widest, and its name stretches with it. Then the colours do the same. */
+    const riffle = (down, across, all) => {
+        const row = rows[now.open], from = all ? 0 : -1;                        // all of them, or only the one next door
+        const below = down ? rows.slice(now.open + 1).reverse().slice(from) : [];
+        const beside = across ? row.slabs.map((_, j) => row.slabs[mod(row.at + j, row.slabs.length)]).slice(1).reverse().slice(from) : [];
+        const time = (list) => (list.length ? (list.length - 1) * TURN + 2 * OPENS + LASTS : 0), then = time(below) + (below.length ? 60 : 0), end = then + time(beside);
+        const opens = (list, k, t) => gape(t - k * TURN, k === list.length - 1 ? LASTS : WAITS);
+        let began = 0;
+        const frame = (clock) => {
+            began = began || clock;
+            const t = clock - began, at = pose(now.open);
+            if (t >= end) { land(); return; }
+            let rise = 0, slide = 0;
+            below.forEach((other, k) => {
+                const more = opens(below, k, t) * (k === below.length - 1 ? lid * 0.8 : lid - sill);
+                at[rows.indexOf(other)].y -= (rise += more);
+                if (k === below.length - 1) other.write(more);
+            });
+            beside.forEach((slab, k) => {
+                const more = opens(beside, k, t - then) * slit * 0.8, cell = at[now.open].cells[row.slabs.indexOf(slab)];
+                cell.x -= (slide += more);
+                cell.cloth += more;
+                slab.write(more);
+            });
+            draw(parts(at));
+            riffling = requestAnimationFrame(frame);
+        };
+        riffling = requestAnimationFrame(frame);
+    };
+    /** Waits for somebody who does nothing, and never hints at what they already know. The first time it is the whole pile,
+        after that only a twitch, and in the end it gives up. */
+    const listen = () => {
+        clearTimeout(quiet);
+        const row = rows[now.open];
+        if (!row || calm.matches || riffles > 2 || !left) return;
+        const down = !known.down && now.open < rows.length - 1, across = !known.across && row.slabs.length > 1;
+        if (down || across) quiet = setTimeout(() => {
+            if (hold || lifted || running.length || sheet.el.open) return;                       // busy after all: it listens again when that is over
+            left--;
+            riffle(down, across, !riffles++);
+        }, [1500, 6000, 9000][riffles]);
+    };
+
     // ------------------------------------------------------------ hands
 
-    /** Cloth that is pointed at starts to open, by a few pixels, and waits. */
+    /** Cloth that is pointed at starts to open, by a few pixels, and waits. The mere edge of a garment opens until its name shows. */
     let over = null, mouse = null;
     const places = new Map(rows.flatMap((row, open) => row.slabs.map((slab, at) => [slab.opener, { open, at }])));
     const lift = () => {
-        if (!over || lifted || running.length || hold || now.open === null) return;
+        if (!over || lifted || running.length || riffling || hold || now.open === null) return;
         const { open, at } = over;
         if (rows[open].slabs[at] === shown()) return;
+        const was = rows[open].slabs[at].opener.getBoundingClientRect();
         const { ends: [a, b] } = aim(open, at), from = parts(a), to = parts(b);
-        const t = LIFT / Math.max(...to.map(([, x, y], i) => Math.max(Math.abs(x - from[i][1]), Math.abs(y - from[i][2]))));
-        lifted = { open, at, t, moves: go([from, parts(a, b, t)], [110]) };
+        const t = (was.height < lid && open !== now.open ? lid - sill : LIFT) / Math.max(...to.map(([, x, y], i) => Math.max(Math.abs(x - from[i][1]), Math.abs(y - from[i][2]))));
+        lifted = { open, at, t, was, moves: go([from, parts(a, b, t)], [110]) };
     };
+    const point = (place) => {
+        if (place === over) { lift(); return; }
+        over = place;
+        if (!lifted) { lift(); return; }
+        running = lifted.moves;
+        lifted = null;
+        running.forEach((move) => move.reverse());
+        wait();
+    };
+    /** What the mouse is on. Cloth that has lifted still answers where it lay, even if its neighbour has moved in there. */
+    const under = (e) => {
+        const was = lifted?.was;
+        return was && e.clientX >= was.left && e.clientX < was.right && e.clientY >= was.top && e.clientY < was.bottom ? over : places.get(e.target) || null;
+    };
+    stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) point(under(e)); });
+    stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') point(null); });
     for (const [opener, place] of places) {
-        const point = () => { over = place; lift(); };
-        const leave = () => {
-            if (over === place) over = null;
-            if (!lifted || lifted.open !== place.open || lifted.at !== place.at) return;
-            running = lifted.moves;
-            lifted = null;
-            running.forEach((move) => move.reverse());
-            wait();
-        };
-        opener.addEventListener('click', () => show(place.open, place.at));
-        opener.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) point(); });
-        opener.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leave(); });
-        opener.addEventListener('focus', () => { if (opener.matches(':focus-visible')) point(); });
-        opener.addEventListener('blur', leave);
+        opener.addEventListener('click', (e) => { const { open, at } = (e.detail && lifted && over) || place; show(open, at); });
+        opener.addEventListener('focus', () => { if (opener.matches(':focus-visible')) point(place); });
+        opener.addEventListener('blur', () => { if (over === place) point(null); });
     }
     for (const kind of ['pointermove', 'pointerdown', 'pointerout']) addEventListener(kind, (e) => {
         const gone = e.pointerType !== 'mouse' || (kind === 'pointerout' && !e.relatedTarget);     // a finger, or a mouse that left the window
@@ -410,7 +553,7 @@
     menuButton.addEventListener('click', () => show(now.open === MENU ? last : MENU));
 
     // Taking hold of the cloth: up and down for the garments, sideways for the colours.
-    let hold = null, slid = false;
+    let hold = null, slid = false, meant;
     stage.addEventListener('pointerdown', (e) => {
         slid = false;
         if (e.button || hold || !rows[now.open]) return;
@@ -423,6 +566,7 @@
             if (Math.hypot(dx, dy) < 9) return;
             Object.assign(hold, { moving: true, sideways: Math.abs(dx) > Math.abs(dy), x: e.clientX, y: e.clientY });
             slid = true;
+            meant = undefined;
             stage.setPointerCapture(e.pointerId);
             return;
         }
@@ -435,14 +579,14 @@
             if (!to) settle();
         }
         if (!hold.move) return;
-        hold.pull = clamp(Math.abs(by) / (hold.sideways ? across - slit * (rows[now.open].slabs.length - 2) : room - lid), 0, 1);
+        hold.pull = clamp(Math.abs(by) / (hold.sideways ? across - slit * (rows[now.open].slabs.length - 2) : rows[now.open].room - lid), 0, 1);
         draw(parts(hold.move.ends[0], hold.move.ends[1], hold.pull));
     });
     const letGo = (e) => {
         if (!hold || e.pointerId !== hold.id) return;
         const { moving, trail, way, pull, move } = hold;
         hold = null;
-        if (!moving || !move) return;
+        if (!moving || !move) { listen(); return; }
         const first = trail[0], end = trail[trail.length - 1], speed = end.t > first.t ? (end.by - first.by) / (end.t - first.t) : 0;
         const go = e.type !== 'pointercancel' && (Math.abs(speed) > 0.22 ? Math.sign(speed) === way : Math.abs(end.by) > 40);
         if (go) carry(move, Math.max(110, SLAM * (1 - pull)), pull);
@@ -450,7 +594,23 @@
     };
     stage.addEventListener('pointerup', letGo);
     stage.addEventListener('pointercancel', letGo);
-    stage.addEventListener('click', (e) => { if (slid) { e.preventDefault(); e.stopPropagation(); slid = false; } }, true);
+    // A press that lands in the middle of the riffle was meant for what was there before it.
+    const PRESSED = 'button, a, .can-turn';
+    addEventListener('pointerdown', (e) => {
+        meant = undefined;
+        if (!riffling) return;
+        settle();
+        meant = document.elementFromPoint(e.clientX, e.clientY)?.closest(PRESSED) || null;
+    }, true);
+    stage.addEventListener('click', (e) => {
+        const to = meant, astray = to !== undefined && to !== e.target.closest(PRESSED);
+        meant = undefined;
+        if (!slid && !astray) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!slid) to?.click();
+        slid = false;
+    }, true);
     stage.addEventListener('dragstart', (e) => e.preventDefault());
 
     // One push of the wheel or the trackpad is one step, however long it goes on coasting. Its direction is the one it began in.
@@ -473,7 +633,7 @@
     }, { passive: false });
 
     addEventListener('keydown', (e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || sheet.el.open) return;
         const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (way && rows[now.open]) { e.preventDefault(); step(/Left|Right/.test(e.key), way); }
         if (e.key === 'Escape' && now.open === MENU) { show(last); menuButton.focus({ preventScroll: true }); }
@@ -498,6 +658,7 @@
         measure();
         settle();
         attend();
+        listen();
     }).observe(stage);
 
     window.roomIsReady?.();
