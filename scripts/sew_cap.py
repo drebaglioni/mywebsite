@@ -33,13 +33,13 @@ def cut_out(img, seeds):
 
 # ------------------------------------------------------------------ the words, flat
 Q = 220                                                          # points per centimetre
-EM = float(os.environ.get('EM', 1.88)); PITCH, YARN = .030, .024    # cm
-LINES = os.environ.get('LINES', 'don\u2019t make mistakes').split('|')
+EM = float(os.environ.get('EM', 1.45)); PITCH, YARN = .030, .024    # cm
+LINES = os.environ.get('WORDS', 'don\u2019t make|mistakes').split('|')
 LONG = max(map(len, LINES)); W_, H_ = int((LONG * .6 + 1) * EM * Q), int((len(LINES) * 1.2 + .8) * EM * Q)
 def words():
     im = Image.new('L', (W_, H_)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, int(EM * Q)); cell = f.getlength('m') * .94
     for i, line in enumerate(LINES):
-        for n, c in enumerate(line): d.text((W_ / 2 - LONG / 2 * cell + (n + .5) * cell, H_ / 2 + (.24 + (i - (len(LINES) - 1) / 2) * 1.15) * EM * Q), c, font=f, fill=255, anchor='ms')
+        for n, c in enumerate(line): d.text((W_ / 2 - len(line) / 2 * cell + (n + .5) * cell, H_ / 2 + (.24 + (i - (len(LINES) - 1) / 2) * 1.15) * EM * Q), c, font=f, fill=255, anchor='ms')
     return gaussian_filter(np.asarray(im, float) / 255, .012 * Q) > float(os.environ.get('FAT', .36))
 def middles(mask):
     ring = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]]); sk = skeletonize(mask); thick = mask.sum() / sk.sum()
@@ -102,7 +102,7 @@ def place(shape, s0, t0):
     yy, xx = np.mgrid[:shape[0], :shape[1]]; x, y = xx / K, yy / K
     base = gaussian_filter1d(rim(np.arange(0, 1300.)), 40); drop = np.interp(x, np.arange(0, 1300.), base) - 525
     up = (525 + .80 * drop - y); t = up / (CM * .97)
-    lean = np.interp(525 - up, seam[::-1, 1], seam[::-1, 0]) - 460                          # the seam leans to the right as it climbs
+    lean = np.interp(525 - up, seam[::-1, 1], seam[::-1, 0]) * .6 - 460 * .6                          # the seam leans to the right as it climbs
     phi = np.arcsin(np.clip((x - lean - XC) / R, -.999, .999)); phi0 = np.arcsin((460 - XC) / R)
     return (phi - phi0) * R / CM - s0, t - t0
 def sample(a, s, t, scale=None): return map_coordinates(a, [H_ / 2 - t * Q, W_ / 2 + s * Q], order=1, mode='constant')
@@ -141,6 +141,6 @@ def back(name):
     return dye(img, name, metal), alpha
 def save(c, a, path): Image.fromarray(np.uint8((np.dstack([np.clip(enc(c), 0, 1), a]) * 255).round()), 'RGBA').save(path)
 if __name__ == '__main__':
-    s0, t0 = float(os.environ.get('S0', 6.35)), float(os.environ.get('T0', 1.62))
+    s0, t0 = float(os.environ.get('S0', .25)), float(os.environ.get('T0', 3.2))
     for name in (sys.argv[2].split(',') if len(sys.argv) > 2 else DYES):
         for side in (sys.argv[3].split(',') if len(sys.argv) > 3 else ('front', 'back')): save(*(front(name, s0, t0) if side == 'front' else back(name)), f'{name}_{side}{os.environ.get("TAG", "")}.png'); print(name, side)
