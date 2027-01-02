@@ -196,3 +196,113 @@
     .now { padding: 28px var(--gutter) 40px; }
     .insert { position: fixed; z-index: 120; }
 }
+
+/* ---------- Menu ---------- */
+/* The television says it: its letters, its glow, its lines. The page you are on is the line the cursor is on. */
+:root { --lines: repeating-linear-gradient(var(--yellow) 0 2px, #b59d30 2px 4px); }
+
+.site-header,
+.menu-button,
+.sound {
+    color: var(--yellow);
+    font: 400 17px/1 "Bungee", var(--display);
+    text-transform: uppercase;
+}
+
+.site-name,
+.site-links a,
+.menu-button { filter: drop-shadow(0 0 0.45em rgba(244, 211, 63, 0.55)); }
+
+/* The lines run through the letters. Where a browser can't do that, the letters are plain yellow. */
+@supports (-webkit-background-clip: text) {
+    .site-name,
+    .site-links a,
+    .menu-button,
+    .site-menu nav a {
+        background: var(--lines);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+.site-name { font-weight: 400; }
+.site-links { gap: 2px; margin-right: -11px; }
+
+.site-links a {
+    min-height: 36px;
+    padding: 1px 11px 0;
+    transition: none;
+}
+
+.sound {
+    padding: 2px 16px 0;
+    font-size: 15px;
+}
+
+/* On a phone the whole screen is the tube. It switches on from a line, and off into one. */
+.site-menu {
+    padding: 10px;
+    background: #000;
+    clip-path: inset(49.8% 0);
+    filter: brightness(5);
+    transition: clip-path 220ms cubic-bezier(0.7, 0, 1, 1), filter 220ms linear, display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+
+.site-menu:popover-open {
+    justify-content: flex-start;
+    clip-path: inset(0);
+    filter: none;
+    transition: clip-path 260ms 70ms cubic-bezier(0.1, 0.9, 0.2, 1), filter 360ms 40ms ease-out, display 1ms allow-discrete, overlay 1ms allow-discrete;
+}
+
+@starting-style {
+    .site-menu:popover-open { clip-path: inset(49.8% 0); filter: brightness(5); }
+}
+
+.site-menu::before {
+    content: "";
+    position: fixed;
+    inset: 10px;
+    border-radius: 30px / 34px;
+    background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.3) 2px 4px), radial-gradient(120% 90% at 50% 42%, #2a2a2d, #151517 62%, #070708);
+    box-shadow: inset 0 0 46px 12px #000, 0 0 0 1px #26262a;
+}
+
+.site-menu .menu-button {
+    z-index: 1;
+    height: 54px;
+    margin: 6px 18px 0;
+}
+
+.site-menu nav {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding-bottom: 30px;
+}
+
+.site-menu nav a {
+    display: block;
+    margin: 0 14px;
+    padding: 0.11em 0.18em 0.05em;
+    color: var(--yellow);
+    filter: drop-shadow(0 0 0.2em rgba(244, 211, 63, 0.45));
+    font: 400 min(14.2vw, 10.4svh)/1 "Bungee", var(--display);
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.site-links a:hover,
+.site-links a[aria-current="page"],
+.site-menu nav a:active,
+.site-menu nav a[aria-current="page"] {
+    background: var(--lines);
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--room);
+    -webkit-text-fill-color: currentColor;
+}
