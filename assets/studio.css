@@ -85,6 +85,20 @@ body {
 .facts { margin: 0; white-space: pre; }
 .line { margin: 0; text-wrap: balance; }
 .line:empty { display: none; }
+/* Its details come up on the same cloth. */
+.tell {
+    overflow: hidden;
+    visibility: hidden;
+    color: var(--thread);
+    cursor: pointer;
+    -webkit-mask: var(--shape) 0 0 / 100% 100% no-repeat;
+    mask: var(--shape) 0 0 / 100% 100% no-repeat;
+    transition: visibility 0s 240ms;
+}
+.tell.is-shown { visibility: visible; transition: none; }
+.told { position: absolute; margin: 0; line-height: 1.3; white-space: nowrap; }
+.told span { display: block; }
+
 /* Pointed at, a garment is covered by its own cloth, pulled up inside its outline, and the cloth says what can be done. */
 .buy {
     overflow: hidden;
@@ -115,7 +129,7 @@ body {
     text-decoration-thickness: max(1px, 0.07em);
     text-underline-offset: 0.24em;
 }
-.buy:is(.is-shown, :focus-visible) .sheet { transform: none; }
+:is(.buy:is(.is-shown, :focus-visible), .tell.is-shown) .sheet { transform: none; }
 .links { display: flex; gap: 18px; }
 @media (hover: hover) { .does { display: none; } }          /* a mouse finds it on the garment */
 .turn {
