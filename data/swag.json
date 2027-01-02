@@ -40,7 +40,7 @@
     {
       "name": "Moses",
       "what": "knit sweater",
-      "line": "Knit sweater",
+      "line": "Painter’s turtleneck. Heavyweight.",
       "facts": ["600–650 g", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
