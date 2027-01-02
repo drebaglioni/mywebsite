@@ -4,7 +4,7 @@
    Shut cloth says what it is: the garment's name along a bar, the colour's down a strip. All of it can be pressed.
    Left alone, the pile riffles, to show that there is more in it.
    Labels are sewn into seams, so one sticks out of the edge of every wall. Pressing it asks which label somebody wants.
-   The one that is picked goes into the seam of every garment.
+   The one that is picked goes into the seam of every garment, and onto the waitlist.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each wall). */
 (async () => {
     'use strict';
@@ -93,10 +93,10 @@
             form.hidden = send.hidden = on;
         };
         const ask = (name, colour) => {
-            what = { piece: name, colour: colour.name };
+            what = { piece: name, colour: colour.name, ...(picked && { label: picked.name }) };
             paint(el, colour);
             dress(el, colour);
-            title.textContent = `${name}, ${colour.name.toLowerCase()}`;
+            title.textContent = `${name}, ${colour.name.toLowerCase()}${picked ? `, with the ${picked.name} label` : ''}`;
             note.textContent = 'One email when you can buy it. Nothing else.';
             draw(false);
             send.disabled = false;
@@ -122,7 +122,7 @@
                 note.textContent = `One email to ${email} when you can buy it. Nothing else.`;
                 shut.focus();
             } else {
-                const letter = make('a', { textContent: 'email me', href: `mailto:${EMAIL}?subject=${encodeURIComponent(`Waitlist: ${title.textContent}${picked ? `, with the ${picked.name} label` : ''}`)}` });
+                const letter = make('a', { textContent: 'email me', href: `mailto:${EMAIL}?subject=${encodeURIComponent(`Waitlist: ${title.textContent}`)}` });
                 note.replaceChildren('That didn’t save. Try again, or ', letter, '.');
             }
         });
