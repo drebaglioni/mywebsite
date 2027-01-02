@@ -39,7 +39,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270133').then((r) => r.json());
+    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270134').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
