@@ -39,7 +39,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270132').then((r) => r.json());
+    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270133').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -163,10 +163,10 @@
             // Pointed at, a garment is covered by its own cloth, and that says what can be done about it. A finger has to tap it
             // for that, and once more to go on, so there it is written under the facts as well.
             const waits = !pay && order?.waitlist !== false && waitlist?.url, does = pay ? 'Order' : waits && 'Waitlist';
-            const says = (pay ? [order.price, does] : [order?.shut, does]).filter(Boolean);
-            const marks = (pay ? [does] : says).map(lettering);
+            const mark = lettering((!pay && order?.shut) || does || ''), join = waits && order.shut && make('span', { className: 'join', textContent: 'Join the waitlist' });
+            const says = (pay ? [order.price, does] : [order?.shut, join ? join.textContent : does]).filter(Boolean);
             const act = (el, keyed) => { if (waits) { buy.show(false); sheet.ask(piece.name, colour, keyed && el); } };
-            const buy = order && make(pay ? 'a' : waits ? 'button' : 'div', { className: 'buy', draggable: false }, make('span', { className: 'visually-hidden', textContent: says.join(', ') }), make('span', { className: 'sheet' }, ...marks.map(({ svg }) => svg)));
+            const buy = order && make(pay ? 'a' : waits ? 'button' : 'div', { className: 'buy', draggable: false }, make('span', { className: 'visually-hidden', textContent: says.join(', ') }), make('span', { className: 'sheet', ariaHidden: 'true' }, mark.svg, join));
             if (buy) {
                 if (pay) buy.href = pay; else if (waits) buy.type = 'button';
                 let from = null;
@@ -211,10 +211,12 @@
                 const side = sides[+el.classList.contains('is-turned')], { box, reach } = side;
                 if (!buy || !box) return;
                 const { x, y, wide } = reach.mid ?? { x: 0.5, y: 0.55, wide: 0.6 }, width = Math.round(box.width * Math.min(0.56, wide * 0.84));
-                const high = Math.round(width / window.blockWidth('Waitlist', 1) * 1.5), gap = Math.round(high * 0.22);
+                const high = Math.round(width / window.blockWidth(mark.text, 1) * 1.5), size = Math.max(14, Math.round(high * 0.36)), gap = Math.round(size * 1.1);
+                const left = Math.round(box.width * x - width / 2), top = Math.round(box.height * y - (high + (join ? gap + size : 0)) / 2);
                 px(buy, box);
                 buy.style.setProperty('--shape', `url("${new URL(side.img.src, document.baseURI)}")`);
-                marks.forEach((mark, i) => mark.fit(Math.round(box.width * x - width / 2), Math.round(box.height * y + (i - marks.length / 2) * (high + gap) + gap / 2), width, high));
+                mark.fit(left, top, width, high);
+                if (join) { px(join, { left, top: top + high + gap }); join.style.fontSize = `${size}px`; }
             };
             const face = (back) => {
                 if (!turn) return;

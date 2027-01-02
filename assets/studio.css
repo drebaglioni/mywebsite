@@ -107,6 +107,14 @@ body {
     transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sheet .word { position: absolute; }
+.join {                                     /* a link under the big word, not more of the same */
+    position: absolute;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, 0.07em);
+    text-underline-offset: 0.24em;
+}
 .buy:is(.is-shown, :focus-visible) .sheet { transform: none; }
 .links { display: flex; gap: 18px; }
 @media (hover: hover) { .does { display: none; } }          /* a mouse finds it on the garment */
