@@ -1,0 +1,32 @@
+# A free Supabase project is paused after a quiet week. This uses the Studio waitlist's a few times a day, so it isn't.
+name: Keep the waitlist awake
+
+on:
+  schedule:
+    - cron: "23 1,5,9,13,17,21 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/waitlist-awake.yml, data/swag.json]
+
+permissions:
+  contents: read
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: data/swag.json
+          sparse-checkout-cone-mode: false
+      - name: Call the database
+        run: |
+          url=$(jq -r '.waitlist.url' data/swag.json)
+          key=$(jq -r '.waitlist.key' data/swag.json)
+          for i in 1 2 3; do
+            curl --fail-with-body --silent --show-error --retry 4 --retry-all-errors --max-time 30 \
+              -X POST -H "apikey: $key" -H 'Content-Type: application/json' -d '{}' "${url%/*}/stay_awake"
+            sleep 2
+          done
