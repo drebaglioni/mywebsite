@@ -85,22 +85,22 @@ body {
 .facts { margin: 0; white-space: pre; }
 .line { margin: 0; text-wrap: balance; }
 .line:empty { display: none; }
-/* What can be done about a garment: slabs of the wall's other colour, with the same letters as its name. */
-.buy { display: flex; flex-direction: column; box-shadow: inset 0 0 0 3px var(--ink); }
-.is-tall .buy { flex-direction: row; }
+/* What can be done about a garment, on a strip of its own cloth, like the strips above and below it. */
+.buy { background: var(--dye) var(--cloth) 0 0 / var(--weave); color: var(--thread); }
 .cell {
-    position: relative;
-    flex: none;
+    position: absolute;
+    top: 0;
     margin: 0;
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: var(--ink);
-    color: var(--wall);
+    background: none;
+    color: inherit;
     cursor: pointer;
 }
 .cell .word { position: absolute; }
-.cell.is-shut { background: none; color: var(--ink); cursor: default; }     /* a label, not a button */
+.cell.is-shut { cursor: default; }
+.cell.is-shut .word { opacity: 0.55; }       /* it has been, and can't be pressed */
 .turn {
     margin: 0;
     padding: 0;
@@ -108,7 +108,7 @@ body {
     background: none;
     color: inherit;
     font: inherit;
-    text-decoration: underline 2px;
+    text-decoration: underline 1px;
     text-underline-offset: 4px;
     cursor: pointer;
 }
@@ -147,50 +147,54 @@ body {
 #links a:focus-visible { outline: none; }
 
 @media (hover: hover) {
-    /* Under the mouse a slab turns into the garment's own cloth. */
-    .buy .cell:not(.is-shut):hover { background: var(--dye) var(--cloth) 0 0 / var(--weave); color: var(--thread); box-shadow: inset 0 0 0 3px var(--ink); }
-    .turn:hover { text-decoration-thickness: 4px; }
+    .buy .cell:not(.is-shut):hover { background: var(--thread); color: var(--dye); }
+    .turn:hover { text-decoration-thickness: 2px; }
+    #wait .cell:hover { background: var(--thread); color: var(--dye); border-color: var(--thread); }
     #links a:hover { background: var(--ink); color: var(--wall); }
 }
-:is(.cell, .turn):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.turn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.cell:focus-visible { outline: 3px solid var(--thread); outline-offset: -6px; }
 #links a:focus-visible { background: var(--ink); color: var(--wall); }
 
-/* The waitlist lies on top of it all, the other way round: the wall's colour on the ink's. */
+/* The waitlist is cut from the same cloth. Everything in it starts at one edge. */
 #wait {
-    width: min(400px, 100vw - 24px);
+    width: min(420px, 100vw - 24px);
     max-width: none;
     margin: auto;
-    padding: 20px;
+    padding: 20px 22px 0;
     border: 0;
-    background: var(--ink);
-    color: var(--wall);
+    background: var(--dye) var(--cloth) 0 0 / 360px;
+    color: var(--thread);
 }
-#wait::backdrop { background: rgb(0 0 0 / 0.55); }
-#wait h2 { margin: 0 70px 16px 0; font: inherit; }
-#wait .big { height: 56px; }
+#wait::backdrop { background: rgb(0 0 0 / 0.6); }
+#wait h2 { margin: 0 70px 18px 0; font: inherit; }
+#wait .big { height: 60px; }
 #wait .big .word { display: block; }
-#wait form { margin-top: 18px; }
-#wait form[hidden] { display: none; }
+#wait form { margin-top: 20px; }
 #wait input {
     display: block;
     width: 100%;
-    height: 50px;
-    margin: 0 0 8px;
-    padding: 0 14px;
-    border: 3px solid currentColor;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid currentColor;
     border-radius: 0;
     background: none;
     color: inherit;
     font: inherit;
-    font-size: 16px;            /* any smaller and a phone zooms in on it */
+    font-size: 18px;            /* under 16 a phone zooms in on it */
 }
-#wait input::placeholder { color: inherit; opacity: 0.75; }
-#wait .cell { display: block; background: var(--wall); color: var(--ink); }
-#wait .cell:disabled { opacity: 0.6; cursor: default; }
-#wait p { margin: 14px 0 0; overflow-wrap: anywhere; }
+#wait input::placeholder { color: inherit; opacity: 0.7; }
+#wait input:focus-visible { outline: none; border-bottom-width: 4px; }
+#wait p { margin: 18px 0 22px; overflow-wrap: anywhere; }
 #wait a { color: inherit; }
-#wait .shut { position: absolute; top: 8px; right: 8px; margin: 0; padding: 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-#wait :is(input, button, a):focus-visible { outline: 3px solid var(--wall); outline-offset: 2px; }
-#wait .shut:focus-visible { outline-offset: -7px; }
+#wait .cell { position: relative; display: block; width: calc(100% + 44px); height: 60px; margin: 0 -22px; background: none; color: inherit; border-top: 2px solid; }
+#wait .cell:disabled { opacity: 0.6; cursor: default; }
+#wait .cell:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+#wait .shut { position: absolute; top: 8px; right: 10px; margin: 0; padding: 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#wait .shut:focus-visible { outline: 2px solid currentColor; outline-offset: -7px; }
+#wait a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#wait [hidden] { display: none; }
 /* Up where the keyboard of a phone leaves it alone. */
 @media (max-width: 600px) { #wait { margin-top: 12px; } }

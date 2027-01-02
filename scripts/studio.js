@@ -11,7 +11,6 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
-    const FACTS = 168;                          // width kept for the few words beside a garment
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -35,12 +34,7 @@
             px(svg, { left, top });
             path.setAttribute('d', window.blockWord(text, width, height));
         };
-        /** In the middle of a slab. It fills the slab only as long as the letters stay easy to read. */
-        const label = (width, height, inset) => {
-            const high = height - 2 * inset, wide = Math.round(Math.min(width - 2 * inset, window.blockWidth(text, high) * 1.25));
-            fit(Math.round((width - wide) / 2), inset, wide, high);
-        };
-        return { svg, fit, label };
+        return { svg, fit, text };
     };
 
     // ------------------------------------------------------------ the garments
@@ -54,6 +48,13 @@
     const thread = (colour) => {
         const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(colour.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#000' : '#fff';
+    };
+
+    /** Gives el the cloth of a garment. */
+    const dress = (el, colour) => {
+        el.style.setProperty('--thread', thread(colour.cloth.colour));
+        el.style.setProperty('--dye', colour.cloth.colour);
+        el.style.setProperty('--cloth', `url("${new URL(colour.cloth.image, document.baseURI)}")`);
     };
 
     /** How far right the garment reaches in its top share of the picture, as a share of its width. */
@@ -76,21 +77,22 @@
         input.setAttribute('aria-describedby', 'wait-note');
         const send = make('button', { className: 'cell' }, join.svg, make('span', { className: 'visually-hidden', textContent: 'Join' })), shut = make('button', { type: 'button', className: 'shut', textContent: 'Close' });
         note.setAttribute('role', 'status');
-        const form = make('form', {}, input, send), el = make('dialog', { id: 'wait' }, title, shut, make('div', { className: 'big' }, ...big.map(({ svg }) => svg)), form, note);
+        const form = make('form', { id: 'wait-form' }, input), el = make('dialog', { id: 'wait' }, title, shut, make('div', { className: 'big' }, ...big.map(({ svg }) => svg)), form, note, send);
+        send.setAttribute('form', 'wait-form');
         el.setAttribute('aria-labelledby', 'wait-title');
         document.body.append(el);
         let what = null;
         /** Draws the words again for the width there is. on: whether this address is on the list now. */
         const draw = (on) => {
-            const width = Math.min(400, innerWidth - 24) - 40;
-            big.forEach(({ svg, fit }, i) => { fit(0, 0, width, 56); svg.style.display = i === +on ? '' : 'none'; });
-            px(send, { width, height: 50 });
-            join.label(width, 50, 14);
-            form.hidden = on;
+            const width = Math.min(420, innerWidth - 24) - 2 * 22;
+            big.forEach(({ svg, fit }, i) => { fit(0, 0, width, 60); svg.style.display = i === +on ? '' : 'none'; });
+            join.fit(22, 17, Math.round(window.blockWidth('Join', 26)), 26);
+            form.hidden = send.hidden = on;
         };
         const ask = (name, colour) => {
             what = { piece: name, colour: colour.name };
             paint(el, colour);
+            dress(el, colour);
             title.textContent = `${name}, ${colour.name.toLowerCase()}`;
             note.textContent = 'One email when you can buy it. Nothing else.';
             draw(false);
@@ -142,21 +144,25 @@
             const facts = make('p', { className: 'facts' });
             // Orders are taken only when the garment is open for them and this colour has somewhere to pay. See README-studio-orders.md.
             const { order } = piece, pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
-            // What can be done about it, in the letters of its name: one slab on the other, or side by side on a phone.
+            // What can be done about it, on a strip of its cloth along the foot of the wall.
             const cells = [];
             const cell = (tag, props, text) => {
                 const word = lettering(text), el = make(tag, { ...props, className: `cell ${props.className ?? ''}` }, word.svg);
                 el.append(make('span', { className: 'visually-hidden', textContent: pay ? `${text}, ${order.price}` : text }));
-                cells.push({ el, word });
+                cells.push({ el, word, acts: tag !== 'span' });
                 return el;
             };
             if (order) cell(...(pay ? ['a', { href: pay }, 'Order'] : ['span', { className: 'is-shut', tabIndex: -1 }, order.shut]));
             if (!pay && order?.waitlist !== false && waitlist?.url) cell('button', { type: 'button' }, 'Waitlist').addEventListener('click', () => sheet.ask(piece.name, colour));
             const buy = make('div', { className: 'buy' }, ...cells.map(({ el }) => el));
-            buy.fit = (left, top, width, height) => {                                        // the height of one slab
-                px(buy, { left, top, width });
-                const wide = tall ? width / cells.length : width, inset = Math.round(height * 0.27);
-                for (const { el, word } of cells) { px(el, { width: wide, height }); word.label(wide, height, inset); }
+            /** What it is stands under the name, what to do about it starts at column, or ends at the far edge without one. high: of the letters. */
+            buy.fit = (top, width, height, column, high) => {
+                px(buy, { left: 0, top, width, height });
+                for (const { el, word, acts } of cells) {
+                    const wide = Math.round(window.blockWidth(word.text, high)), from = acts ? (column ?? width - edge - wide) - edge : 0;
+                    px(el, { left: from, width: acts ? width - from : wide + edge * 2, height });
+                    word.fit(edge, Math.round((height - high) / 2), wide, high);
+                }
             };
             const line = make('p', { className: 'line', textContent: piece.line ?? '' });
             const still = make('div', { className: 'still' }, name.svg, garment, line, facts, cells.length && buy, turn);
@@ -171,11 +177,8 @@
             el.setAttribute('aria-label', title);
             const strip = make('div', { className: 'strip' }, hues[1]?.svg);
             paint(el, colour);
-            for (const cloth of [el, strip]) {
-                cloth.style.setProperty('--thread', thread(colour.cloth.colour));
-                cloth.style.setProperty('--dye', colour.cloth.colour);
-                cloth.style.setProperty('--cloth', `url("${new URL(colour.cloth.image, document.baseURI)}")`);
-            }
+            dress(el, colour);
+            dress(strip, colour);
             garment.classList.toggle('can-turn', !!turn);
             const face = (back) => {
                 if (!turn) return;
@@ -203,16 +206,19 @@
     // bar: the menu's own. lid: a shut garment next to the open one. sill: one that is further off, just an edge of its cloth.
     // slit: a colour that is shut. rest: what stays in view beside the open menu.
     // edge: how far in from the left every name stands.
-    let tall = false, bar = 0, lid = 0, sill = 0, slit = 0, rest = 0, across = 0, down = 0, edge = 0;
+    let tall = false, bar = 0, lid = 0, sill = 0, slit = 0, rest = 0, across = 0, down = 0, edge = 0, onBar = 0, onFoot = 0;
     /** How high each bar stands while this row is open. What they leave is the open row's own. */
     const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
-        for (const { line } of slabs) px(line, { width: FACTS });
-        const pad = Math.round(clamp(H * 0.05, 14, 48)), high = Math.round(clamp(H * 0.075, 36, 56)), said = slabs[0].line, above = piece.line ? said.offsetHeight + 9 : 0, under = pad + above + piece.facts.length * 18.3 + 10, most = Math.max(...slabs.map(({ cells }) => cells.length));
-        const foot = under + (most ? most * high + 12 : 0);
-        const factsLeft = W - pad - FACTS, factsEnd = foot + (slabs[0].turn ? 32 : 4), sides = slabs.flatMap((slab) => slab.sides);
+        const foot = slabs.some(({ cells }) => cells.length) ? lid : 0;
+        H -= foot;
+        // One column holds the words, and what to do about it starts at its edge.
+        const column = Math.max(150, Math.round(window.blockWidth('Waitlist', onBar))), factsLeft = W - edge - column;
+        for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.facts.join('\n'); }
+        const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
+        const factsEnd = under + (slabs[0].turn ? 24 : -8), sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -220,18 +226,17 @@
             const top = (H - height) / 2;
             // Measured from the middle of the garment, so every colour of it, front and back, clears the words.
             const reach = Math.max(...sides.map((side) => (side.reach((factsEnd - top) / height) - 0.5) * side.ratio * height));
-            to = Math.min(W - pad * 0.7 - wide / 2, factsLeft - 14 - reach);
+            to = Math.min(W - pad * 0.7 - wide / 2, factsLeft - 22 - reach);
             name = Math.min(W * 0.36, to - wide / 2 - pad * 0.8 - edge);
             if (name >= W * 0.22 || height < H * 0.45) break;
         }
         from = edge + name + pad * 0.8 + wide / 2;
         const middle = Math.round(clamp((edge + name + W) / 2, from, Math.max(from, to)));
         for (const slab of slabs) {
-            slab.facts.textContent = piece.facts.join('\n');
-            px(slab.line, { left: factsLeft, top: pad - 4 });
-            px(slab.facts, { left: factsLeft, top: pad - 4 + above });
-            slab.buy.fit(factsLeft, under, FACTS, high);
-            if (slab.turn) px(slab.turn, { left: factsLeft, top: under + (slab.cells.length ? slab.cells.length * high + 12 : 0) });
+            px(slab.line, { left: factsLeft, top: edge - 4 });
+            px(slab.facts, { left: factsLeft, top: edge - 4 + above });
+            slab.buy.fit(H, W, foot, factsLeft, onBar);
+            if (slab.turn) px(slab.turn, { left: factsLeft, top: under });
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -239,13 +244,14 @@
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = ({ piece, slabs }, W, H) => {
-        const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts, turn } = slabs[0], most = Math.max(...slabs.map(({ cells }) => cells.length)), deep = most ? Math.round(clamp(H * 0.075, 42, 52)) : 0;
+        const deep = slabs.some(({ cells }) => cells.length) ? lid : 0, pad = edge, gap = edge, [first, ...more] = piece.facts, { facts, turn } = slabs[0];
+        H -= deep;
         for (const { line } of slabs) px(line, { width: W - 2 * pad });
-        // The words stand beside the buttons on as few lines as that takes, or above them if they must.
+        // The words take as few lines as they can.
         const ways = [[first, more.join(', ')], [first, more.slice(0, -1).join(', '), more.at(-1)], piece.facts];
         const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + (turn ? turn.offsetWidth + 14 : 0) <= W - 2 * pad; });
         if (text === undefined) facts.textContent = piece.facts.join('\n');
-        const written = facts.textContent, below = pad + facts.offsetHeight - 4 + (deep ? deep + 10 : 0), foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
+        const written = facts.textContent, below = pad + facts.offsetHeight - 4, foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
         const name = Math.round(clamp(H - foot - gap - 28 - Math.max(...slabs.map(size)), Math.max(56, H * 0.2), H * 0.34));
@@ -254,8 +260,8 @@
             slab.facts.textContent = written;
             px(slab.line, { left: pad, top: H - foot });
             px(slab.facts, { left: pad, top: H - below });
-            slab.buy.fit(pad, H - pad - deep, W - 2 * pad, deep);
-            if (slab.turn) px(slab.turn, { left: W - pad - slab.turn.offsetWidth, top: H - pad - (deep ? deep + 10 : 0) - 15 });
+            slab.buy.fit(H, W, deep, undefined, onFoot);
+            if (slab.turn) px(slab.turn, { left: W - pad - slab.turn.offsetWidth, top: H - pad - 15 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
@@ -282,7 +288,9 @@
         down = H - (tall ? bar : 0);
         edge = tall ? 10 : Math.round(clamp(across * 0.016, 10, 30));
         // How tall the letters are. A name on a bar has to fit the first colour, however narrow.
-        const onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
+        onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
+        // Both words of a strip stand side by side on the narrowest wall there is.
+        onFoot = Math.floor(Math.min(onBar, ...rows.map((row) => (across - slit * (row.slabs.length - 1) - edge * 2 - 18) / (window.blockWidth('Sold out', 1) + window.blockWidth('Waitlist', 1)))));
         // So thin that no letters show in it, even while the cloth beside it is being pointed at.
         sill = clamp(Math.round((lid - onBar) / 2) - 3, 6, tall ? 9 : 12);
         rows.forEach((row, i) => { row.room = down - bars(i).reduce((a, b) => a + b, 0); });
