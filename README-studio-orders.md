@@ -15,7 +15,10 @@ Supabase table made by `scripts/studio-waitlist.sql`. The page can only add to t
 *publishable* one, which is meant to be public. Never put a secret key there. With no address, the button isn't shown.
 A piece with `"waitlist": false` in its `"order"`, such as SF, only says that it is sold out.
 
-A free Supabase project is paused when nobody uses it for about a week. Sign-ups then fail, and the page offers an email instead.
+A free Supabase project is paused when it is hardly used for a week. Sign-ups then fail, and the page offers an email instead.
+`.github/workflows/waitlist-awake.yml` uses it a few times a day so that doesn't happen; the table `awake` says when it last did.
+GitHub stops such a schedule when nothing in the repository has changed for 60 days. It can be turned on again under Actions.
+Only a paid Supabase plan is never paused.
 
 # Orders
 
