@@ -5,7 +5,7 @@ Everything here is set in `data/swag.json`. After any change to it, raise the nu
 
 ## The words
 
-`"line"` is the one sentence above the facts of a piece. It can be left out; now only Prompt has one. `"facts"` are the plain details under it.
+`"what"` says what a piece is, for people who can't see the pictures. `"line"` is the one sentence above the facts of a piece. It can be left out; now Octo and Prompt have one. `"facts"` are the plain details under it.
 
 ## The waitlist
 

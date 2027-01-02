@@ -7,6 +7,7 @@
   "pieces": [
     {
       "name": "Octo",
+      "what": "hooded running jacket",
       "line": "Octopus-inspired running jacket. High performance.",
       "facts": [],
       "order": { "open": false, "shut": "Sold out", "price": "" },
@@ -38,6 +39,7 @@
     },
     {
       "name": "Moses",
+      "what": "knit sweater",
       "facts": [
         "Knit sweater",
         "600–650 g",
@@ -81,6 +83,7 @@
     },
     {
       "name": "Nido",
+      "what": "cropped pullover",
       "facts": [
         "Cropped pullover",
         "60% wool",
@@ -185,6 +188,7 @@
     },
     {
       "name": "Prompt",
+      "what": "cotton cap",
       "line": "Coding is easy.",
       "says": "make no mistakes",
       "facts": [
@@ -270,6 +274,7 @@
     },
     {
       "name": "SF",
+      "what": "hoodie",
       "facts": [
         "Hoodie",
         "2022"
@@ -296,6 +301,7 @@
     },
     {
       "name": "of 376",
+      "what": "embroidered hoodie",
       "facts": [
         "Embroidered hoodie",
         "2021"
