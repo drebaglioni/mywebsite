@@ -5,7 +5,7 @@ Everything here is set in `data/swag.json`. After any change to it, raise the nu
 
 ## The words
 
-`"what"` says what a piece is, for people who can't see the pictures. `"line"` is the one sentence on the page. `"facts"` are the plain details: they only come up on the garment when somebody presses Details, and without any there is no such link.
+`"what"` says what a piece is, for people who can't see the pictures. `"line"` would be a sentence on the page; no piece has one now. `"facts"` are the plain details: they only come up on the garment when somebody presses Details, and without any there is no such link.
 
 ## The waitlist
 

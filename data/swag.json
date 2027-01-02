@@ -8,7 +8,6 @@
     {
       "name": "Octo",
       "what": "hooded running jacket",
-      "line": "Octopus-inspired running jacket. High performance.",
       "facts": ["Water-resistant shell", "Zip pockets", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
@@ -40,7 +39,6 @@
     {
       "name": "Moses",
       "what": "knit sweater",
-      "line": "Painter’s turtleneck. Heavyweight.",
       "facts": ["600–650 g", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
@@ -81,7 +79,6 @@
     {
       "name": "Nido",
       "what": "cropped pullover",
-      "line": "Cropped pullover, brushed on the inside.",
       "facts": ["French terry", "60% wool", "40% polyester", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
@@ -182,7 +179,6 @@
     {
       "name": "Prompt",
       "what": "cotton cap",
-      "line": "Coding is easy.",
       "says": "make no mistakes",
       "facts": ["Cotton", "Metal buckle", "One size"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
@@ -264,8 +260,7 @@
     {
       "name": "SF",
       "what": "hoodie",
-      "line": "Hoodie, 2022",
-      "facts": [],
+      "facts": ["Hoodie", "2022"],
       "order": { "open": false, "shut": "Sold out", "price": "", "waitlist": false },
       "colours": [
         {
@@ -289,8 +284,7 @@
     {
       "name": "of 376",
       "what": "embroidered hoodie",
-      "line": "Embroidered hoodie, 2021",
-      "facts": [],
+      "facts": ["Embroidered hoodie", "2021"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
