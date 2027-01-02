@@ -16,22 +16,22 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/Anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/site.css">
-    <link rel="stylesheet" href="assets/home.css?v=20270107">
+    <link rel="stylesheet" href="assets/home.css?v=20270201">
     <link rel="stylesheet" href="assets/transitions.css">
     <script src="scripts/transitions.js"></script>
-    <noscript><style>.site-links { pointer-events: auto; } .site-links a { opacity: 1; } .pawn { display: none; }</style></noscript>
+    <noscript><style>.sun, .shut { display: none; } .site-links { visibility: visible; clip-path: none; height: auto; padding: 16px var(--gutter); background: none; font-size: 32px; }</style></noscript>
 </head>
 <body>
     <header class="site-header">
-        <nav class="site-links" aria-label="Primary">
-            <a href="about.html" data-word="About">About</a>
-            <a href="projects.html" data-word="Projects">Projects</a>
-            <a href="other.html" data-word="Library">Library</a>
-            <a href="cinema.html" data-word="Cinema">Cinema</a>
-            <a href="swag.html" data-word="Swag">Swag</a>
+        <button class="sun" type="button" aria-label="Menu" aria-expanded="false" aria-controls="pages"></button>
+        <nav class="site-links" id="pages" aria-label="Primary">
+            <a href="about.html">About</a>
+            <a href="projects.html">Projects</a>
+            <a href="other.html">Library</a>
+            <a href="cinema.html">Cinema</a>
+            <a href="swag.html">Swag</a>
+            <button class="shut" type="button" aria-label="Close"></button>
         </nav>
-        <button class="pawn" type="button" aria-label="Menu" aria-expanded="true"><span aria-hidden="true">Menu</span></button>
-        <canvas aria-hidden="true"></canvas>
     </header>
 
     <main class="stage">
@@ -39,7 +39,7 @@
         <canvas class="shape" id="shape" aria-hidden="true"></canvas><!-- What the shapes are made from: assets/shapes/CREDITS.txt -->
     </main>
 
-    <script src="scripts/menu.js?v=20270107"></script>
-    <script src="scripts/home.js?v=20270107"></script>
+    <script src="scripts/menu.js?v=20270201"></script>
+    <script src="scripts/home.js?v=20270201"></script>
 </body>
 </html>
