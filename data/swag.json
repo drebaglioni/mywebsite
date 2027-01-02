@@ -311,5 +311,92 @@
         }
       ]
     }
-  ]
+  ],
+  "labels": {
+    "name": "Labels",
+    "wall": "#000000",
+    "ink": "#ffffff",
+    "facts": [
+      "Pick a label.",
+      "It goes on",
+      "anything here."
+    ],
+    "felt": "assets/images/studio/labels/felt.webp",
+    "light": [
+      {
+        "id": "typo",
+        "name": "Typo",
+        "says": "Misspelled by machine, fixed by hand",
+        "cloth": "#2a5fe0"
+      },
+      {
+        "id": "found",
+        "name": "Lost property",
+        "says": "If found, please wear",
+        "cloth": "#a893dc"
+      },
+      {
+        "id": "button",
+        "name": "Spare button",
+        "says": "It sews itself on",
+        "cloth": "#f0a9bb"
+      },
+      {
+        "id": "stare",
+        "name": "Stare",
+        "says": "It says my name",
+        "cloth": "#8fbde8"
+      },
+      {
+        "id": "awake",
+        "name": "Awake",
+        "says": "Unbutton it and it sleeps",
+        "cloth": "#e9b93c"
+      },
+      {
+        "id": "walk",
+        "name": "Knight’s walk",
+        "says": "One thread, all 64 squares",
+        "cloth": "#cf3a22"
+      }
+    ],
+    "dark": [
+      {
+        "id": "rook",
+        "name": "Rook",
+        "says": "Straight lines only",
+        "cloth": "#1d5566"
+      },
+      {
+        "id": "knight",
+        "name": "Knight",
+        "says": "Two up, one across",
+        "cloth": "#6b1f2d"
+      },
+      {
+        "id": "bishop",
+        "name": "Bishop",
+        "says": "Diagonals only",
+        "cloth": "#1d5566"
+      },
+      {
+        "id": "queen",
+        "name": "Queen",
+        "says": "Any way, as far as she likes",
+        "cloth": "#6b1f2d"
+      },
+      {
+        "id": "king",
+        "name": "King",
+        "says": "Any way, one step",
+        "cloth": "#1d5566"
+      },
+      {
+        "id": "pawn",
+        "name": "Pawn",
+        "says": "Forward, never back",
+        "cloth": "#6b1f2d"
+      }
+    ]
+  }
 }

@@ -3,6 +3,8 @@
    Down is another garment. Across is another colour of the same one: a strip sweeps over it, and nothing else moves.
    Shut cloth says what it is: the garment's name along a bar, the colour's down a strip. All of it can be pressed.
    Left alone, the pile riffles, to show that there is more in it.
+   Labels are sewn into seams, so one sticks out of the edge of every wall. It opens the last bar of the pile: a patchwork
+   with a label on every patch. The one that is picked goes into the seam of every garment, and into the email.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each wall). */
 (async () => {
     'use strict';
@@ -12,6 +14,7 @@
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
     const FACTS = 132;                          // width kept for the few words beside a garment
+    const SEAM = { wide: [104, 104], tall: [64, 58] };     // the most room a label in the seam may take
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -40,7 +43,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, pieces } = await fetch('data/swag.json?v=20270125').then((r) => r.json());
+    const { menu: night, pieces, labels } = await fetch('data/swag.json?v=20270126').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -72,11 +75,12 @@
                 ratio: side.size[0] / side.size[1],
                 img: make('img', { src: side.image, alt: i ? `${alt}, back` : alt, draggable: false })
             }));
+            const seam = make('button', { type: 'button', className: 'seam' }), email = make('a', { textContent: 'Email' });
             const garment = make('div', { className: 'garment' }, sides[0].img, sides[1] && make('div', { className: 'cover' }, sides[1].img));
             const turn = sides[1] && make('button', { type: 'button', textContent: 'Back' });
             const facts = make('p', { className: 'facts' });
-            const keys = make('div', { className: 'keys' }, turn, make('a', { href: `mailto:${EMAIL}?subject=${encodeURIComponent(title)}`, textContent: 'Email' }));
-            const still = make('div', { className: 'still' }, name.svg, garment, facts, keys);
+            const keys = make('div', { className: 'keys' }, turn, email);
+            const still = make('div', { className: 'still' }, name.svg, garment, facts, keys, seam);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
@@ -104,7 +108,7 @@
             face(false);
             turn?.addEventListener('click', flip);
             garment.addEventListener('click', flip);
-            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, facts, keys, still, inside, opener, el, strip, face };
+            return { title, colour: colour.name, name, tag, hues, sides, seam, email, first: () => keys.firstElementChild, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, facts, keys, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -112,7 +116,62 @@
         // at: the colour that shows. base and doors: which colour a sweep starts from, and how many strips it takes along.
         return { piece, slabs, el, at: 0, base: 0, doors: 0 };
     });
+
+    // ------------------------------------------------------------ the labels
+
+    /** The last bar of the pile. Its wall is a patchwork, light and dark patches in turn like a chessboard, with a label on each. */
+    const patches = { light: [], dark: [] };
+    const quilt = make('div', { className: 'quilt' });
+    const label = (() => {
+        const felt = `url("${new URL(labels.felt, document.baseURI)}")`, picture = (id) => `assets/images/studio/labels/${id}.webp`;
+        for (const shade of ['light', 'dark']) for (const one of labels[shade]) {
+            const el = make('button', { type: 'button', className: 'patch' }, make('img', { src: picture(one.id), alt: '', draggable: false }));
+            el.setAttribute('aria-label', `${one.name}. ${one.says}`);
+            el.style.setProperty('--dye', one.cloth);
+            patches[shade].push({ ...one, el, tab: picture(`${one.id}-tab`) });
+        }
+        quilt.style.setProperty('--cloth', felt);
+        const name = lettering(labels.name), tag = lettering(labels.name);
+        tag.svg.classList.add('tag');
+        // Shut, the same cloth lies side by side along the bar. The dark ones come first, so that the name can be read on them.
+        const hem = make('div', { className: 'hem' }, ...[...patches.dark, ...patches.light].map(({ cloth }) => { const el = make('i'); el.style.setProperty('--dye', cloth); return el; }));
+        hem.style.setProperty('--cloth', felt);
+        const facts = make('p', { className: 'facts' }), off = make('button', { type: 'button', textContent: 'Take it off' }), keys = make('div', { className: 'keys' }, off);
+        const still = make('div', { className: 'still' }, name.svg, quilt, facts, keys), inside = make('div', { className: 'in' }, still);
+        const opener = make('button', { type: 'button', className: 'opener' });
+        opener.setAttribute('aria-label', labels.name);
+        const el = make('section', { className: 'garment-slab' }, hem, tag.svg, inside, opener), strip = make('div', { className: 'strip' });
+        el.setAttribute('aria-label', labels.name);
+        paint(el, labels);
+        el.style.setProperty('--thread', '#fff');
+        const all = [...patches.light, ...patches.dark];
+        return { title: labels.name, colour: labels.name, name, tag, hem, hues: [], sides: [], cloth: labels.felt, all, facts, keys, off, still, inside, opener, el, strip, first: () => (picked || all.find((one) => one.el === quilt.firstElementChild)).el, face() {} };
+    })();
+    {
+        const el = make('div', { className: 'row' }, label.el, label.strip);
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-label', labels.name);
+        rows.push({ piece: { name: labels.name, facts: labels.facts }, slabs: [label], el, at: 0, base: 0, doors: 0, labels: true });
+    }
+    const LABELS = rows.length - 1, garments = rows.slice(0, LABELS).flatMap((row) => row.slabs);
     stage.append(...rows.map((row) => row.el));
+
+    let picked = null;                          // the label somebody wants
+    /** What the words beside the patchwork say: about the label that is pointed at, or the one that is picked. */
+    const tell = (one = picked) => { label.facts.textContent = one ? (tall ? `${one.name}\n${one.says}` : `${one.name}\n\n${one.says}`) : labels.facts.join(tall ? ' ' : '\n'); };
+    const pick = (one) => {
+        picked = one;
+        for (const { el } of label.all) el.setAttribute('aria-pressed', String(el === one?.el));
+        label.off.hidden = !one;
+        for (const { title, seam, email } of garments) {
+            email.href = `mailto:${EMAIL}?subject=${encodeURIComponent(one ? `${title}, with the ${one.name} label` : title)}`;
+            seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
+            seam.classList.toggle('is-blank', !one);
+            seam.replaceChildren(one ? make('img', { src: one.tab, alt: '', draggable: false }) : make('span', { textContent: 'Pick a label' }));
+        }
+        try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
+        tell();
+    };
     const words = [...links.children].map((a) => { const word = lettering(a.textContent); a.setAttribute('aria-label', a.textContent); a.replaceChildren(word.svg); return { a, fit: word.fit }; });
 
     // ------------------------------------------------------------ measuring
@@ -124,10 +183,13 @@
     /** How high each bar stands while this row is open. What they leave is the open row's own. */
     const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
+    /** The label in the seam, where the wall ends: how far down, and the box it has to fit. */
+    const sew = ({ seam }, W, top, [width, height]) => { px(seam, { top, right: across - W }); seam.style.setProperty('--wide', `${width}px`); seam.style.setProperty('--high', `${height}px`); };
+
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
         const pad = Math.round(clamp(H * 0.05, 14, 48)), lines = piece.facts.length;
-        const factsLeft = W - pad - FACTS, factsEnd = pad + lines * 18.3 + 44, sides = slabs.flatMap((slab) => slab.sides);
+        const factsLeft = W - pad - FACTS, seamTop = Math.round(pad + lines * 18.3 + 54), factsEnd = seamTop + SEAM.wide[1] + 8, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -145,6 +207,7 @@
             slab.facts.textContent = piece.facts.join('\n');
             px(slab.facts, { left: factsLeft, top: pad - 4 });
             px(slab.keys, { left: factsLeft, top: pad + lines * 18.3 + 4 });
+            sew(slab, W, seamTop, SEAM.wide);
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -168,8 +231,37 @@
             px(slab.facts, { left: pad, top: beside ? H - pad - high : H - foot });
             px(slab.keys, { left: beside ? W - pad - keys.offsetWidth : pad, top: H - pad - button + 1 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
+            sew(slab, W, top, SEAM.tall);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
+    };
+
+    /** The labels: as many patches across as makes each of them nearest to the shape of a label, and no edge showing between them. */
+    const layLabels = (W, H) => {
+        const pad = Math.round(clamp(H * 0.05, 14, 48)), { facts, keys, name } = label;
+        let box;
+        if (tall) {
+            const foot = 12 + 40, high = Math.round(clamp(H * 0.17, 56, 130));
+            name.fit(edge, edge, W - 2 * edge, high);
+            box = { left: 0, top: edge * 2 + high, width: W, height: H - foot - 12 - edge * 2 - high };
+            px(facts, { left: 12, top: H - foot + 2 });
+            keys.style.cssText = `right: 12px; top: ${H - foot + 6}px`;
+        } else {
+            const wide = Math.round(W * 0.24), left = edge * 2 + wide;
+            name.fit(edge, 0, wide, H);
+            box = { left, top: 0, width: W - pad - FACTS - 20 - left, height: H };
+            px(facts, { left: W - pad - FACTS, top: pad - 4, width: FACTS });
+            keys.style.cssText = `left: ${W - pad - FACTS}px; top: ${pad + 118}px`;
+        }
+        px(quilt, box);
+        const n = label.all.length, shape = (c) => Math.abs(Math.log(box.width / c / (box.height / (n / c)) / 0.9));
+        const columns = [2, 3, 4, 6].reduce((a, b) => (shape(b) < shape(a) ? b : a));
+        quilt.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+        quilt.style.gridTemplateRows = `repeat(${n / columns}, 1fr)`;
+        const light = [...patches.light], dark = [...patches.dark];
+        const order = label.all.map((_, i) => ((i % columns + Math.floor(i / columns)) % 2 ? dark : light).shift().el);
+        if (order.some((el, i) => quilt.children[i] !== el)) quilt.replaceChildren(...order);
+        tell();
     };
 
     /** Puts both sides of a garment around the same point. The back slides over between top and end, clear of the words. */
@@ -212,7 +304,10 @@
                 slab.write = (more = 0) => slab.hues.forEach((hue) => hue.fit(Math.round((slit + onStrip) / 2) + more, Math.round((room - long) / 2), long, onStrip + more));
                 slab.write();
             }
-            (tall ? layTall : layWide)(row, across - slit * (row.slabs.length - 1), room);
+            if (row.labels) {
+                px(label.hem, { width: across, height: lid });
+                layLabels(across, room);
+            } else (tall ? layTall : layWide)(row, across - slit * (row.slabs.length - 1), room);
         }
         // The menu fills its slab with words, edge to edge.
         px(menuButton, tall ? { width: W, height: bar, paddingTop: 0 } : { width: bar, height: H, paddingTop: Math.round(clamp(H * 0.045, 16, 48)) - 4 });
@@ -229,6 +324,7 @@
     const MENU = -1;
     const now = { open: null };                 // the row that is open, the menu, or nothing yet: then the cloth fills the screen
     let last = 0;                               // the garment that was open before the menu
+    let worn = 0;                               // and the one before the labels
     const shown = () => rows[now.open]?.slabs[rows[now.open].at];
 
     /** Where every bar stands with this row open. swept: its strips have gone across, and stand on the left. */
@@ -365,12 +461,12 @@
         if (row && rows[now.open]) known[open === now.open ? 'across' : 'down'] = true;
         riffles = 0;
         now.open = open;
-        if (row) { row.at = at; last = open; }
+        if (row) { row.at = at; last = open; if (!row.labels) worn = open; }
         run([parts(first, second, t), parts(second), ...(third ? [parts(third)] : [])], third ? [ms * 0.85, SLAM * 0.75] : [ms]);
         attend();
-        said.textContent = shown()?.title || '';
+        said.textContent = (shown()?.title || '') + (picked && row && !row.labels ? `, with the ${picked.name} label` : '');
         // Someone using the keyboard carries on inside what has just opened.
-        if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.firstElementChild : words[0].a).focus({ preventScroll: true });
+        if (before && before !== menuButton && stage.contains(before)) (row ? shown().first() : words[0].a).focus({ preventScroll: true });
     };
     const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => {
         if (open === now.open && (!rows[open] || at === rows[open].at)) return;
@@ -488,6 +584,20 @@
         const gone = e.pointerType !== 'mouse' || (kind === 'pointerout' && !e.relatedTarget);     // a finger, or a mouse that left the window
         mouse = gone ? null : [e.clientX, e.clientY];
     }, true);
+    for (const { seam } of garments) seam.addEventListener('click', () => show(LABELS));
+    for (const one of label.all) {
+        one.el.addEventListener('click', () => {
+            pick(one);
+            show(worn);
+            // It is pushed out through the seam once the wall it hangs on has stopped.
+            if (!calm.matches) shown().seam.firstElementChild.animate([{ transform: 'translateX(105%)' }, { transform: 'translateX(105%)', offset: 0.62, easing: FALL }, { transform: 'none' }], SLAM * 2);
+        });
+        one.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tell(one); });
+        one.el.addEventListener('pointerleave', () => tell());
+        one.el.addEventListener('focus', () => { if (one.el.matches(':focus-visible')) tell(one); });
+        one.el.addEventListener('blur', () => tell());
+    }
+    label.off.addEventListener('click', () => { pick(null); label.first().focus({ preventScroll: true }); });
     menuButton.addEventListener('click', () => show(now.open === MENU ? last : MENU));
 
     // Taking hold of the cloth: up and down for the garments, sideways for the colours.
@@ -583,6 +693,9 @@
     const ready = (side) => side.img.decode().then(() => outline(side.img)).catch(() => () => 1).then((reach) => { side.reach = reach; });
     const slabs = rows.flatMap((row) => row.slabs);
     await Promise.all([document.fonts.load('600 15px "Special Gothic"').catch(() => {}), ...slabs.flatMap((slab) => slab.sides.map(ready)), ...slabs.map((slab) => Object.assign(new Image(), { src: slab.cloth }).decode().catch(() => {}))]);
+    let kept = null;
+    try { kept = sessionStorage.getItem('label'); } catch { /* nothing kept */ }
+    pick(label.all.find(({ id }) => id === kept) || null);
     measure();
     if (calm.matches) now.open = 0;
     settle();
