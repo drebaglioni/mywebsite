@@ -2658,6 +2658,27 @@
     "isbn": "9780307377548"
   },
   {
+    "id": "the-ghost-of-the-mountains-unraveling-the-secrets-of-the-snow-leopard",
+    "title": "The Ghost of the Mountains: Unraveling the Secrets of the Snow Leopard",
+    "author": "Kulbhushansingh Suryawanshi",
+    "format": "book",
+    "subjects": [
+      "nature",
+      "science",
+      "non-fiction"
+    ],
+    "year": null,
+    "published": 2026,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL47444607W",
+    "notes": "From Esquire's 10 Best Books of 2026, added Jan 2, 2027",
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/55/a2/c0/55a2c0c8-0004-5f0e-bbac-4125cd6fc28a/9798217043743.d.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9798217043736"
+  },
+  {
     "id": "the-glass-bead-game",
     "title": "The Glass Bead Game",
     "author": "Hermann Hesse",
@@ -2774,6 +2795,26 @@
     "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication116/v4/d0/e9/fb/d0e9fba0-2dfc-2754-63d9-c96531b559fd/9781400830398.jpg/1000x1000bb.jpg",
     "cover_source": "manual",
     "isbn": "9781400830398"
+  },
+  {
+    "id": "the-republic-of-memory",
+    "title": "The Republic of Memory",
+    "author": "Mahmud El Sayed",
+    "format": "book",
+    "subjects": [
+      "fiction",
+      "sci-fi"
+    ],
+    "year": null,
+    "published": 2026,
+    "status": "to-read",
+    "finished": null,
+    "rating": null,
+    "url": "https://openlibrary.org/works/OL45398940W",
+    "notes": "From Esquire's 10 Best Books of 2026, added Jan 2, 2027",
+    "cover_image": "https://is1-ssl.mzstatic.com/image/thumb/Publication211/v4/28/dd/d3/28ddd3d2-877c-1045-b9ac-a204d8b452f4/9781668207215.jpg/1000x1000bb.jpg",
+    "cover_source": "manual",
+    "isbn": "9781668207192"
   },
   {
     "id": "the-return-fathers-sons-and-the-land-in-between",

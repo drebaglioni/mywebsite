@@ -3,6 +3,7 @@
     "wall": "#000000",
     "ink": "#ffffff"
   },
+  "waitlist": { "url": "https://ciahkmnonrwxpwqijqvz.supabase.co/rest/v1/rpc/join_waitlist", "key": "sb_publishable_IF-ytKQSaBS67-KwVjp0hQ_hSGGx9fG" },
   "pieces": [
     {
       "name": "Moses",
@@ -11,6 +12,7 @@
         "600–650 g",
         "S to XL"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Blue-black",
@@ -54,6 +56,7 @@
         "40% polyester",
         "S to XL"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Green",
@@ -155,6 +158,7 @@
         "Hooded shell jacket",
         "S to XL"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Black",
@@ -183,17 +187,20 @@
     },
     {
       "name": "Prompt",
+      "line": "people need to know you(r\u00a0llm) can cook",
       "says": "make no mistakes",
       "facts": [
         "Cotton cap",
         "Metal buckle",
         "One size"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Orange",
           "wall": "#c4623f",
           "ink": "#000000",
+          "order": "",
           "cloth": {
             "image": "assets/images/studio/prompt-orange-cloth.webp",
             "colour": "#e08865"
@@ -217,6 +224,7 @@
           "name": "Green",
           "wall": "#0b7a5e",
           "ink": "#ffffff",
+          "order": "",
           "cloth": {
             "image": "assets/images/studio/prompt-green-cloth.webp",
             "colour": "#1ca683"
@@ -240,6 +248,7 @@
           "name": "Black",
           "wall": "#3a3a3d",
           "ink": "#ffffff",
+          "order": "",
           "cloth": {
             "image": "assets/images/studio/prompt-black-cloth.webp",
             "colour": "#313132"
@@ -267,6 +276,7 @@
         "Hoodie",
         "2022"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "", "waitlist": false },
       "colours": [
         {
           "name": "Black",
@@ -292,6 +302,7 @@
         "Embroidered hoodie",
         "2021"
       ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
           "name": "Charcoal",
