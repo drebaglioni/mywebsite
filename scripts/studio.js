@@ -13,7 +13,7 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
-    const SEAM = { wide: 104, tall: [64, 58] };     // the most room a label in the seam may take
+    const SEAM = { wide: [128, 104], tall: [84, 58] };     // the most room a label in the seam may take
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -42,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270203').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270210').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -248,40 +248,69 @@
 
     const garments = rows.flatMap((row) => row.slabs), picture = (name, more) => make('img', { ...more, src: `assets/images/studio/labels/${name}.webp`, alt: '', draggable: false });
     const asks = make('p'), [none, back, shut] = ['No label', 'Back', 'Close'].map((textContent) => make('button', { type: 'button', textContent }));
-    const choice = (one, ...pictures) => {
-        const el = make('button', { type: 'button', className: 'choice' }, ...pictures);
-        el.setAttribute('aria-label', `${one.name}. ${one.says}`);
-        return { one, el };
+    const choice = (one, pic) => {
+        const el = make('button', { type: 'button', className: 'choice' }, pic);
+        el.setAttribute('aria-label', one.name);
+        return { one, el, pic };
     };
     // The chess pieces share one place among the labels, and open into a set of their own, where there is cloth for their long stitches.
     const chess = labels.find((one) => one.pieces);
     const choices = labels.map((one) => choice(one, one === chess ? make('span', { className: 'set' }, ...chess.pieces.map(({ id }) => picture(id)))
-        : one.asleep ? make('span', { className: 'dozes' }, picture(one.id), picture(one.asleep)) : picture(one.id)));
+        : one.asleep ? make('span', { className: 'dozes' }, picture(one.id), picture(one.asleep), picture('buttons')) : picture(one.id)));
     const set = choices.find(({ one }) => one === chess).el;
     const men = chess.pieces.map((one) => {
         const img = picture(`${one.id}-stitched`, { loading: 'lazy' });
         img.style.width = `${one.wide * 100}%`;
         return choice(one, img);
     });
-    const picker = make('dialog', { id: 'picker' }, make('header', {}, asks, none, back, shut),
-        make('div', { className: 'views' }, make('div', { className: 'choices' }, ...choices.map(({ el }) => el)), make('div', { className: 'choices men' }, ...men.map(({ el }) => el))));
+    const views = make('div', { className: 'views' }, make('div', { className: 'choices' }, ...choices.map(({ el }) => el)), make('div', { className: 'choices men' }, ...men.map(({ el }) => el)));
+    const picker = make('dialog', { id: 'picker' }, make('header', {}, asks, none, back, shut), views);
     picker.setAttribute('aria-label', 'Pick a label');
+    picker.style.setProperty('--cloth', `url("${new URL('assets/images/studio/labels/felt.webp', document.baseURI)}")`);
     document.body.append(picker);
 
     let picked = null;                          // the label somebody wants
     let among = false;                          // whether the chess pieces are what is being shown
-    /** The one line of words: about the label that is pointed at, or the one that is picked. */
-    const tell = (one = among && !chess.pieces.includes(picked) ? chess : picked) => { asks.replaceChildren(...(one ? [make('b', { textContent: one.name }), ` ${one.says}`] : [make('b', { textContent: 'Pick a label' })])); };
+    let big = null, soon = 0;                   // the label that has grown, to be seen properly
+    /** Lets one label grow where it is, as far as the popup has room for it. held: by a finger, which then has to press again. */
+    const grow = (to, held = false) => {
+        clearTimeout(soon);
+        asks.textContent = held ? 'Tap again to pick it' : 'Pick a label';
+        views.classList.toggle('is-held', held);
+        if (to === big) return;
+        big?.el.classList.remove('is-big');
+        big = to;
+        views.classList.toggle('has-big', !!to);
+        if (!to) return;
+        const { el, pic } = to, room = picker.getBoundingClientRect(), roof = views.getBoundingClientRect().top - 14, cell = el.getBoundingClientRect(), man = men.includes(to);
+        // What shows of the picture, and how far under it the label drops that falls asleep.
+        const shape = pic.naturalWidth ? pic.naturalWidth / pic.naturalHeight : pic.offsetWidth / pic.offsetHeight;
+        const box = Math.min(pic.offsetWidth, pic.offsetHeight * shape), w = box, h = box / shape, drop = to.one.asleep ? h * 1.06 : 0;
+        const size = Math.min(man ? 2.4 : 3, (man ? Math.min(380, room.width * 0.85, (room.bottom - roof) * 0.9) : Math.min(300, room.width * 0.8, (room.bottom - roof) * 0.7)) / Math.max(w, h + drop * 0.5));
+        const x = cell.left + pic.offsetLeft + pic.offsetWidth / 2, y = cell.top + pic.offsetTop + pic.offsetHeight / 2, rim = 14;
+        const keep = (at, half, more, from, until) => clamp(at, from + rim + half, Math.max(from + rim + half, until - rim - half - more));
+        pic.style.setProperty('--x', `${keep(x, w * size / 2, 0, room.left, room.right) - x}px`);
+        pic.style.setProperty('--y', `${keep(y, h * size / 2, drop * size, roof, room.bottom) - y}px`);
+        pic.style.setProperty('--size', size);
+        el.classList.add('is-big');
+    };
+    const later = (to, ms) => { clearTimeout(soon); soon = setTimeout(() => grow(to), ms); };
+    /** The small pictures do for the first look. The large ones take their place as soon as they are there. */
+    const sharpen = () => {
+        for (const { one, pic } of choices) if (one !== chess) for (const img of pic.matches('img') ? [pic] : pic.children) {
+            const large = make('img', { src: img.src.replace(/(-large)?\.webp$/, '-large.webp') });
+            if (img.src !== large.src) large.decode().then(() => { img.src = large.src; }, () => {});
+        }
+    };
     const pick = (one) => {
         picked = one;
         for (const choice of [...choices, ...men]) choice.el.setAttribute('aria-pressed', String(choice.one === one));
         set.setAttribute('aria-pressed', String(chess.pieces.includes(one)));
         for (const { seam } of garments) {
             seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
-            seam.replaceChildren(one ? picture(one.id) : make('span', { textContent: 'Pick a label' }));
+            seam.replaceChildren(one ? picture(one.id) : picture('pick'));
         }
         try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
-        tell();
     };
     let kept = null;
     try { kept = sessionStorage.getItem('label'); } catch { /* nothing kept */ }
@@ -292,7 +321,7 @@
         picker.classList.toggle('is-chess', among);
         none.hidden = among || !picked;
         back.hidden = !among;
-        tell();
+        grow(null);
     };
 
     // ------------------------------------------------------------ measuring
@@ -312,7 +341,7 @@
         const column = 150, factsLeft = W - edge - column, linked = slabs[0].links.offsetWidth > 0;      // a column for the words
         for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.facts.join('\n'); }
         const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
-        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide)), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
+        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide[1])), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -330,7 +359,7 @@
             px(slab.line, { left: factsLeft, top: edge - 4 });
             px(slab.facts, { left: factsLeft, top: edge - 4 + above });
             px(slab.links, { left: factsLeft, top: under });
-            sew(slab, W, seamTop, [SEAM.wide, seamHigh]);
+            sew(slab, W, seamTop, [SEAM.wide[0], seamHigh]);
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -689,30 +718,36 @@
         clearTimeout(quiet);
         look(false);
         picker.showModal();
+        sharpen();
         (choices.find(({ el }) => el.getAttribute('aria-pressed') === 'true') || choices[0]).el.focus({ preventScroll: true });
     });
-    for (const { one, el } of [...choices, ...men]) {
-        el.addEventListener('click', () => {
+    let finger = false;                         // what the last press was made with
+    picker.addEventListener('pointerdown', (e) => { finger = e.pointerType === 'touch'; }, true);
+    for (const it of [...choices, ...men]) {
+        const { one, el } = it;
+        el.addEventListener('click', (e) => {
+            e.stopPropagation();
             if (one === chess) {
                 look(true);
                 (men.find((man) => man.one === picked) || men[0]).el.focus({ preventScroll: true });
                 return;
             }
+            // A finger can't point at a label first, so the first press shows it.
+            if (finger && e.detail && big !== it) { grow(it, true); return; }
             pick(one);
             picker.close();
-            // It is pushed out through the seam.
-            if (!calm.matches) shown()?.seam.firstElementChild.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: SLAM, easing: FALL });
+            // Once the popup is gone it is pushed out through the seam, slowly enough to be seen.
+            if (!calm.matches) shown()?.seam.firstElementChild.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { delay: 200, duration: 900, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' });
         });
-        el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tell(one); });
-        el.addEventListener('pointerleave', () => tell());
-        el.addEventListener('focus', () => { if (el.matches(':focus-visible')) tell(one); });
-        el.addEventListener('blur', () => tell());
+        el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && big !== it && !el.dataset.over) { el.dataset.over = 1; later(it, 80); } });
+        el.addEventListener('pointerleave', (e) => { delete el.dataset.over; if (e.pointerType === 'mouse') later(null, 140); });
+        el.addEventListener('focus', () => { if (el.matches(':focus-visible') && !finger) grow(it); });
     }
     back.addEventListener('click', () => { look(false); set.focus({ preventScroll: true }); });
     none.addEventListener('click', () => { pick(null); picker.close(); });
     shut.addEventListener('click', () => picker.close());
-    picker.addEventListener('click', (e) => { if (e.target === picker) picker.close(); });      // beside it
-    picker.addEventListener('close', () => listen());
+    picker.addEventListener('click', (e) => { if (e.target === picker) picker.close(); else grow(null); });      // beside it, or between the labels
+    picker.addEventListener('close', () => { grow(null); listen(); });
     menuButton.addEventListener('click', () => show(now.open === MENU ? last : MENU));
 
     // Taking hold of the cloth: up and down for the garments, sideways for the colours.

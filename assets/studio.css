@@ -138,89 +138,74 @@ body {
     padding: 0;
     border: 0;
     background: none;
-    color: #000;
-    font: inherit;
-    line-height: 1.1;
     cursor: pointer;
-    overflow: hidden;
+    clip-path: inset(-20px 0 -20px -20px);      /* past the seam there is nothing to see of it */
 }
-.seam img { display: block; max-width: var(--wide); max-height: var(--high); pointer-events: none; }
-.seam span {
-    display: grid;
-    place-content: center;
-    box-sizing: border-box;
-    width: calc(var(--wide) * 0.86);
-    height: calc(var(--wide) * 0.5);
-    padding: 0 8px;
-    border: solid #ff4f00;
-    border-width: 0 0 0 6px;
-    background: #f5b9c8;
-    text-align: left;
-}
-#slabs.is-tall .seam span { padding: 0 5px; border-left-width: 4px; font-size: 12px; }
+.seam::before { content: ""; position: absolute; inset: -6px 0 -6px -6px; }
+.seam img { position: relative; display: block; max-width: var(--wide); max-height: var(--high); transform-origin: right; pointer-events: none; transition: transform 250ms; }
 .seam:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 
-/* Which label? One line of words, and the labels. */
+/* Which label? They lie on one dark red cloth, which every one of them stands out from. */
 #picker {
     box-sizing: border-box;
-    width: min(600px, 100vw - 24px);
+    width: min(720px, 100vw - 24px, (100dvh - 130px) * 1.3);
     max-width: none;
     max-height: calc(100dvh - 24px);
     margin: auto;
     padding: 20px;
+    overflow: hidden auto;
     border: 0;
-    background: #e4e4e0;
-    color: #000;
+    background: #6b1f2d var(--cloth) 0 0 / 256px;
+    background-blend-mode: multiply;
+    color: #fff;
     font: 600 15px/1.22 "Special Gothic", sans-serif;
     overscroll-behavior: contain;
 }
-#picker::backdrop { background: rgb(0 0 0 / 0.55); }
-#picker header { display: flex; align-items: flex-start; gap: 16px; min-height: 37px; }
+#picker::backdrop { background: rgb(0 0 0 / 0.6); }
+#picker header { display: flex; gap: 18px; }
 #picker p { flex: 1; margin: 0; }
-#picker b { display: block; font-weight: inherit; }
 #picker header button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 #picker header button[hidden] { display: none; }
 #picker header button::before { content: ""; position: absolute; margin: -12px; width: 64px; height: 44px; }
 .views { display: grid; margin-top: 16px; }
 .choices { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.choice { aspect-ratio: 1; min-width: 0; margin: 0; padding: 12px; border: 0; background: none; cursor: pointer; }
-.choice img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.choice { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; aspect-ratio: 1; min-width: 0; min-height: 0; margin: 0; padding: 12px; border: 0; background: none; color: inherit; cursor: pointer; transition: opacity 300ms; }
+.choice img { display: block; max-width: 100%; max-height: 100%; }
+.choice > * { pointer-events: none; transition: transform 350ms cubic-bezier(0.3, 0, 0.2, 1); }
 .choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px currentcolor; }
-.choice:has(.set) { grid-column: span 2; aspect-ratio: auto; }
-.choice:has(.set) { display: grid; place-items: center; }
-.choice .set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 56%; pointer-events: none; }
-.choice .set img { height: auto; }
-/* It is buttoned on through its eyes. Unbuttoned it drops and they shut, and the buttons stay exactly where they were. */
-.choice:has(.dozes) { display: grid; align-items: center; }
-.choice .dozes { position: relative; display: block; width: 92%; margin: -22% auto 0; pointer-events: none; }
-.choice .dozes img { height: auto; }
-.choice .dozes img + img { position: absolute; left: -1%; top: 27.7%; width: 102.8%; opacity: 0; }
-.choice:focus-visible .dozes img { opacity: 0; }
-.choice:focus-visible .dozes img + img { opacity: 1; }
-/* Nobody can point at it with a finger, so it nods off once by itself. */
-@media (hover: none) and (prefers-reduced-motion: no-preference) {
-    .dozes img { animation: wakes 1.3s 0.9s step-end; }
-    .dozes img + img { animation: nods 1.3s 0.9s step-end; }
-}
-@keyframes wakes { from { opacity: 0; } to { opacity: 1; } }
-@keyframes nods { from { opacity: 1; } to { opacity: 0; } }
 #picker button:focus-visible { outline: 3px solid currentcolor; outline-offset: 0; }
+/* The one that is pointed at grows, and the others step back. */
+.choice.is-big { z-index: 1; }
+.choice.is-big > * { transform: translate(var(--x), var(--y)) scale(var(--size)); }
+.has-big .choice:not(.is-big) { opacity: 0.2; }
+.is-held .choice.is-big > * { pointer-events: auto; }
+.choice:has(.set) { grid-column: span 2; aspect-ratio: auto; }
+.choice .set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 56%; }
+.choice .set img { width: 100%; }
+/* It is buttoned on through its eyes. First they shut. Then it slips off the buttons and drops, and they stay where they were. */
+.choice .dozes { position: relative; display: block; width: 100%; }
+.choice .dozes img { width: 100%; max-width: none; max-height: none; transition: opacity 120ms, transform 400ms; }
+.choice .dozes img:nth-child(2) { position: absolute; left: -1.1%; top: -2.2%; width: 102.7%; opacity: 0; transform: rotate(5deg); }
+.choice .dozes img:nth-child(3) { position: absolute; left: 15.6%; top: 27.9%; width: 69.5%; }
+.is-big .dozes img:nth-child(1) { opacity: 0; transition-delay: 750ms; }
+.is-big .dozes img:nth-child(2) { opacity: 1; transform: translateY(104%); transition: opacity 120ms 650ms, transform 1300ms 1250ms cubic-bezier(0.45, 0, 0.25, 1); }
 
-/* The chess pieces, in the same place and at the same size, on dark cloth that shows their stitches. */
-#picker.is-chess { background: #1d4a57; color: #fff; }
+/* The chess pieces, in the same place and at the same size. */
 #picker .men { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, 1fr); }
-#picker .men .choice { display: grid; place-items: center; min-height: 0; aspect-ratio: auto; padding: 0; color: inherit; }
-#picker .men img { height: auto; }
+#picker .men .choice { aspect-ratio: auto; padding: 0; }
+#picker .men img { max-height: none; }
 #picker:not(.is-chess) .men, #picker.is-chess .choices:not(.men) { visibility: hidden; }
 @media (max-width: 480px) {
     #picker { padding: 14px; }
     .choices { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .choice { padding: 8px; }
 }
 @media (max-height: 480px) and (min-width: 481px) {
-    #picker { padding: 14px; }
+    #picker { width: min(640px, 100vw - 24px); padding: 14px; }
     .views { margin-top: 8px; }
     .choices, #picker .men { grid-template: none / repeat(6, 1fr); gap: 4px; }
 }
+@media (prefers-reduced-motion: reduce) { #picker * { transition: none !important; } }
 
 .opener {
     position: absolute;
@@ -255,11 +240,7 @@ body {
 #links a:focus-visible { outline: none; }
 
 @media (hover: hover) {
-    .choice:hover { background: #fff; }
-    .choice:hover .dozes img { opacity: 0; }
-    .choice:hover .dozes img + img { opacity: 1; }
-    .men .choice:hover { background: #163a45; }
-    .seam:hover > * { transform: translateX(4px); }
+    .seam:hover img { transform: scale(1.07); }
     .turn:hover { text-decoration-thickness: 2px; }
     #wait .cell:hover { background: var(--thread); color: var(--dye); border-color: var(--thread); }
     #links a:hover { background: var(--ink); color: var(--wall); }
