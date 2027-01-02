@@ -7,10 +7,8 @@
   "pieces": [
     {
       "name": "Octo",
-      "facts": [
-        "Hooded shell jacket",
-        "S to XL"
-      ],
+      "line": "Octopus-inspired running jacket. High performance.",
+      "facts": [],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
@@ -187,7 +185,7 @@
     },
     {
       "name": "Prompt",
-      "line": "people need to know you(r\u00a0llm) can cook",
+      "line": "Coding is easy.",
       "says": "make no mistakes",
       "facts": [
         "Cotton cap",
