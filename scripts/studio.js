@@ -43,7 +43,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, pieces, labels } = await fetch('data/swag.json?v=20270127').then((r) => r.json());
+    const { menu: night, pieces, labels } = await fetch('data/swag.json?v=20270128').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -121,35 +121,54 @@
 
     // ------------------------------------------------------------ the labels
 
-    const garments = rows.flatMap((row) => row.slabs), picture = ({ id }) => make('img', { src: `assets/images/studio/labels/${id}.webp`, alt: '', draggable: false });
-    const asks = make('p'), none = make('button', { type: 'button', textContent: 'No label' }), shut = make('button', { type: 'button', textContent: 'Close' });
-    const choices = labels.map((one) => {
-        const el = make('button', { type: 'button', className: 'choice' }, picture(one));
+    const garments = rows.flatMap((row) => row.slabs), picture = (name, more) => make('img', { ...more, src: `assets/images/studio/labels/${name}.webp`, alt: '', draggable: false });
+    const asks = make('p'), [none, back, shut] = ['No label', 'Back', 'Close'].map((textContent) => make('button', { type: 'button', textContent }));
+    const choice = (one, ...pictures) => {
+        const el = make('button', { type: 'button', className: 'choice' }, ...pictures);
         el.setAttribute('aria-label', `${one.name}. ${one.says}`);
         return { one, el };
+    };
+    // The chess pieces share one place among the labels, and open into a set of their own, where there is cloth for their long stitches.
+    const chess = labels.find((one) => one.pieces);
+    const choices = labels.map((one) => choice(one, ...(one === chess ? [make('span', { className: 'set' }, ...chess.pieces.map(({ id }) => picture(id)))] : [picture(one.id)])));
+    const set = choices.find(({ one }) => one === chess).el;
+    const men = chess.pieces.map((one) => {
+        const img = picture(`${one.id}-stitched`, { loading: 'lazy' });
+        img.style.width = `${one.wide * 100}%`;
+        return choice(one, img);
     });
-    const picker = make('dialog', { id: 'picker' }, make('header', {}, asks, none, shut), make('div', { className: 'choices' }, ...choices.map(({ el }) => el)));
+    const picker = make('dialog', { id: 'picker' }, make('header', {}, asks, none, back, shut),
+        make('div', { className: 'views' }, make('div', { className: 'choices' }, ...choices.map(({ el }) => el)), make('div', { className: 'choices men' }, ...men.map(({ el }) => el))));
     picker.setAttribute('aria-label', 'Pick a label');
     document.body.append(picker);
 
     let picked = null;                          // the label somebody wants
+    let among = false;                          // whether the chess pieces are what is being shown
     /** The one line of words: about the label that is pointed at, or the one that is picked. */
-    const tell = (one = picked) => { asks.replaceChildren(...(one ? [make('b', { textContent: one.name }), ` ${one.says}`] : [make('b', { textContent: 'Pick a label' })])); };
+    const tell = (one = among && !chess.pieces.includes(picked) ? chess : picked) => { asks.replaceChildren(...(one ? [make('b', { textContent: one.name }), ` ${one.says}`] : [make('b', { textContent: 'Pick a label' })])); };
     const pick = (one) => {
         picked = one;
-        for (const choice of choices) choice.el.setAttribute('aria-pressed', String(choice.one === one));
-        none.hidden = !one;
+        for (const choice of [...choices, ...men]) choice.el.setAttribute('aria-pressed', String(choice.one === one));
+        set.setAttribute('aria-pressed', String(chess.pieces.includes(one)));
         for (const { title, seam, email } of garments) {
             email.href = `mailto:${EMAIL}?subject=${encodeURIComponent(one ? `${title}, with the ${one.name} label` : title)}`;
             seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
-            seam.replaceChildren(one ? picture(one) : make('span', { textContent: 'Pick a label' }));
+            seam.replaceChildren(one ? picture(one.id) : make('span', { textContent: 'Pick a label' }));
         }
         try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
         tell();
     };
     let kept = null;
     try { kept = sessionStorage.getItem('label'); } catch { /* nothing kept */ }
-    pick(labels.find(({ id }) => id === kept) || null);
+    pick([...labels.filter((one) => one !== chess), ...chess.pieces].find(({ id }) => id === kept) || null);
+    /** Shows all the labels, or only the chess pieces. */
+    const look = (at) => {
+        among = at;
+        picker.classList.toggle('is-chess', among);
+        none.hidden = among || !picked;
+        back.hidden = !among;
+        tell();
+    };
 
     // ------------------------------------------------------------ measuring
 
@@ -532,12 +551,17 @@
     for (const { seam } of garments) seam.addEventListener('click', () => {
         if (riffling) settle();
         clearTimeout(quiet);
-        tell();
+        look(false);
         picker.showModal();
-        (choices.find(({ one }) => one === picked) || choices[0]).el.focus({ preventScroll: true });
+        (choices.find(({ el }) => el.getAttribute('aria-pressed') === 'true') || choices[0]).el.focus({ preventScroll: true });
     });
-    for (const { one, el } of choices) {
+    for (const { one, el } of [...choices, ...men]) {
         el.addEventListener('click', () => {
+            if (one === chess) {
+                look(true);
+                (men.find((man) => man.one === picked) || men[0]).el.focus({ preventScroll: true });
+                return;
+            }
             pick(one);
             picker.close();
             // It is pushed out through the seam.
@@ -548,6 +572,7 @@
         el.addEventListener('focus', () => { if (el.matches(':focus-visible')) tell(one); });
         el.addEventListener('blur', () => tell());
     }
+    back.addEventListener('click', () => { look(false); set.focus({ preventScroll: true }); });
     none.addEventListener('click', () => { pick(null); picker.close(); });
     shut.addEventListener('click', () => picker.close());
     picker.addEventListener('click', (e) => { if (e.target === picker) picker.close(); });      // beside it

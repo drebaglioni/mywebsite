@@ -147,18 +147,29 @@ body {
 #picker header button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 #picker header button[hidden] { display: none; }
 #picker header button::before { content: ""; position: absolute; margin: -12px; width: 64px; height: 44px; }
-.choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.views { display: grid; margin-top: 16px; }
+.choices { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .choice { aspect-ratio: 1; min-width: 0; margin: 0; padding: 12px; border: 0; background: none; cursor: pointer; }
 .choice img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #000; }
-#picker button:focus-visible { outline: 3px solid #000; outline-offset: 0; }
+.choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px currentcolor; }
+.choice .set { display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; gap: 4px; height: 100%; pointer-events: none; }
+.choice .set img { height: auto; }
+#picker button:focus-visible { outline: 3px solid currentcolor; outline-offset: 0; }
+
+/* The chess pieces, in the same place and at the same size, on dark cloth that shows their stitches. */
+#picker.is-chess { background: #1d4a57; color: #fff; }
+#picker .men { grid-template-columns: repeat(3, 1fr); }
+#picker .men .choice { display: grid; place-items: center; aspect-ratio: auto; padding: 0; color: inherit; }
+#picker .men img { height: auto; }
+#picker:not(.is-chess) .men, #picker.is-chess .choices:not(.men) { visibility: hidden; }
 @media (max-width: 480px) {
     #picker { padding: 14px; }
     .choices { grid-template-columns: repeat(3, 1fr); gap: 4px; }
 }
 @media (max-height: 480px) and (min-width: 481px) {
     #picker { padding: 14px; }
-    .choices { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; }
+    .views { margin-top: 8px; }
+    .choices, #picker .men { grid-template-columns: repeat(6, 1fr); gap: 4px; }
 }
 
 .opener {
@@ -195,6 +206,7 @@ body {
 
 @media (hover: hover) {
     .choice:hover { background: #fff; }
+    .men .choice:hover { background: #163a45; }
     .seam:hover > * { transform: translateX(4px); }
     .keys > *:hover { background: var(--wall); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
     #links a:hover { background: var(--ink); color: var(--wall); }
