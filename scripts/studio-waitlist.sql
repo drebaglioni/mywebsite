@@ -24,3 +24,20 @@ begin
 end $$;
 revoke all on function public.join_waitlist(text, text, text) from public, authenticated;
 grant execute on function public.join_waitlist(text, text, text) to anon;
+
+-- What keeps a free project from being paused: .github/workflows/waitlist-awake.yml calls stay_awake a few times a day,
+-- and it only notes when.
+create table public.awake (
+    only_row boolean primary key default true check (only_row),
+    last_call timestamptz not null default now()
+);
+insert into public.awake default values;
+alter table public.awake enable row level security;
+revoke all on public.awake from anon, authenticated;
+
+create function public.stay_awake() returns void
+language sql security definer set search_path = '' as $$
+    update public.awake set last_call = now() where only_row;
+$$;
+revoke all on function public.stay_awake() from public, authenticated;
+grant execute on function public.stay_awake() to anon;
