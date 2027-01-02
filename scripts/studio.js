@@ -42,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270202').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270203').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -152,7 +152,7 @@
         if (stands) piece.facts.push(stands);
         const slabs = piece.colours.map((colour) => {
             const title = `${piece.name}, ${colour.name.toLowerCase()}`;
-            const alt = `${colour.name} ${piece.facts[0].toLowerCase()}${piece.says ? ` that says “${piece.says}”` : ''}`;
+            const alt = `${colour.name} ${piece.what}${piece.says ? ` that says “${piece.says}”` : ''}`;
             const name = lettering(piece.name);
             const sides = [colour.front, colour.back].filter(Boolean).map((side, i) => ({
                 ratio: side.size[0] / side.size[1],
