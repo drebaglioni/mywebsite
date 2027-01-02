@@ -42,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270212').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270213').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -408,10 +408,11 @@
             px(slab.links, { left: W - pad - slab.links.offsetWidth, top: H - pad - 15 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
             sew(slab, W, { top }, [seamWide, seamHigh]);
-            // It hangs in the middle if it clears the label there. If not it hangs lower, and then it gets smaller.
+            // It hangs in the middle if it clears the label there, and lower if not. It never gets smaller: the label lies over it then.
             const clears = (y, height) => slab.sides.every((side) => W / 2 + (side.reach((top + seamHigh + 4 - y + height / 2) / height) - 0.5) * side.ratio * height < W - seamWide - 4);
-            let height = Math.min(end - top, size(slab)), y = (top + end) / 2;
-            while (!clears(y, height) && height > (end - top) * 0.6) { if (y + height / 2 < end) y += 2; else { height *= 0.985; y = end - height / 2; } }
+            const height = Math.min(end - top, size(slab));
+            let y = (top + end) / 2;
+            while (!clears(y, height) && y + height / 2 < end) y += 2;
             hang(slab, W / 2, y, height, W, top, end);
         }
     };
