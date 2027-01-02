@@ -156,11 +156,26 @@ body {
     padding: 0;
     border: 0;
     background: none;
+    color: #000;
+    font: inherit;
+    line-height: 1.1;
     cursor: pointer;
-    clip-path: inset(-20px 0 -20px -20px);      /* past the seam there is nothing to see of it */
+    overflow: hidden;
 }
-.seam::before { content: ""; position: absolute; inset: -6px 0 -6px -6px; }
-.seam img { position: relative; display: block; max-width: var(--wide); max-height: var(--high); transform-origin: right; pointer-events: none; transition: transform 250ms; }
+.seam img { display: block; max-width: var(--wide); max-height: var(--high); pointer-events: none; }
+.seam span {
+    display: grid;
+    place-content: center;
+    box-sizing: border-box;
+    width: calc(var(--wide) * 0.86);
+    height: calc(var(--wide) * 0.5);
+    padding: 0 8px;
+    border: solid #ff4f00;
+    border-width: 0 0 0 6px;
+    background: #f5b9c8;
+    text-align: left;
+}
+#slabs.is-tall .seam span { padding: 0 5px; border-left-width: 4px; font-size: 12px; }
 .seam:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 
 /* Which label? They lie on one dark red cloth, which every one of them stands out from. */
@@ -258,7 +273,7 @@ body {
 #links a:focus-visible { outline: none; }
 
 @media (hover: hover) {
-    .seam:hover img { transform: scale(1.07); }
+    .seam:hover > * { transform: translateX(4px); }
     .turn:hover { text-decoration-thickness: 2px; }
     #wait .cell:hover { background: var(--thread); color: var(--dye); border-color: var(--thread); }
     #links a:hover { background: var(--ink); color: var(--wall); }

@@ -13,7 +13,7 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
-    const SEAM = { wide: [128, 104], tall: [84, 58] };     // the most room a label in the seam may take
+    const SEAM = { wide: 104, tall: [64, 58] };     // the most room a label in the seam may take
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -331,7 +331,7 @@
         set.setAttribute('aria-pressed', String(chess.pieces.includes(one)));
         for (const { seam } of garments) {
             seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
-            seam.replaceChildren(one ? picture(one.id) : picture('pick'));
+            seam.replaceChildren(one ? picture(one.id) : make('span', { textContent: 'Pick a label' }));
         }
         try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
     };
@@ -364,7 +364,7 @@
         const linked = slabs[0].links.offsetWidth, column = Math.max(150, linked), factsLeft = W - edge - column;      // a column for the words
         for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.stands; }
         const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
-        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide[1])), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
+        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide)), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -382,7 +382,7 @@
             px(slab.line, { left: factsLeft, top: edge - 4 });
             px(slab.facts, { left: factsLeft, top: edge - 4 + above });
             px(slab.links, { left: factsLeft, top: under });
-            sew(slab, W, seamTop, [SEAM.wide[0], seamHigh]);
+            sew(slab, W, seamTop, [SEAM.wide, seamHigh]);
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
