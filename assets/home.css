@@ -8,6 +8,8 @@ body {
 .stage {
     position: fixed;
     inset: 0 0 auto;
+    z-index: 1;
+    pointer-events: none;
     height: 100vh;
     height: 100svh;
     -webkit-user-select: none;
@@ -25,6 +27,8 @@ body {
     height: 100lvh;
     touch-action: pinch-zoom;
 }
+
+.is-adrift .shape { pointer-events: auto; }
 
 .is-grabbable .shape { cursor: grab; }
 .is-dragging .shape { cursor: grabbing; }
@@ -53,79 +57,119 @@ body {
 /* Both lines are set to the same measure, so the name reads as one block. */
 .name span:first-child { font-size: 1.122em; }
 
-/* The menu is a small pawn, made of the same dots as the giant things, and its dots spell the pages
-   (scripts/menu.js). The words are set in the letters of the name, and in its colour. */
-.site-header {
-    --pawn: clamp(84px, 7vw, 124px);
-    align-items: flex-start;
-    justify-content: flex-end;
-    height: auto;
-    padding-top: 10px;
-    color: var(--orange);
-    pointer-events: none;
+/* The menu is the sun, one orange disc behind the things. Press it and its orange fills the page, the sun itself goes
+   black, and the pages stand where the name stood, in its letters (scripts/menu.js). */
+/* How far the orange has come. As a length of its own it can be eased, and each word can be pressed once it is there. */
+@property --reach {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
 }
 
-.pawn {
-    position: relative;
-    width: calc(var(--pawn) * 0.72);
-    height: calc(var(--pawn) * 1.16);
-    margin-right: calc(var(--pawn) * -0.14);
+:root {
+    --page: 100vh;
+    --base: calc(var(--gutter) + env(safe-area-inset-bottom));
+    --name: 21.6vw;                                                      /* how tall the name is */
+    --sky: calc(var(--page) - var(--base) - var(--name));                /* the room over it */
+    --sun: clamp(56px, 0.7 * var(--sky), 23vw);
+    --sun-right: calc(var(--gutter) + 92.4vw); /* in line with the end of the name */                                                 /* in line with the end of the name */
+    --sun-x: calc(var(--sun-right) - var(--sun) / 2);
+    --sun-y: calc(min(var(--gutter), 0.15 * var(--sky)) + var(--sun) / 2);
+    --far: 120vmax;                                                      /* from the sun to the other corner */
+    --word: min(8.3vw, (var(--page) - 2 * var(--base)) / 4);
+}
+
+@supports (height: 100svh) {
+    :root { --page: 100svh; }
+}
+
+@supports (width: hypot(1px, 1lvh)) {
+    :root { --far: calc(hypot(var(--sun-x), 100lvh - var(--sun-y)) + 2px); }
+}
+
+.site-header {
+    position: static;
+    display: block;
+    height: auto;
+    padding: 0;
+}
+
+.sun,
+.shut {
+    position: absolute;
+    top: calc(var(--sun-y) - var(--sun) / 2);
+    left: calc(var(--sun-x) - var(--sun) / 2);
+    width: var(--sun);
+    height: var(--sun);
     padding: 0;
     border: 0;
-    background: none;
-    pointer-events: auto;
+    border-radius: 50%;
+    background: var(--orange);
+    transition: transform 500ms var(--ease);
     -webkit-tap-highlight-color: transparent;
 }
 
-.pawn:focus-visible { outline-color: var(--orange); outline-offset: -4px; }
-.pawn span { display: none; }
+.sun:focus-visible { outline: 3px solid var(--ink); }
 
-.site-header canvas { position: fixed; top: 0; left: 0; pointer-events: none; }
+/* The sun is under the canvas, so scripts/home.js says when the mouse is on it. */
+.is-on-sun .sun,
+.is-on-sun .shut,
+.sun:hover { transform: scale(1.06); }
+.is-on-sun .shape { cursor: pointer; }
 
 .site-links {
-    gap: clamp(16px, 2vw, 40px);
-    height: calc(var(--pawn) * 1.16);
-    padding: 0 clamp(8px, 1vw, 20px) 0 24px;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: grid;
+    justify-items: start;
+    align-content: end;
+    gap: 0;
+    height: 100vh;
+    height: 100lvh;
+    /* The last word stands on the same line as the name. */
+    padding: 0 0 calc(100vh - var(--page) + var(--base) + 0.123 * (12.7vw - var(--word))) var(--gutter);
+    background: var(--orange);
+    color: var(--ink);
+    font: 900 var(--word)/0.8 var(--display);
+    font-stretch: 150%;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    visibility: hidden;
+    clip-path: circle(var(--reach) at var(--sun-x) var(--sun-y));
+    transition: --reach 720ms cubic-bezier(0.4, 0, 0.25, 1), visibility 0s 720ms;
+}
+
+.is-open .site-links {
+    visibility: visible;
+    --reach: var(--far);
+    transition: --reach 860ms cubic-bezier(0.45, 0, 0.3, 1), visibility 0s;
 }
 
 .site-links a {
-    display: inline-grid;
-    align-content: center;
-    justify-items: center;
-    background: none;
-    font: 900 clamp(13px, 1.22vw, 24px)/1 var(--display);
-    font-stretch: 150%;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    opacity: 0;
-    transition: color 200ms linear, opacity 120ms linear;
+    display: block;
+    min-height: 0;
+    margin-left: -0.045em;
 }
 
-.is-spelled .site-links a { opacity: 1; transition-duration: 200ms, 200ms; }
-.is-open .site-links, .is-arriving .site-links { pointer-events: auto; }
+.shut { background: var(--ink); }
 
-/* Holds each word's full width, so folding one never nudges the others. */
-.site-links a::after {
-    content: attr(data-word);
-    height: 0;
-    font-stretch: 150%;
-    visibility: hidden;
-}
-
-.site-links a:focus-visible { color: var(--ink); }
-
-/* Only where there is a pointer: on phones a tap would leave the word stuck. */
 @media (hover: hover) {
-    .site-links a:hover { color: var(--ink); }
+    .site-links a:hover { color: var(--paper); }
 }
 
-/* A word folds and opens when touched. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .site-links a:hover { animation: fold 700ms var(--ease); }
+/* Left alone, it swells now and then, three times at most, until it has been pressed. */
+@media (prefers-reduced-motion: no-preference) {
+    .site-header:not(.is-known) .sun { animation: swell 6s 1s 3; }
 }
 
-@keyframes fold {
-    30% { font-stretch: 85%; }
+@keyframes swell {
+    50%, 82% { scale: 1; }
+    62% { scale: 1.09; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sun, .shut, .site-links, .is-open .site-links { transition: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -136,43 +180,22 @@ body {
     from { font-stretch: var(--name-from, 50%); }
 }
 
-@media (max-width: 760px) {
-    /* The pages stand in a column over the name, in its tall letters. */
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+    :root {
+        --name: 47.2vw;
+        --sun: clamp(56px, 0.5 * var(--sky), 48vw);
+        --sun-right: calc(var(--gutter) + 89.4vw);
+        --word: min(25.8vw, (var(--page) - 2 * var(--base) - var(--sun) - 3vw) / 3.9);
+    }
+
     .site-links {
-        position: fixed;
-        top: calc(var(--pawn) * 1.16 + 4px);
-        left: var(--gutter);
-        display: grid;
-        gap: 0;
-        height: auto;
-        padding: 0;
-    }
-
-    .site-links a {
-        justify-items: start;
-        min-height: 0;
-        font-size: min(21.5vw, 10.6svh);
+        padding-bottom: calc(100vh - var(--page) + var(--base) + 0.11 * (28.4vw - var(--word)));
+        line-height: 0.78;
         font-stretch: 62%;
-        line-height: 0.9;
-        letter-spacing: 0;
+        letter-spacing: -0.005em;
     }
 
-    .site-links a::after { content: none; }
-    .site-header.is-arriving:not(.is-open) .site-links { pointer-events: none; }
-    .site-header.is-arriving .site-links a { opacity: 0; }
-
-    .pawn span {
-        position: absolute;
-        top: 30px;
-        right: calc(var(--pawn) * 0.14);
-        display: block;
-        font: 900 27px/1 var(--display);
-        font-stretch: 62%;
-        text-transform: uppercase;
-        opacity: 0;
-    }
-
-    .is-arriving.is-spelled .pawn span { opacity: 1; }
+    .site-links a { margin-left: -0.02em; }
 
     /* Upright screens get tall letters instead of small wide ones. */
     .name {
@@ -188,5 +211,13 @@ body {
 
 /* Upright tablets: a width between the phone and laptop letters. */
 @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+    :root {
+        --name: 29.8vw;
+        --sun: clamp(56px, 0.5 * var(--sky), 48vw);
+        --sun-right: calc(var(--gutter) + 84vw);
+        --word: min(16vw, (var(--page) - 2 * var(--base) - var(--sun) - 3vw) / 4);
+    }
+
+    .site-links { font-stretch: 100%; }
     .name { font-stretch: 100%; font-size: 17.5vw; }
 }
