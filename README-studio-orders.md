@@ -5,7 +5,7 @@ Everything here is set in `data/swag.json`. After any change to it, raise the nu
 
 ## The words
 
-`"what"` says what a piece is, for people who can't see the pictures. `"line"` is the one sentence above the facts of a piece. It can be left out; now Octo and Prompt have one. `"facts"` are the plain details under it.
+`"what"` says what a piece is, for people who can't see the pictures. `"line"` is the one sentence on the page. `"facts"` are the plain details: they only come up on the garment when somebody presses Details, and without any there is no such link.
 
 ## The waitlist
 
@@ -37,7 +37,7 @@ The page shows the words in `shut`, and they can't be pressed. Change them to sa
 
 1. In Stripe, make one Payment Link per colour. Turn on shipping addresses, choose the countries you ship to, add a shipping price, and limit the number of payments to what you have.
 2. Paste each link into that colour's `"order": ""`.
-3. Set `"price"` to what people pay, for example `"$45"`. It is shown with the facts. It must match the price in Stripe.
+3. Set `"price"` to what people pay, for example `"$45"`. It is shown under the line. It must match the price in Stripe.
 4. Set `"open"` to `true`.
 
 A colour without a link keeps the sold-out words, so one colour can sell out on its own: empty its `"order"`.
