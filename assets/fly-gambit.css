@@ -391,3 +391,66 @@ a { text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
     .piece { font-size: 10vw; }
     .console { padding-top: 0; }
 }
+
+/* ---------- Menu ---------- */
+/* In the letters of the title. On a phone every name is set as wide as the screen. */
+.site-header {
+    background:
+        linear-gradient(90deg, rgba(0, 71, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(rgba(0, 71, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px,
+        var(--room);
+}
+
+.site-header,
+.menu-button {
+    color: var(--orange);
+    font: 900 20px/1 var(--display);
+    font-stretch: 105%;
+    letter-spacing: -0.01em;
+}
+
+.site-name { font-weight: 900; }
+
+.site-links a {
+    background: none;
+    transition: font-stretch 260ms var(--ease);
+}
+
+.site-links a:hover { color: var(--ink); }
+
+.site-menu {
+    background:
+        linear-gradient(90deg, rgba(0, 71, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(rgba(0, 71, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px,
+        var(--room);
+}
+
+.site-menu nav {
+    --cap: min((100vw - 2 * var(--gutter)) / 4.8, 12svh);
+    gap: calc(var(--cap) * 0.15);
+}
+
+.site-menu nav a {
+    position: relative;
+    top: 0.06em;
+    height: var(--cap);
+    padding: 0;
+    color: var(--orange);
+    font-size: calc(var(--cap) / 0.675);
+    font-stretch: var(--set);
+    line-height: var(--cap);
+    letter-spacing: -0.012em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: word-open 420ms var(--ease) both;
+}
+
+.site-menu nav a:nth-child(1) { --set: 108.5%; margin-left: -0.045em; }
+.site-menu nav a:nth-child(2) { --set: 90.5%; margin-left: -0.025em; }
+.site-menu nav a:nth-child(3) { --set: 60.1%; margin-left: -0.01em; }
+.site-menu nav a:nth-child(4) { --set: 72.6%; margin-left: -0.02em; }
+.site-menu nav a:nth-child(5) { --set: 75.7%; margin-left: -0.01em; }
+.site-menu nav a:nth-child(6) { --set: 103.4%; margin-left: -0.03em; }
+.site-menu nav a:active { color: var(--ink); }
+
+@keyframes word-open { from { font-stretch: 50%; } }

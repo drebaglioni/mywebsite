@@ -6,6 +6,39 @@
   "waitlist": { "url": "https://ciahkmnonrwxpwqijqvz.supabase.co/rest/v1/rpc/join_waitlist", "key": "sb_publishable_IF-ytKQSaBS67-KwVjp0hQ_hSGGx9fG" },
   "pieces": [
     {
+      "name": "Octo",
+      "facts": [
+        "Hooded shell jacket",
+        "S to XL"
+      ],
+      "order": { "open": false, "shut": "Sold out", "price": "" },
+      "colours": [
+        {
+          "name": "Black",
+          "wall": "#000000",
+          "ink": "#ffffff",
+          "cloth": {
+            "image": "assets/images/studio/octo-black-cloth.webp",
+            "colour": "#28282a"
+          },
+          "front": {
+            "image": "assets/images/studio/octo-black-front.webp",
+            "size": [
+              770,
+              1138
+            ]
+          },
+          "back": {
+            "image": "assets/images/studio/octo-black-back.webp",
+            "size": [
+              933,
+              1145
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Moses",
       "facts": [
         "Knit sweater",
@@ -147,39 +180,6 @@
             "size": [
               996,
               1065
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Octo",
-      "facts": [
-        "Hooded shell jacket",
-        "S to XL"
-      ],
-      "order": { "open": false, "shut": "Sold out", "price": "" },
-      "colours": [
-        {
-          "name": "Black",
-          "wall": "#000000",
-          "ink": "#ffffff",
-          "cloth": {
-            "image": "assets/images/studio/octo-black-cloth.webp",
-            "colour": "#28282a"
-          },
-          "front": {
-            "image": "assets/images/studio/octo-black-front.webp",
-            "size": [
-              770,
-              1138
-            ]
-          },
-          "back": {
-            "image": "assets/images/studio/octo-black-back.webp",
-            "size": [
-              933,
-              1145
             ]
           }
         }
