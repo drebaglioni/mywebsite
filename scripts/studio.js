@@ -3,6 +3,8 @@
    Down is another garment. Across is another colour of the same one: a strip sweeps over it, and nothing else moves.
    Shut cloth says what it is: the garment's name along a bar, the colour's down a strip. All of it can be pressed.
    Left alone, the pile riffles, to show that there is more in it.
+   Labels are sewn into seams, so one sticks out of the edge of every wall. Pressing it asks which label somebody wants.
+   The one that is picked goes into the seam of every garment, and onto the waitlist.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each wall). */
 (async () => {
     'use strict';
@@ -11,6 +13,7 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
+    const SEAM = { wide: 104, tall: [64, 58] };     // the most room a label in the seam may take
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -39,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270131').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270205').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -57,16 +60,30 @@
         el.style.setProperty('--cloth', `url("${new URL(colour.cloth.image, document.baseURI)}")`);
     };
 
-    /** How far right the garment reaches in its top share of the picture, as a share of its width. */
+    /** How far right the garment reaches in its top share of the picture, as a share of its width. Its mid is where its weight
+        is, and how wide the cloth runs there. */
     const outline = (img) => {
         const w = 60, h = 60, pen = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
         pen.drawImage(img, 0, 0, w, h);
-        const { data } = pen.getImageData(0, 0, w, h), reach = [];
+        const { data } = pen.getImageData(0, 0, w, h), reach = [], solid = (x, y) => data[(y * w + x) * 4 + 3] > 40;
+        let n = 0, sx = 0, sy = 0;
         for (let y = 0, most = 0; y < h; y++) {
-            for (let x = w - 1; x >= 0; x--) if (data[(y * w + x) * 4 + 3] > 40) { most = Math.max(most, (x + 1) / w); break; }
+            for (let x = w - 1; x >= 0; x--) if (solid(x, y)) { most = Math.max(most, (x + 1) / w); n++; sx += x + 0.5; sy += y + 0.5; }
             reach.push(most);
         }
-        return (share) => reach[clamp(Math.floor(share * h), 0, h - 1)];
+        const x = sx / n, runs = (y) => {
+            let half = w;
+            for (let row = Math.round(y - h * 0.19); row < y + h * 0.19; row++) for (const way of [-1, 1]) {
+                let far = 0;
+                while (far < w && solid(Math.floor(x) + way * far, row)) far++;
+                half = Math.min(half, far);
+            }
+            return half;
+        };
+        // Higher up if there is a hole in it, as in the back of a cap.
+        let y = sy / n, half = runs(y);
+        for (let up = y - 1; half < w * 0.3 && up > y - h * 0.25; up--) if (runs(up) > half) { half = runs(up); y = up; }
+        return Object.assign((share) => reach[clamp(Math.floor(share * h), 0, h - 1)], { mid: { x: x / w, y: y / h, wide: 2 * half / w } });
     };
 
     /** The waitlist: a slab on top of everything, in the colours of what it is for, with room for one address. */
@@ -81,7 +98,7 @@
         send.setAttribute('form', 'wait-form');
         el.setAttribute('aria-labelledby', 'wait-title');
         document.body.append(el);
-        let what = null;
+        let what = null, back = null;
         /** Draws the words again for the width there is. on: whether this address is on the list now. */
         const draw = (on) => {
             const width = Math.min(420, innerWidth - 24) - 2 * 22;
@@ -89,11 +106,12 @@
             join.fit(22, 17, Math.round(window.blockWidth('Join', 26)), 26);
             form.hidden = send.hidden = on;
         };
-        const ask = (name, colour) => {
-            what = { piece: name, colour: colour.name };
+        const ask = (name, colour, from) => {
+            back = from;
+            what = { piece: name, colour: colour.name, ...(picked && { label: picked.name }) };
             paint(el, colour);
             dress(el, colour);
-            title.textContent = `${name}, ${colour.name.toLowerCase()}`;
+            title.textContent = `${name}, ${colour.name.toLowerCase()}${picked ? `, with the ${picked.name} label` : ''}`;
             note.textContent = 'One email when you can buy it. Nothing else.';
             draw(false);
             send.disabled = false;
@@ -125,47 +143,74 @@
         });
         shut.addEventListener('click', () => el.close());
         el.addEventListener('click', (e) => { if (e.target === el) el.close(); });      // the dark around it
-        el.addEventListener('close', () => { what = null; listen(); });
+        el.addEventListener('close', () => { what = null; if (!back) document.activeElement?.blur(); listen(); });
         return { el, ask };
     })();
 
     const rows = pieces.map((piece) => {
-        if (piece.order?.open && piece.order.price) piece.facts.push(piece.order.price);
+        const { order } = piece;
+        piece.stands = (order?.open ? order.price : order?.shut) ?? '';
         const slabs = piece.colours.map((colour) => {
             const title = `${piece.name}, ${colour.name.toLowerCase()}`;
-            const alt = `${colour.name} ${piece.facts[0].toLowerCase()}${piece.says ? ` that says “${piece.says}”` : ''}`;
+            const alt = `${colour.name} ${piece.what}${piece.says ? ` that says “${piece.says}”` : ''}`;
             const name = lettering(piece.name);
             const sides = [colour.front, colour.back].filter(Boolean).map((side, i) => ({
                 ratio: side.size[0] / side.size[1],
                 img: make('img', { src: side.image, alt: i ? `${alt}, back` : alt, draggable: false })
             }));
+            const seam = make('button', { type: 'button', className: 'seam' });
             const garment = make('div', { className: 'garment' }, sides[0].img, sides[1] && make('div', { className: 'cover' }, sides[1].img));
             const turn = sides[1] && make('button', { type: 'button', className: 'turn', textContent: 'Back' });
             const facts = make('p', { className: 'facts' });
             // Orders are taken only when the garment is open for them and this colour has somewhere to pay. See README-studio-orders.md.
-            const { order } = piece, pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
-            // What can be done about it, on a strip of its cloth along the foot of the wall.
-            const cells = [];
-            const cell = (tag, props, text) => {
-                const word = lettering(text), el = make(tag, { ...props, className: `cell ${props.className ?? ''}` }, word.svg);
-                el.append(make('span', { className: 'visually-hidden', textContent: pay ? `${text}, ${order.price}` : text }));
-                cells.push({ el, word, acts: tag !== 'span' });
-                return el;
+            const pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
+            // Pointed at, a garment is covered by its own cloth, and that says what can be done about it. A finger has to tap it
+            // for that, and once more to go on, so there it is written under the facts as well.
+            const waits = !pay && order?.waitlist !== false && waitlist?.url, does = pay ? 'Order' : waits && 'Waitlist';
+            const mark = lettering((!pay && order?.shut) || does || ''), join = waits && order.shut && make('span', { className: 'join', textContent: 'Join the waitlist' });
+            const says = (pay ? [order.price, does] : [order?.shut, join ? join.textContent : does]).filter(Boolean);
+            const act = (el, keyed) => { if (waits) { buy.show(false); sheet.ask(piece.name, colour, keyed && el); } };
+            const buy = order && make(pay ? 'a' : waits ? 'button' : 'div', { className: 'buy', draggable: false }, make('span', { className: 'visually-hidden', textContent: says.join(', ') }), make('span', { className: 'sheet', ariaHidden: 'true' }, mark.svg, join));
+            if (buy) {
+                if (pay) buy.href = pay; else if (waits) buy.type = 'button';
+                let from = null;
+                buy.show = (on) => { buy.classList.toggle('is-shown', on); from = null; };
+                // Not because the garment opened under a mouse that lay there, and not for one that only brushes past.
+                buy.addEventListener('pointermove', (e) => {
+                    if (e.pointerType !== 'mouse' || e.buttons || running.length) return;
+                    from ??= [e.clientX, e.clientY];
+                    if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 24) buy.classList.add('is-shown');
+                });
+                buy.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') buy.show(false); });
+                buy.addEventListener('focus', () => open(false));
+                buy.addEventListener('click', (e) => {
+                    const keyed = e.isTrusted && !e.detail;
+                    if (keyed || buy.classList.contains('is-shown')) { act(buy, keyed); return; }
+                    e.preventDefault();
+                    buy.classList.add('is-shown');
+                });
+            }
+            const link = does && make(pay ? 'a' : 'button', { className: 'turn does', textContent: does });
+            if (pay) link.href = pay;
+            else if (link) { link.type = 'button'; link.addEventListener('click', (e) => act(link, e.isTrusted && !e.detail)); }
+            // The plain details are tucked away. They come up on the same cloth when they are asked for.
+            const more = piece.facts.length > 0 && make('button', { type: 'button', className: 'turn more', textContent: 'Details' });
+            const told = more && make('p', { className: 'told' }), tell = more && make('div', { className: 'tell' }, make('div', { className: 'sheet' }, told));
+            const open = (on) => {
+                if (!more) return;
+                if (on) buy?.show(false);                                       // never both at once
+                tell.classList.toggle('is-shown', on);
+                more.setAttribute('aria-expanded', String(on));
             };
-            if (order) cell(...(pay ? ['a', { href: pay }, 'Order'] : ['span', { className: 'is-shut', tabIndex: -1 }, order.shut]));
-            if (!pay && order?.waitlist !== false && waitlist?.url) cell('button', { type: 'button' }, 'Waitlist').addEventListener('click', () => sheet.ask(piece.name, colour));
-            const buy = make('div', { className: 'buy' }, ...cells.map(({ el }) => el));
-            /** What it is stands under the name, what to do about it starts at column, or ends at the far edge without one. high: of the letters. */
-            buy.fit = (top, width, height, column, high) => {
-                px(buy, { left: 0, top, width, height });
-                for (const { el, word, acts } of cells) {
-                    const wide = Math.round(window.blockWidth(word.text, high)), from = acts ? (column ?? width - edge - wide) - edge : 0;
-                    px(el, { left: from, width: acts ? width - from : wide + edge * 2, height });
-                    word.fit(edge, Math.round((height - high) / 2), wide, high);
-                }
-            };
+            if (more) {
+                told.append(...piece.facts.map((fact) => make('span', { textContent: fact })));
+                more.addEventListener('click', () => open(!tell.classList.contains('is-shown')));
+                tell.addEventListener('click', () => open(false));
+                open(false);
+            }
+            const links = make('div', { className: 'links' }, more, link, turn);
             const line = make('p', { className: 'line', textContent: piece.line ?? '' });
-            const still = make('div', { className: 'still' }, name.svg, garment, line, facts, cells.length && buy, turn);
+            const still = make('div', { className: 'still' }, name.svg, garment, buy, tell, line, facts, links, seam);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
@@ -175,22 +220,43 @@
             for (const { svg } of hues) svg.classList.add('hue');
             const el = make('section', { className: 'garment-slab' }, tag.svg, hues[0]?.svg, inside, opener);
             el.setAttribute('aria-label', title);
+            el.tabIndex = -1;
             const strip = make('div', { className: 'strip' }, hues[1]?.svg);
             paint(el, colour);
             dress(el, colour);
             dress(strip, colour);
-            garment.classList.toggle('can-turn', !!turn);
+            garment.classList.toggle('can-turn', !!turn && !buy);
+            /** Lays the cloth over the side that shows. */
+            const wear = () => {
+                const side = sides[+el.classList.contains('is-turned')], { box, reach } = side;
+                if (!box) return;
+                const { x, y, wide } = reach.mid ?? { x: 0.5, y: 0.55, wide: 0.6 }, width = Math.round(box.width * Math.min(0.56, wide * 0.84));
+                const high = Math.round(width / window.blockWidth('Sold out', 1) * 1.5), size = Math.max(14, Math.round(high * 0.36)), gap = Math.round(size * 1.1);
+                const left = Math.round(box.width * x - width / 2), top = Math.round(box.height * y - (high + (join ? gap + size : 0)) / 2);
+                for (const over of [buy, tell]) if (over) {
+                    px(over, box);
+                    over.style.setProperty('--shape', `url("${new URL(side.img.src, document.baseURI)}")`);
+                }
+                if (more) {
+                    told.style.fontSize = `${Math.max(14, Math.round(high * 0.44))}px`;
+                    px(told, { left: box.width * x - told.offsetWidth / 2, top: box.height * y - told.offsetHeight / 2 });
+                }
+                if (!buy) return;
+                mark.fit(left, top, width, high);
+                if (join) { px(join, { left, top: top + high + gap }); join.style.fontSize = `${size}px`; }
+            };
             const face = (back) => {
                 if (!turn) return;
                 el.classList.toggle('is-turned', back);
+                wear();
                 turn.textContent = back ? 'Front' : 'Back';
                 sides.forEach(({ img }, i) => img.setAttribute('aria-hidden', String(!!i !== back)));
             };
             const flip = () => { pace(SLAM * 0.8); face(!el.classList.contains('is-turned')); };
             face(false);
             turn?.addEventListener('click', flip);
-            garment.addEventListener('click', flip);
-            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, cells, buy, turn, still, inside, opener, el, strip, face };
+            if (!buy) garment.addEventListener('click', flip);
+            return { title, colour: colour.name, name, tag, hues, sides, seam, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, buy, wear, open, links, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -201,24 +267,75 @@
     stage.append(...rows.map((row) => row.el));
     const words = [...links.children].map((a) => { const word = lettering(a.textContent); a.setAttribute('aria-label', a.textContent); a.replaceChildren(word.svg); return { a, fit: word.fit }; });
 
+    // ------------------------------------------------------------ the labels
+
+    const garments = rows.flatMap((row) => row.slabs), picture = (name, more) => make('img', { ...more, src: `assets/images/studio/labels/${name}.webp`, alt: '', draggable: false });
+    const asks = make('p'), [none, back, shut] = ['No label', 'Back', 'Close'].map((textContent) => make('button', { type: 'button', textContent }));
+    const choice = (one, ...pictures) => {
+        const el = make('button', { type: 'button', className: 'choice' }, ...pictures);
+        el.setAttribute('aria-label', `${one.name}. ${one.says}`);
+        return { one, el };
+    };
+    // The chess pieces share one place among the labels, and open into a set of their own, where there is cloth for their long stitches.
+    const chess = labels.find((one) => one.pieces);
+    const choices = labels.map((one) => choice(one, one === chess ? make('span', { className: 'set' }, ...chess.pieces.map(({ id }) => picture(id)))
+        : one.asleep ? make('span', { className: 'dozes' }, picture(one.id), picture(one.asleep)) : picture(one.id)));
+    const set = choices.find(({ one }) => one === chess).el;
+    const men = chess.pieces.map((one) => {
+        const img = picture(`${one.id}-stitched`, { loading: 'lazy' });
+        img.style.width = `${one.wide * 100}%`;
+        return choice(one, img);
+    });
+    const picker = make('dialog', { id: 'picker' }, make('header', {}, asks, none, back, shut),
+        make('div', { className: 'views' }, make('div', { className: 'choices' }, ...choices.map(({ el }) => el)), make('div', { className: 'choices men' }, ...men.map(({ el }) => el))));
+    picker.setAttribute('aria-label', 'Pick a label');
+    document.body.append(picker);
+
+    let picked = null;                          // the label somebody wants
+    let among = false;                          // whether the chess pieces are what is being shown
+    /** The one line of words: about the label that is pointed at, or the one that is picked. */
+    const tell = (one = among && !chess.pieces.includes(picked) ? chess : picked) => { asks.replaceChildren(...(one ? [make('b', { textContent: one.name }), ` ${one.says}`] : [make('b', { textContent: 'Pick a label' })])); };
+    const pick = (one) => {
+        picked = one;
+        for (const choice of [...choices, ...men]) choice.el.setAttribute('aria-pressed', String(choice.one === one));
+        set.setAttribute('aria-pressed', String(chess.pieces.includes(one)));
+        for (const { seam } of garments) {
+            seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
+            seam.replaceChildren(one ? picture(one.id) : make('span', { textContent: 'Pick a label' }));
+        }
+        try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
+        tell();
+    };
+    let kept = null;
+    try { kept = sessionStorage.getItem('label'); } catch { /* nothing kept */ }
+    pick([...labels.filter((one) => one !== chess), ...chess.pieces].find(({ id }) => id === kept) || null);
+    /** Shows all the labels, or only the chess pieces. */
+    const look = (at) => {
+        among = at;
+        picker.classList.toggle('is-chess', among);
+        none.hidden = among || !picked;
+        back.hidden = !among;
+        tell();
+    };
+
     // ------------------------------------------------------------ measuring
 
     // bar: the menu's own. lid: a shut garment next to the open one. sill: one that is further off, just an edge of its cloth.
     // slit: a colour that is shut. rest: what stays in view beside the open menu.
     // edge: how far in from the left every name stands.
-    let tall = false, bar = 0, lid = 0, sill = 0, slit = 0, rest = 0, across = 0, down = 0, edge = 0, onBar = 0, onFoot = 0;
+    let tall = false, bar = 0, lid = 0, sill = 0, slit = 0, rest = 0, across = 0, down = 0, edge = 0;
     /** How high each bar stands while this row is open. What they leave is the open row's own. */
     const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
+    /** The label in the seam, where the wall ends: how far down, and the box it has to fit. */
+    const sew = ({ seam }, W, top, [width, height]) => { px(seam, { top, right: across - W }); seam.style.setProperty('--wide', `${width}px`); seam.style.setProperty('--high', `${height}px`); };
+
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
-        const foot = slabs.some(({ cells }) => cells.length) ? lid : 0;
-        H -= foot;
-        // One column holds the words, and what to do about it starts at its edge.
-        const column = Math.max(150, Math.round(window.blockWidth('Waitlist', onBar))), factsLeft = W - edge - column;
-        for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.facts.join('\n'); }
+        const linked = slabs[0].links.offsetWidth, column = Math.max(150, linked), factsLeft = W - edge - column;      // a column for the words
+        for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.stands; }
         const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
-        const factsEnd = under + (slabs[0].turn ? 24 : -8), sides = slabs.flatMap((slab) => slab.sides);
+        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide)), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -235,8 +352,8 @@
         for (const slab of slabs) {
             px(slab.line, { left: factsLeft, top: edge - 4 });
             px(slab.facts, { left: factsLeft, top: edge - 4 + above });
-            slab.buy.fit(H, W, foot, factsLeft, onBar);
-            if (slab.turn) px(slab.turn, { left: factsLeft, top: under });
+            px(slab.links, { left: factsLeft, top: under });
+            sew(slab, W, seamTop, [SEAM.wide, seamHigh]);
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -244,13 +361,9 @@
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = ({ piece, slabs }, W, H) => {
-        const deep = slabs.some(({ cells }) => cells.length) ? lid : 0, pad = edge, gap = edge, [first, ...more] = piece.facts, { facts, turn } = slabs[0];
-        H -= deep;
+        const pad = edge, gap = edge, { facts } = slabs[0];
         for (const { line } of slabs) px(line, { width: W - 2 * pad });
-        // The words take as few lines as they can.
-        const ways = [[first, more.join(', ')], [first, more.slice(0, -1).join(', '), more.at(-1)], piece.facts];
-        const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + (turn ? turn.offsetWidth + 14 : 0) <= W - 2 * pad; });
-        if (text === undefined) facts.textContent = piece.facts.join('\n');
+        facts.textContent = piece.stands;
         const written = facts.textContent, below = pad + facts.offsetHeight - 4, foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
@@ -260,9 +373,9 @@
             slab.facts.textContent = written;
             px(slab.line, { left: pad, top: H - foot });
             px(slab.facts, { left: pad, top: H - below });
-            slab.buy.fit(H, W, deep, undefined, onFoot);
-            if (slab.turn) px(slab.turn, { left: W - pad - slab.turn.offsetWidth, top: H - pad - 15 });
+            px(slab.links, { left: W - pad - slab.links.offsetWidth, top: H - pad - 15 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
+            sew(slab, W, top, SEAM.tall);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
     };
@@ -273,7 +386,11 @@
         px(slab.garment, { left, top, width: wide, height: end - top });
         slab.garment.style.setProperty('--back', `${-wide}px`);
         for (const cloth of [slab.el, slab.strip]) cloth.style.setProperty('--weave', `${360 * height / slab.tall}px`);     // the cloth at the garment's own size
-        for (const { img, ratio } of slab.sides) px(img, { left: x - left - ratio * height / 2, top: y - top - height / 2, width: ratio * height, height });
+        for (const side of slab.sides) {
+            side.box = { left: x - side.ratio * height / 2, top: y - height / 2, width: side.ratio * height, height };
+            px(side.img, { ...side.box, left: side.box.left - left, top: side.box.top - top });
+        }
+        slab.wear();
     };
 
     const measure = () => {
@@ -288,9 +405,7 @@
         down = H - (tall ? bar : 0);
         edge = tall ? 10 : Math.round(clamp(across * 0.016, 10, 30));
         // How tall the letters are. A name on a bar has to fit the first colour, however narrow.
-        onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
-        // Both words of a strip stand side by side on the narrowest wall there is.
-        onFoot = Math.floor(Math.min(onBar, ...rows.map((row) => (across - slit * (row.slabs.length - 1) - edge * 2 - 18) / (window.blockWidth('Sold out', 1) + window.blockWidth('Waitlist', 1)))));
+        const onBar = Math.floor(Math.min(lid * 0.5, ...rows.map((row) => (across / row.slabs.length - edge * 2) / window.blockWidth(row.piece.name, 1))));
         // So thin that no letters show in it, even while the cloth beside it is being pointed at.
         sill = clamp(Math.round((lid - onBar) / 2) - 3, 6, tall ? 9 : 12);
         rows.forEach((row, i) => { row.room = down - bars(i).reduce((a, b) => a + b, 0); });
@@ -393,7 +508,7 @@
         pace(0);
         rows.forEach((row) => row.slabs.forEach((slab) => {
             slab.still.style.visibility = '';
-            if (slab !== shown()) slab.face(false);                             // a garment shuts on its front
+            if (slab !== shown()) { slab.face(false); slab.buy?.show(false); slab.open(false); }  // a garment shuts on its front
         }));
     };
 
@@ -467,7 +582,7 @@
         attend();
         said.textContent = shown()?.title || '';
         // Someone using the keyboard carries on inside what has just opened.
-        if (before && before !== menuButton && stage.contains(before)) (row ? shown().still.querySelector('a, button') ?? shown().still.querySelector('.cell') ?? shown().opener : words[0].a).focus({ preventScroll: true });
+        if (before && before !== menuButton && stage.contains(before)) (row ? shown().el : words[0].a).focus({ preventScroll: true });
     };
     const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => {
         if (open === now.open && (!rows[open] || at === rows[open].at)) return;
@@ -540,7 +655,7 @@
         if (!row || calm.matches || riffles > 2 || !left) return;
         const down = !known.down && now.open < rows.length - 1, across = !known.across && row.slabs.length > 1;
         if (down || across) quiet = setTimeout(() => {
-            if (hold || lifted || running.length || sheet.el.open) return;                       // busy after all: it listens again when that is over
+            if (hold || lifted || running.length || sheet.el.open || picker.open || shown()?.still.querySelector('.is-shown, .buy:focus-visible')) return;        // busy after all: it listens again when that is over
             left--;
             riffle(down, across, !riffles++);
         }, [1500, 6000, 9000][riffles]);
@@ -585,6 +700,35 @@
         const gone = e.pointerType !== 'mouse' || (kind === 'pointerout' && !e.relatedTarget);     // a finger, or a mouse that left the window
         mouse = gone ? null : [e.clientX, e.clientY];
     }, true);
+    for (const { seam } of garments) seam.addEventListener('click', () => {
+        if (riffling) settle();
+        clearTimeout(quiet);
+        look(false);
+        picker.showModal();
+        (choices.find(({ el }) => el.getAttribute('aria-pressed') === 'true') || choices[0]).el.focus({ preventScroll: true });
+    });
+    for (const { one, el } of [...choices, ...men]) {
+        el.addEventListener('click', () => {
+            if (one === chess) {
+                look(true);
+                (men.find((man) => man.one === picked) || men[0]).el.focus({ preventScroll: true });
+                return;
+            }
+            pick(one);
+            picker.close();
+            // It is pushed out through the seam.
+            if (!calm.matches) shown()?.seam.firstElementChild.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: SLAM, easing: FALL });
+        });
+        el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tell(one); });
+        el.addEventListener('pointerleave', () => tell());
+        el.addEventListener('focus', () => { if (el.matches(':focus-visible')) tell(one); });
+        el.addEventListener('blur', () => tell());
+    }
+    back.addEventListener('click', () => { look(false); set.focus({ preventScroll: true }); });
+    none.addEventListener('click', () => { pick(null); picker.close(); });
+    shut.addEventListener('click', () => picker.close());
+    picker.addEventListener('click', (e) => { if (e.target === picker) picker.close(); });      // beside it
+    picker.addEventListener('close', () => listen());
     menuButton.addEventListener('click', () => show(now.open === MENU ? last : MENU));
 
     // Taking hold of the cloth: up and down for the garments, sideways for the colours.
@@ -630,8 +774,10 @@
     stage.addEventListener('pointerup', letGo);
     stage.addEventListener('pointercancel', letGo);
     // A press that lands in the middle of the riffle was meant for what was there before it.
-    const PRESSED = 'button, a, .can-turn';
+    const PRESSED = 'button, a, .buy, .tell, .can-turn';
     addEventListener('pointerdown', (e) => {
+        if (!e.target.closest?.('.buy')) shown()?.buy?.show(false);
+        if (!e.target.closest?.('.tell, .more')) shown()?.open(false);
         meant = undefined;
         if (!riffling) return;
         settle();
@@ -668,7 +814,7 @@
     }, { passive: false });
 
     addEventListener('keydown', (e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey || sheet.el.open) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || sheet.el.open || picker.open) return;
         const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (way && rows[now.open]) { e.preventDefault(); step(/Left|Right/.test(e.key), way); }
         if (e.key === 'Escape' && now.open === MENU) { show(last); menuButton.focus({ preventScroll: true }); }
