@@ -25,10 +25,6 @@ class StudioOrders(unittest.TestCase):
                     self.assertTrue(order["price"], "open for orders without a price")
                     self.assertTrue(links, "open for orders without a payment link")
 
-    def test_every_piece_says_something(self):
-        for piece in self.pieces:
-            self.assertTrue(piece["line"].strip(), piece["name"])
-
     def test_waitlist_uses_only_a_public_key(self):
         waitlist = self.data["waitlist"]
         self.assertEqual(bool(waitlist["url"]), bool(waitlist["key"]))

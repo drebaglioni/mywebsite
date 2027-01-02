@@ -11,7 +11,7 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
-    const FACTS = 132;                          // width kept for the few words beside a garment
+    const FACTS = 168;                          // width kept for the few words beside a garment
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -35,12 +35,17 @@
             px(svg, { left, top });
             path.setAttribute('d', window.blockWord(text, width, height));
         };
-        return { svg, fit };
+        /** In the middle of a slab. It fills the slab only as long as the letters stay easy to read. */
+        const label = (width, height, inset) => {
+            const high = height - 2 * inset, wide = Math.round(Math.min(width - 2 * inset, window.blockWidth(text, high) * 1.25));
+            fit(Math.round((width - wide) / 2), inset, wide, high);
+        };
+        return { svg, fit, label };
     };
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270127').then((r) => r.json());
+    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270128').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -65,31 +70,39 @@
 
     /** The waitlist: a slab on top of everything, in the colours of what it is for, with room for one address. */
     const sheet = (() => {
-        const title = make('h2', { id: 'wait-title' }), note = make('p', { id: 'wait-note' });
+        const big = ['Waitlist', 'On the list'].map(lettering), join = lettering('Join'), title = make('h2', { id: 'wait-title' }), note = make('p', { id: 'wait-note' });
         const input = make('input', { type: 'email', name: 'email', required: true, maxLength: 254, autocomplete: 'email', placeholder: 'you@example.com' });
         input.setAttribute('aria-label', 'Your email');
         input.setAttribute('aria-describedby', 'wait-note');
-        const join = make('button', { textContent: 'Join' }), shut = make('button', { type: 'button', className: 'shut', textContent: 'Close' });
+        const send = make('button', { className: 'cell' }, join.svg, make('span', { className: 'visually-hidden', textContent: 'Join' })), shut = make('button', { type: 'button', className: 'shut', textContent: 'Close' });
         note.setAttribute('role', 'status');
-        const form = make('form', {}, input, join), el = make('dialog', { id: 'wait' }, title, form, note, shut);
+        const form = make('form', {}, input, send), el = make('dialog', { id: 'wait' }, title, shut, make('div', { className: 'big' }, ...big.map(({ svg }) => svg)), form, note);
         el.setAttribute('aria-labelledby', 'wait-title');
         document.body.append(el);
         let what = null;
+        /** Draws the words again for the width there is. on: whether this address is on the list now. */
+        const draw = (on) => {
+            const width = Math.min(400, innerWidth - 24) - 40;
+            big.forEach(({ svg, fit }, i) => { fit(0, 0, width, 56); svg.style.display = i === +on ? '' : 'none'; });
+            px(send, { width, height: 50 });
+            join.label(width, 50, 14);
+            form.hidden = on;
+        };
         const ask = (name, colour) => {
             what = { piece: name, colour: colour.name };
             paint(el, colour);
             title.textContent = `${name}, ${colour.name.toLowerCase()}`;
             note.textContent = 'One email when you can buy it. Nothing else.';
-            form.hidden = false;
-            join.disabled = false;
+            draw(false);
+            send.disabled = false;
             el.showModal();
             input.focus();
         };
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (join.disabled) return;
+            if (send.disabled) return;
             const mine = what, email = input.value.trim();
-            join.disabled = true;
+            send.disabled = true;
             note.textContent = 'Saving…';
             const saved = await fetch(waitlist.url, {
                 method: 'POST',
@@ -98,10 +111,10 @@
                 signal: AbortSignal.timeout?.(12000)
             }).then((answer) => answer.ok, () => false);
             if (what !== mine) return;                                          // shut, or opened for something else, in the meantime
-            join.disabled = false;
+            send.disabled = false;
             if (saved) {
-                form.hidden = true;
-                note.textContent = 'You’re on the list.';
+                draw(true);
+                note.textContent = `One email to ${email} when you can buy it. Nothing else.`;
                 shut.focus();
             } else {
                 const letter = make('a', { textContent: 'email me', href: `mailto:${EMAIL}?subject=${encodeURIComponent(`Waitlist: ${title.textContent}`)}` });
@@ -115,6 +128,7 @@
     })();
 
     const rows = pieces.map((piece) => {
+        if (piece.order?.open && piece.order.price) piece.facts.push(piece.order.price);
         const slabs = piece.colours.map((colour) => {
             const title = `${piece.name}, ${colour.name.toLowerCase()}`;
             const alt = `${colour.name} ${piece.facts[0].toLowerCase()}${piece.says ? ` that says “${piece.says}”` : ''}`;
@@ -124,16 +138,28 @@
                 img: make('img', { src: side.image, alt: i ? `${alt}, back` : alt, draggable: false })
             }));
             const garment = make('div', { className: 'garment' }, sides[0].img, sides[1] && make('div', { className: 'cover' }, sides[1].img));
-            const turn = sides[1] && make('button', { type: 'button', textContent: 'Back' });
+            const turn = sides[1] && make('button', { type: 'button', className: 'turn', textContent: 'Back' });
             const facts = make('p', { className: 'facts' });
             // Orders are taken only when the garment is open for them and this colour has somewhere to pay. See README-studio-orders.md.
             const { order } = piece, pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
-            const buy = order && (pay ? make('a', { className: 'order', href: pay, textContent: `Order ${order.price}` }) : make('span', { className: 'order is-shut', tabIndex: -1, textContent: order.shut }));
-            const wait = !pay && order?.waitlist !== false && waitlist?.url && make('button', { type: 'button', textContent: 'Waitlist' });
-            if (wait) wait.addEventListener('click', () => sheet.ask(piece.name, colour));
+            // What can be done about it, in the letters of its name: one slab on the other, or side by side on a phone.
+            const cells = [];
+            const cell = (tag, props, text) => {
+                const word = lettering(text), el = make(tag, { ...props, className: `cell ${props.className ?? ''}` }, word.svg);
+                el.append(make('span', { className: 'visually-hidden', textContent: pay ? `${text}, ${order.price}` : text }));
+                cells.push({ el, word });
+                return el;
+            };
+            if (order) cell(...(pay ? ['a', { href: pay }, 'Order'] : ['span', { className: 'is-shut', tabIndex: -1 }, order.shut]));
+            if (!pay && order?.waitlist !== false && waitlist?.url) cell('button', { type: 'button' }, 'Waitlist').addEventListener('click', () => sheet.ask(piece.name, colour));
+            const buy = make('div', { className: 'buy' }, ...cells.map(({ el }) => el));
+            buy.fit = (left, top, width, height) => {                                        // the height of one slab
+                px(buy, { left, top, width });
+                const wide = tall ? width / cells.length : width, inset = Math.round(height * 0.27);
+                for (const { el, word } of cells) { px(el, { width: wide, height }); word.label(wide, height, inset); }
+            };
             const line = make('p', { className: 'line', textContent: piece.line ?? '' });
-            const keys = make('div', { className: 'keys' }, buy, turn, wait);
-            const still = make('div', { className: 'still' }, name.svg, garment, line, facts, keys);
+            const still = make('div', { className: 'still' }, name.svg, garment, line, facts, cells.length && buy, turn);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
@@ -161,7 +187,7 @@
             face(false);
             turn?.addEventListener('click', flip);
             garment.addEventListener('click', flip);
-            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, keys, still, inside, opener, el, strip, face };
+            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, cells, buy, turn, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -184,8 +210,9 @@
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
         for (const { line } of slabs) px(line, { width: FACTS });
-        const pad = Math.round(clamp(H * 0.05, 14, 48)), said = slabs[0].line, above = piece.line ? said.offsetHeight + 9 : 0, under = pad + above + piece.facts.length * 18.3;
-        const factsLeft = W - pad - FACTS, factsEnd = under + 15 + Math.max(...slabs.map((slab) => slab.keys.offsetHeight)), sides = slabs.flatMap((slab) => slab.sides);
+        const pad = Math.round(clamp(H * 0.05, 14, 48)), high = Math.round(clamp(H * 0.075, 36, 56)), said = slabs[0].line, above = piece.line ? said.offsetHeight + 9 : 0, under = pad + above + piece.facts.length * 18.3 + 10, most = Math.max(...slabs.map(({ cells }) => cells.length));
+        const foot = under + (most ? most * high + 12 : 0);
+        const factsLeft = W - pad - FACTS, factsEnd = foot + (slabs[0].turn ? 32 : 4), sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -203,7 +230,8 @@
             slab.facts.textContent = piece.facts.join('\n');
             px(slab.line, { left: factsLeft, top: pad - 4 });
             px(slab.facts, { left: factsLeft, top: pad - 4 + above });
-            px(slab.keys, { left: factsLeft, top: under + 4 });
+            slab.buy.fit(factsLeft, under, FACTS, high);
+            if (slab.turn) px(slab.turn, { left: factsLeft, top: foot });
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -211,15 +239,13 @@
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = ({ piece, slabs }, W, H) => {
-        const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts } = slabs[0];
-        const keys = slabs.map((slab) => slab.keys).reduce((a, b) => (b.offsetWidth > a.offsetWidth ? b : a));          // the widest
+        const pad = 12, gap = edge, [first, ...more] = piece.facts, { facts, turn } = slabs[0], most = Math.max(...slabs.map(({ cells }) => cells.length)), deep = most ? Math.round(clamp(H * 0.075, 42, 52)) : 0;
         for (const { line } of slabs) px(line, { width: W - 2 * pad });
         // The words stand beside the buttons on as few lines as that takes, or above them if they must.
         const ways = [[first, more.join(', ')], [first, more.slice(0, -1).join(', '), more.at(-1)], piece.facts];
-        const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + keys.offsetWidth <= W - 2 * pad - 14; });
-        const beside = text !== undefined;
-        if (!beside) facts.textContent = ways[0].join('\n');
-        const written = facts.textContent, high = facts.offsetHeight - 4, button = keys.offsetHeight, below = pad + (beside ? Math.max(high, button) : high + button + 8), foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
+        const text = ways.map((way) => way.filter(Boolean).join('\n')).find((way) => { facts.textContent = way; return facts.offsetWidth + (turn ? turn.offsetWidth + 14 : 0) <= W - 2 * pad; });
+        if (text === undefined) facts.textContent = piece.facts.join('\n');
+        const written = facts.textContent, below = pad + facts.offsetHeight - 4 + (deep ? deep + 10 : 0), foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
         const name = Math.round(clamp(H - foot - gap - 28 - Math.max(...slabs.map(size)), Math.max(56, H * 0.2), H * 0.34));
@@ -227,8 +253,9 @@
         for (const slab of slabs) {
             slab.facts.textContent = written;
             px(slab.line, { left: pad, top: H - foot });
-            px(slab.facts, { left: pad, top: beside ? H - pad - high : H - below });
-            px(slab.keys, { left: beside ? W - pad - slab.keys.offsetWidth : pad, top: H - pad - button + 1 });
+            px(slab.facts, { left: pad, top: H - below });
+            slab.buy.fit(pad, H - pad - deep, W - 2 * pad, deep);
+            if (slab.turn) px(slab.turn, { left: W - pad - slab.turn.offsetWidth, top: H - pad - (deep ? deep + 10 : 0) - 15 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
@@ -432,7 +459,7 @@
         attend();
         said.textContent = shown()?.title || '';
         // Someone using the keyboard carries on inside what has just opened.
-        if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.querySelector('a, button') ?? shown().keys.firstElementChild : words[0].a).focus({ preventScroll: true });
+        if (before && before !== menuButton && stage.contains(before)) (row ? shown().still.querySelector('a, button') ?? shown().still.querySelector('.cell') ?? shown().opener : words[0].a).focus({ preventScroll: true });
     };
     const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => {
         if (open === now.open && (!rows[open] || at === rows[open].at)) return;
