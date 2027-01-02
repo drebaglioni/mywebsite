@@ -83,21 +83,36 @@ body {
 @media (prefers-reduced-motion: reduce) { #slabs * { transition: none !important; } }        /* straight there */
 
 .facts { margin: 0; white-space: pre; }
-.keys { display: flex; gap: 6px; }
-.keys > * {
-    position: relative;
+.line { margin: 0; text-wrap: balance; }
+.line:empty { display: none; }
+/* What can be done about a garment, on a strip of its own cloth, like the strips above and below it. */
+.buy { background: var(--dye) var(--cloth) 0 0 / var(--weave); color: var(--thread); }
+.cell {
+    position: absolute;
+    top: 0;
     margin: 0;
-    padding: 5px 9px 6px;
+    padding: 0;
     border: 0;
     border-radius: 0;
-    background: var(--ink);
-    color: var(--wall);
-    font: inherit;
-    text-decoration: none;
+    background: none;
+    color: inherit;
     cursor: pointer;
 }
-.keys button { min-width: 58px; }
-.keys > *::after { content: ""; position: absolute; inset: -9px -3px; }
+.cell .word { position: absolute; }
+.cell.is-shut { cursor: default; }
+.cell.is-shut .word { opacity: 0.55; }       /* it has been, and can't be pressed */
+.turn {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline 1px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+.turn::after { content: ""; position: absolute; inset: -12px -14px; }
 
 /* A label sticks out of the seam where the wall ends. */
 .seam {
@@ -133,6 +148,7 @@ body {
     width: min(600px, 100vw - 24px);
     max-width: none;
     max-height: calc(100dvh - 24px);
+    margin: auto;
     padding: 20px;
     border: 0;
     background: #e4e4e0;
@@ -152,14 +168,30 @@ body {
 .choice { aspect-ratio: 1; min-width: 0; margin: 0; padding: 12px; border: 0; background: none; cursor: pointer; }
 .choice img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px currentcolor; }
-.choice .set { display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; gap: 4px; height: 100%; pointer-events: none; }
+.choice:has(.set) { grid-column: span 2; aspect-ratio: auto; }
+.choice:has(.set) { display: grid; place-items: center; }
+.choice .set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 56%; pointer-events: none; }
 .choice .set img { height: auto; }
+/* It is buttoned on through its eyes. Unbuttoned it drops and they shut, and the buttons stay exactly where they were. */
+.choice:has(.dozes) { display: grid; align-items: center; }
+.choice .dozes { position: relative; display: block; width: 92%; margin: -22% auto 0; pointer-events: none; }
+.choice .dozes img { height: auto; }
+.choice .dozes img + img { position: absolute; left: -1%; top: 27.7%; width: 102.8%; opacity: 0; }
+.choice:focus-visible .dozes img { opacity: 0; }
+.choice:focus-visible .dozes img + img { opacity: 1; }
+/* Nobody can point at it with a finger, so it nods off once by itself. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+    .dozes img { animation: wakes 1.3s 0.9s step-end; }
+    .dozes img + img { animation: nods 1.3s 0.9s step-end; }
+}
+@keyframes wakes { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nods { from { opacity: 1; } to { opacity: 0; } }
 #picker button:focus-visible { outline: 3px solid currentcolor; outline-offset: 0; }
 
 /* The chess pieces, in the same place and at the same size, on dark cloth that shows their stitches. */
 #picker.is-chess { background: #1d4a57; color: #fff; }
-#picker .men { grid-template-columns: repeat(3, 1fr); }
-#picker .men .choice { display: grid; place-items: center; aspect-ratio: auto; padding: 0; color: inherit; }
+#picker .men { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, 1fr); }
+#picker .men .choice { display: grid; place-items: center; min-height: 0; aspect-ratio: auto; padding: 0; color: inherit; }
 #picker .men img { height: auto; }
 #picker:not(.is-chess) .men, #picker.is-chess .choices:not(.men) { visibility: hidden; }
 @media (max-width: 480px) {
@@ -169,7 +201,7 @@ body {
 @media (max-height: 480px) and (min-width: 481px) {
     #picker { padding: 14px; }
     .views { margin-top: 8px; }
-    .choices, #picker .men { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .choices, #picker .men { grid-template: none / repeat(6, 1fr); gap: 4px; }
 }
 
 .opener {
@@ -206,10 +238,58 @@ body {
 
 @media (hover: hover) {
     .choice:hover { background: #fff; }
+    .choice:hover .dozes img { opacity: 0; }
+    .choice:hover .dozes img + img { opacity: 1; }
     .men .choice:hover { background: #163a45; }
     .seam:hover > * { transform: translateX(4px); }
-    .keys > *:hover { background: var(--wall); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+    .buy .cell:not(.is-shut):hover { background: var(--thread); color: var(--dye); }
+    .turn:hover { text-decoration-thickness: 2px; }
+    #wait .cell:hover { background: var(--thread); color: var(--dye); border-color: var(--thread); }
     #links a:hover { background: var(--ink); color: var(--wall); }
 }
-.keys > *:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.turn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.cell:focus-visible { outline: 3px solid var(--thread); outline-offset: -6px; }
 #links a:focus-visible { background: var(--ink); color: var(--wall); }
+
+/* The waitlist is cut from the same cloth. Everything in it starts at one edge. */
+#wait {
+    width: min(420px, 100vw - 24px);
+    max-width: none;
+    margin: auto;
+    padding: 20px 22px 0;
+    border: 0;
+    background: var(--dye) var(--cloth) 0 0 / 360px;
+    color: var(--thread);
+}
+#wait::backdrop { background: rgb(0 0 0 / 0.6); }
+#wait h2 { margin: 0 70px 18px 0; font: inherit; }
+#wait .big { height: 60px; }
+#wait .big .word { display: block; }
+#wait form { margin-top: 20px; }
+#wait input {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid currentColor;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;            /* under 16 a phone zooms in on it */
+}
+#wait input::placeholder { color: inherit; opacity: 0.7; }
+#wait input:focus-visible { outline: none; border-bottom-width: 4px; }
+#wait p { margin: 18px 0 22px; overflow-wrap: anywhere; }
+#wait a { color: inherit; }
+#wait .cell { position: relative; display: block; width: calc(100% + 44px); height: 60px; margin: 0 -22px; background: none; color: inherit; border-top: 2px solid; }
+#wait .cell:disabled { opacity: 0.6; cursor: default; }
+#wait .cell:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+#wait .shut { position: absolute; top: 8px; right: 10px; margin: 0; padding: 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#wait .shut:focus-visible { outline: 2px solid currentColor; outline-offset: -7px; }
+#wait a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#wait [hidden] { display: none; }
+/* Up where the keyboard of a phone leaves it alone. */
+@media (max-width: 600px) { #wait { margin-top: 12px; } }
