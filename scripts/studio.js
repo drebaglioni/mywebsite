@@ -3,6 +3,8 @@
    Down is another garment. Across is another colour of the same one: a strip sweeps over it, and nothing else moves.
    Shut cloth says what it is: the garment's name along a bar, the colour's down a strip. All of it can be pressed.
    Left alone, the pile riffles, to show that there is more in it.
+   Labels are sewn into seams, so one sticks out of the edge of every wall. Pressing it asks which label somebody wants.
+   The one that is picked goes into the seam of every garment, and onto the waitlist.
    Needs scripts/letters.js (the lettering) and data/swag.json (the garments, and the colour of each wall). */
 (async () => {
     'use strict';
@@ -11,6 +13,7 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
+    const SEAM = { wide: 104, tall: [64, 58] };     // the most room a label in the seam may take
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -39,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270134').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270202').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -105,10 +108,10 @@
         };
         const ask = (name, colour, from) => {
             back = from;
-            what = { piece: name, colour: colour.name };
+            what = { piece: name, colour: colour.name, ...(picked && { label: picked.name }) };
             paint(el, colour);
             dress(el, colour);
-            title.textContent = `${name}, ${colour.name.toLowerCase()}`;
+            title.textContent = `${name}, ${colour.name.toLowerCase()}${picked ? `, with the ${picked.name} label` : ''}`;
             note.textContent = 'One email when you can buy it. Nothing else.';
             draw(false);
             send.disabled = false;
@@ -155,6 +158,7 @@
                 ratio: side.size[0] / side.size[1],
                 img: make('img', { src: side.image, alt: i ? `${alt}, back` : alt, draggable: false })
             }));
+            const seam = make('button', { type: 'button', className: 'seam' });
             const garment = make('div', { className: 'garment' }, sides[0].img, sides[1] && make('div', { className: 'cover' }, sides[1].img));
             const turn = sides[1] && make('button', { type: 'button', className: 'turn', textContent: 'Back' });
             const facts = make('p', { className: 'facts' });
@@ -190,7 +194,7 @@
             else if (link) { link.type = 'button'; link.addEventListener('click', (e) => act(link, e.isTrusted && !e.detail)); }
             const links = make('div', { className: 'links' }, link, turn);
             const line = make('p', { className: 'line', textContent: piece.line ?? '' });
-            const still = make('div', { className: 'still' }, name.svg, garment, buy, line, facts, links);
+            const still = make('div', { className: 'still' }, name.svg, garment, buy, line, facts, links, seam);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
@@ -229,7 +233,7 @@
             face(false);
             turn?.addEventListener('click', flip);
             if (!buy) garment.addEventListener('click', flip);
-            return { title, colour: colour.name, name, tag, hues, sides, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, buy, wear, links, still, inside, opener, el, strip, face };
+            return { title, colour: colour.name, name, tag, hues, sides, seam, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, buy, wear, links, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -240,6 +244,57 @@
     stage.append(...rows.map((row) => row.el));
     const words = [...links.children].map((a) => { const word = lettering(a.textContent); a.setAttribute('aria-label', a.textContent); a.replaceChildren(word.svg); return { a, fit: word.fit }; });
 
+    // ------------------------------------------------------------ the labels
+
+    const garments = rows.flatMap((row) => row.slabs), picture = (name, more) => make('img', { ...more, src: `assets/images/studio/labels/${name}.webp`, alt: '', draggable: false });
+    const asks = make('p'), [none, back, shut] = ['No label', 'Back', 'Close'].map((textContent) => make('button', { type: 'button', textContent }));
+    const choice = (one, ...pictures) => {
+        const el = make('button', { type: 'button', className: 'choice' }, ...pictures);
+        el.setAttribute('aria-label', `${one.name}. ${one.says}`);
+        return { one, el };
+    };
+    // The chess pieces share one place among the labels, and open into a set of their own, where there is cloth for their long stitches.
+    const chess = labels.find((one) => one.pieces);
+    const choices = labels.map((one) => choice(one, one === chess ? make('span', { className: 'set' }, ...chess.pieces.map(({ id }) => picture(id)))
+        : one.asleep ? make('span', { className: 'dozes' }, picture(one.id), picture(one.asleep)) : picture(one.id)));
+    const set = choices.find(({ one }) => one === chess).el;
+    const men = chess.pieces.map((one) => {
+        const img = picture(`${one.id}-stitched`, { loading: 'lazy' });
+        img.style.width = `${one.wide * 100}%`;
+        return choice(one, img);
+    });
+    const picker = make('dialog', { id: 'picker' }, make('header', {}, asks, none, back, shut),
+        make('div', { className: 'views' }, make('div', { className: 'choices' }, ...choices.map(({ el }) => el)), make('div', { className: 'choices men' }, ...men.map(({ el }) => el))));
+    picker.setAttribute('aria-label', 'Pick a label');
+    document.body.append(picker);
+
+    let picked = null;                          // the label somebody wants
+    let among = false;                          // whether the chess pieces are what is being shown
+    /** The one line of words: about the label that is pointed at, or the one that is picked. */
+    const tell = (one = among && !chess.pieces.includes(picked) ? chess : picked) => { asks.replaceChildren(...(one ? [make('b', { textContent: one.name }), ` ${one.says}`] : [make('b', { textContent: 'Pick a label' })])); };
+    const pick = (one) => {
+        picked = one;
+        for (const choice of [...choices, ...men]) choice.el.setAttribute('aria-pressed', String(choice.one === one));
+        set.setAttribute('aria-pressed', String(chess.pieces.includes(one)));
+        for (const { seam } of garments) {
+            seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
+            seam.replaceChildren(one ? picture(one.id) : make('span', { textContent: 'Pick a label' }));
+        }
+        try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
+        tell();
+    };
+    let kept = null;
+    try { kept = sessionStorage.getItem('label'); } catch { /* nothing kept */ }
+    pick([...labels.filter((one) => one !== chess), ...chess.pieces].find(({ id }) => id === kept) || null);
+    /** Shows all the labels, or only the chess pieces. */
+    const look = (at) => {
+        among = at;
+        picker.classList.toggle('is-chess', among);
+        none.hidden = among || !picked;
+        back.hidden = !among;
+        tell();
+    };
+
     // ------------------------------------------------------------ measuring
 
     // bar: the menu's own. lid: a shut garment next to the open one. sill: one that is further off, just an edge of its cloth.
@@ -249,12 +304,15 @@
     /** How high each bar stands while this row is open. What they leave is the open row's own. */
     const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
+    /** The label in the seam, where the wall ends: how far down, and the box it has to fit. */
+    const sew = ({ seam }, W, top, [width, height]) => { px(seam, { top, right: across - W }); seam.style.setProperty('--wide', `${width}px`); seam.style.setProperty('--high', `${height}px`); };
+
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
         const column = 150, factsLeft = W - edge - column, linked = slabs[0].links.offsetWidth > 0;      // a column for the words
         for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.facts.join('\n'); }
         const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
-        const factsEnd = under + (linked ? 24 : -8), sides = slabs.flatMap((slab) => slab.sides);
+        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide)), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -272,6 +330,7 @@
             px(slab.line, { left: factsLeft, top: edge - 4 });
             px(slab.facts, { left: factsLeft, top: edge - 4 + above });
             px(slab.links, { left: factsLeft, top: under });
+            sew(slab, W, seamTop, [SEAM.wide, seamHigh]);
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -300,6 +359,7 @@
             px(slab.facts, { left: pad, top: H - below });
             px(slab.links, { left: W - pad - slab.links.offsetWidth, top: H - pad - 15 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
+            sew(slab, W, top, SEAM.tall);
             hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
         }
     };
@@ -579,7 +639,7 @@
         if (!row || calm.matches || riffles > 2 || !left) return;
         const down = !known.down && now.open < rows.length - 1, across = !known.across && row.slabs.length > 1;
         if (down || across) quiet = setTimeout(() => {
-            if (hold || lifted || running.length || sheet.el.open || shown()?.buy?.matches('.is-shown, :focus-visible')) return;                       // busy after all: it listens again when that is over
+            if (hold || lifted || running.length || sheet.el.open || picker.open || shown()?.buy?.matches('.is-shown, :focus-visible')) return;        // busy after all: it listens again when that is over
             left--;
             riffle(down, across, !riffles++);
         }, [1500, 6000, 9000][riffles]);
@@ -624,6 +684,35 @@
         const gone = e.pointerType !== 'mouse' || (kind === 'pointerout' && !e.relatedTarget);     // a finger, or a mouse that left the window
         mouse = gone ? null : [e.clientX, e.clientY];
     }, true);
+    for (const { seam } of garments) seam.addEventListener('click', () => {
+        if (riffling) settle();
+        clearTimeout(quiet);
+        look(false);
+        picker.showModal();
+        (choices.find(({ el }) => el.getAttribute('aria-pressed') === 'true') || choices[0]).el.focus({ preventScroll: true });
+    });
+    for (const { one, el } of [...choices, ...men]) {
+        el.addEventListener('click', () => {
+            if (one === chess) {
+                look(true);
+                (men.find((man) => man.one === picked) || men[0]).el.focus({ preventScroll: true });
+                return;
+            }
+            pick(one);
+            picker.close();
+            // It is pushed out through the seam.
+            if (!calm.matches) shown()?.seam.firstElementChild.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { duration: SLAM, easing: FALL });
+        });
+        el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tell(one); });
+        el.addEventListener('pointerleave', () => tell());
+        el.addEventListener('focus', () => { if (el.matches(':focus-visible')) tell(one); });
+        el.addEventListener('blur', () => tell());
+    }
+    back.addEventListener('click', () => { look(false); set.focus({ preventScroll: true }); });
+    none.addEventListener('click', () => { pick(null); picker.close(); });
+    shut.addEventListener('click', () => picker.close());
+    picker.addEventListener('click', (e) => { if (e.target === picker) picker.close(); });      // beside it
+    picker.addEventListener('close', () => listen());
     menuButton.addEventListener('click', () => show(now.open === MENU ? last : MENU));
 
     // Taking hold of the cloth: up and down for the garments, sideways for the colours.
@@ -708,7 +797,7 @@
     }, { passive: false });
 
     addEventListener('keydown', (e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey || sheet.el.open) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || sheet.el.open || picker.open) return;
         const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (way && rows[now.open]) { e.preventDefault(); step(/Left|Right/.test(e.key), way); }
         if (e.key === 'Escape' && now.open === MENU) { show(last); menuButton.focus({ preventScroll: true }); }

@@ -9,7 +9,7 @@ Everything here is set in `data/swag.json`. After any change to it, raise the nu
 
 ## The waitlist
 
-Pointed at, or tapped, a garment is covered by its own cloth, which says Sold out and, under it, Join the waitlist. Pressing it opens the waitlist. People leave one email address, and the piece and colour are saved with it in a
+Pointed at, or tapped, a garment is covered by its own cloth, which says Sold out and, under it, Join the waitlist. Pressing it opens the waitlist. People leave one email address, and the piece, the colour and the label they picked, if any, are saved with it in a
 Supabase table made by `scripts/studio-waitlist.sql`. The page can only add to the list; it can't read it.
 `"waitlist": { "url": …, "key": … }` says where that is: the address ends in `/rest/v1/rpc/join_waitlist` and the key is the
 *publishable* one, which is meant to be public. Never put a secret key there. With no address, the button isn't shown.

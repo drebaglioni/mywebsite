@@ -5,6 +5,7 @@ create table public.waitlist (
     email text not null check (length(email) <= 254 and email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
     piece text not null check (length(piece) between 1 and 40),
     colour text not null check (length(colour) between 1 and 40),
+    label text check (length(label) between 1 and 40),          -- the one they picked, if they did
     joined_at timestamptz not null default now(),
     unique (email, piece, colour)
 );
@@ -12,18 +13,20 @@ create index waitlist_joined_at on public.waitlist (joined_at);
 alter table public.waitlist enable row level security;
 revoke all on public.waitlist from anon, authenticated;
 
-create function public.join_waitlist(email text, piece text, colour text) returns void
+create function public.join_waitlist(email text, piece text, colour text, label text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
     -- A machine that floods the form is stopped here.
     if (select count(*) from public.waitlist w where w.joined_at > now() - interval '1 hour') >= 500 then
         raise exception 'Too many at once';
     end if;
-    insert into public.waitlist (email, piece, colour) values (lower(trim(join_waitlist.email)), join_waitlist.piece, join_waitlist.colour)
-    on conflict do nothing;
+    -- Somebody who joins again keeps their place. A label they pick then takes the place of the one before.
+    insert into public.waitlist as w (email, piece, colour, label)
+    values (lower(trim(join_waitlist.email)), join_waitlist.piece, join_waitlist.colour, join_waitlist.label)
+    on conflict on constraint waitlist_email_piece_colour_key do update set label = coalesce(excluded.label, w.label);
 end $$;
-revoke all on function public.join_waitlist(text, text, text) from public, authenticated;
-grant execute on function public.join_waitlist(text, text, text) to anon;
+revoke all on function public.join_waitlist(text, text, text, text) from public, authenticated;
+grant execute on function public.join_waitlist(text, text, text, text) to anon;
 
 -- What keeps a free project from being paused: .github/workflows/waitlist-awake.yml calls stay_awake a few times a day,
 -- and it only notes when.

@@ -320,5 +320,101 @@
         }
       ]
     }
+  ],
+  "labels": [
+    {
+      "id": "typo",
+      "name": "Typo",
+      "says": "Misspelled by machine, fixed by hand"
+    },
+    {
+      "id": "found",
+      "name": "Lost property",
+      "says": "If found, please wear"
+    },
+    {
+      "id": "button",
+      "name": "Spare button",
+      "says": "It sews itself on"
+    },
+    {
+      "id": "stare",
+      "name": "Stare",
+      "says": "It says my name"
+    },
+    {
+      "id": "awake",
+      "name": "Awake",
+      "says": "Unbutton it and it sleeps",
+      "asleep": "asleep"
+    },
+    {
+      "id": "sewn",
+      "name": "Hand-sewn stare",
+      "says": "Whoever sews it picks where it looks"
+    },
+    {
+      "id": "board",
+      "name": "Chessboard",
+      "says": "Eight letters, eight squares"
+    },
+    {
+      "id": "half",
+      "name": "Half a board",
+      "says": "32 squares, the cloth is the rest"
+    },
+    {
+      "id": "walk",
+      "name": "Knight’s walk",
+      "says": "One thread, all 64 squares"
+    },
+    {
+      "id": "moved",
+      "name": "It moved",
+      "says": "It left its old stitches behind"
+    },
+    {
+      "id": "chess",
+      "name": "Chess pieces",
+      "says": "Six to choose from",
+      "pieces": [
+        {
+          "id": "pawn",
+          "name": "Pawn",
+          "says": "Forward, never back",
+          "wide": 0.399
+        },
+        {
+          "id": "knight",
+          "name": "Knight",
+          "says": "Two up, one across",
+          "wide": 0.702
+        },
+        {
+          "id": "bishop",
+          "name": "Bishop",
+          "says": "Diagonals only",
+          "wide": 0.978
+        },
+        {
+          "id": "rook",
+          "name": "Rook",
+          "says": "Straight lines only",
+          "wide": 0.827
+        },
+        {
+          "id": "queen",
+          "name": "Queen",
+          "says": "Any way, as far as she likes",
+          "wide": 0.859
+        },
+        {
+          "id": "king",
+          "name": "King",
+          "says": "Any way, one step",
+          "wide": 0.578
+        }
+      ]
+    }
   ]
 }
