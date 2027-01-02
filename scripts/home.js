@@ -7,6 +7,7 @@
     const stage = document.querySelector('.stage');
     const name = document.querySelector('.name');
     const header = document.querySelector('.site-header');
+    const sun = header.querySelector('.sun');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const MARKS = 16; // how many recent pointer movements are still stirring the dots
@@ -37,7 +38,6 @@
         uniform float uTime;
         uniform float uDot;            // how wide a dot is at full ink
         uniform float uReach;
-        uniform vec4 uMenu;            // left, top, right, bottom
         uniform vec2 uLamp;            // the top of the name, and how far up its light reaches
         uniform vec4 uMarks[${MARKS}]; // where the pointer passed, and which way
 
@@ -193,11 +193,9 @@
             tone = mix(max(tone, glow * 0.62), 0.62, free);
             vGlow = mix(min(1.0, glow * 1.7), 0.35 * close, free);
             float front = mix(smoothstep(-0.3, 0.05, facing.z), 0.7, free);
-            // The dots thin out behind the menu so its letters stay readable.
-            vec2 off = max(max(uMenu.xy - spot, spot - uMenu.zw), 0.0);
             vAlpha = front * mix(0.35, 1.0, smoothstep(0.02, 0.3, tone)) * mix(1.0, 0.6, pull)
                 * mix(1.0, smoothstep(0.0, 0.05, life) * (1.0 - life * life), leaves)
-                * smoothstep(0.0, 0.6, uArrive) * (1.0 - behind) * mix(0.16, 1.0, smoothstep(0.0, 40.0, length(off)))
+                * smoothstep(0.0, 0.6, uArrive) * (1.0 - behind)
                 * (1.0 - mix(aFromShade.z * uSparse.x, aToShade.z * uSparse.y, over));
             if (vAlpha < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
             vTone = tone;
@@ -238,8 +236,6 @@
     const seeds = Float32Array.from({ length: DOTS * 3 }, Math.random);
     let uniform = null;
     let place = null;
-    let menu = null; // left, top, right, bottom
-    let menuGoal = null;
     let seedBuffer = null;
     let buffers = {};
     let notes = null; // where the near side of each thing is noted down
@@ -363,6 +359,7 @@
     let last = 0;
     let frame = 0;
     let grip = null;
+    let thrown = false; // the last press moved something
     let pointer = null;
     let untilChange = 18;
     let slow = 0;
@@ -553,7 +550,6 @@
     function render() {
         gl.uniform1f(uniform.uTime, time);
         gl.uniform4fv(uniform.uMarks, markData);
-        gl.uniform4fv(uniform.uMenu, menu);
         gl.clear(gl.COLOR_BUFFER_BIT);
         shown.filter((body) => strung[body.now.kind]).forEach((body, i) => { // from the front to the back
             const centre = centreOf(body);
@@ -611,7 +607,6 @@
         // Small steps keep the physics steady when the screen is slow.
         const steps = Math.ceil(seconds / 0.02) || 1;
         for (let i = 0; i < steps; i += 1) move(seconds / steps);
-        menu = menu.map((side, i) => side + (menuGoal[i] - side) * (1 - Math.exp(-seconds * 7)));
         render();
     }
 
@@ -661,27 +656,18 @@
         gl.uniform2f(uniform.uLamp, above, height * 0.54);
         sizeNotes();
         gl.uniform1f(uniform.uReach, (innerWidth <= 760 ? 44 : 64) ** 2);
-        findMenu();
         fetchAhead();
         if (reducedMotion.matches) drawStill();
+        else if (header.classList.contains('is-open')) render(); // resting under the menu, but not wiped
     }
 
-    // The dots make room for the menu, whether it is the pawn or the words.
-    function findMenu() {
-        const [pawn, words] = [header.querySelector('.pawn'), header.querySelector('.site-links')].map((part) => part.getBoundingClientRect());
-        const open = header.classList.contains('is-open') || (header.classList.contains('is-arriving') && width > 760);
-        menuGoal = [open ? Math.min(pawn.left, words.left) : pawn.left, open ? Math.min(pawn.top, words.top) : pawn.top, pawn.right, open ? Math.max(pawn.bottom, words.bottom) : pawn.bottom];
-        menu = menu || menuGoal.slice();
-        if (!reducedMotion.matches) return;
-        menu = menuGoal.slice();
-        if (shown.length) render();
-    }
+    const onSun = (event) => Math.hypot(event.clientX - sun.offsetLeft - sun.offsetWidth / 2, event.clientY - sun.offsetTop - sun.offsetWidth / 2) < sun.offsetWidth / 2;
 
     function updateMotion() {
         cancelAnimationFrame(frame);
         if (reducedMotion.matches) {
             drawStill();
-        } else if (!document.hidden) {
+        } else if (!document.hidden && !header.classList.contains('is-open')) {
             last = performance.now();
             frame = requestAnimationFrame(animate);
         }
@@ -723,7 +709,8 @@
         const { body, moved } = grip;
         grip = null;
         document.body.classList.remove('is-dragging');
-        if (event.type === 'pointerup' && moved < 8) breakUp(body);
+        thrown = moved >= 8;
+        if (event.type === 'pointerup' && !thrown && !onSun(event)) breakUp(body);
     }
 
     document.addEventListener('pointermove', (event) => {
@@ -732,7 +719,9 @@
         const dx = event.clientX - from.x;
         const dy = event.clientY - from.y;
         pointer = { x: event.clientX, y: event.clientY };
-        if (reducedMotion.matches) return;
+        const sunny = !grip && onSun(event); // there, only the sun answers
+        document.body.classList.toggle('is-on-sun', sunny && event.pointerType === 'mouse');
+        if (reducedMotion.matches || sunny || header.classList.contains('is-open')) return;
 
         const found = grip ? { body: grip.body, deep: 1 } : under(event);
         if (found) {
@@ -769,6 +758,7 @@
     document.documentElement.addEventListener('pointerleave', lose);
 
     canvas.addEventListener('pointerdown', (event) => {
+        thrown = false;
         const found = !reducedMotion.matches && !grip && under(event);
         if (!found) return;
         const centre = centreOf(found.body);
@@ -779,6 +769,8 @@
     });
     canvas.addEventListener('pointerup', letGo);
     canvas.addEventListener('pointercancel', letGo);
+    // The sun is behind the things, but a press on it always counts, whatever stands in front.
+    canvas.addEventListener('click', (event) => { if (!thrown && onSun(event)) sun.click(); });
 
     canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
@@ -791,11 +783,12 @@
     });
 
     addEventListener('resize', resize, { passive: true });
-    header.addEventListener('menuchange', findMenu);
+    header.addEventListener('menuchange', updateMotion);
     document.addEventListener('visibilitychange', updateMotion);
     reducedMotion.addEventListener('change', updateMotion);
-    document.fonts.ready.then(resize); // the menu changes width when its typeface arrives
+    document.fonts.ready.then(resize); // the name changes height when its typeface arrives
 
+    stage.classList.add('is-adrift');
     resize();
     updateMotion();
 })();
