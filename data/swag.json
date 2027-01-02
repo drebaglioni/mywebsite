@@ -3,7 +3,7 @@
     "wall": "#000000",
     "ink": "#ffffff"
   },
-  "waitlist": { "url": "", "key": "" },
+  "waitlist": { "url": "https://ciahkmnonrwxpwqijqvz.supabase.co/rest/v1/rpc/join_waitlist", "key": "sb_publishable_IF-ytKQSaBS67-KwVjp0hQ_hSGGx9fG" },
   "pieces": [
     {
       "name": "Moses",
