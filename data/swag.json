@@ -9,7 +9,7 @@
       "name": "Octo",
       "what": "hooded running jacket",
       "line": "Octopus-inspired running jacket. High performance.",
-      "facts": [],
+      "facts": ["Water-resistant shell", "Zip pockets", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
@@ -40,11 +40,8 @@
     {
       "name": "Moses",
       "what": "knit sweater",
-      "facts": [
-        "Knit sweater",
-        "600–650 g",
-        "S to XL"
-      ],
+      "line": "Knit sweater",
+      "facts": ["600–650 g", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
@@ -84,12 +81,8 @@
     {
       "name": "Nido",
       "what": "cropped pullover",
-      "facts": [
-        "Cropped pullover",
-        "60% wool",
-        "40% polyester",
-        "S to XL"
-      ],
+      "line": "Cropped pullover",
+      "facts": ["60% wool", "40% polyester", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
@@ -191,11 +184,7 @@
       "what": "cotton cap",
       "line": "Coding is easy.",
       "says": "make no mistakes",
-      "facts": [
-        "Cotton cap",
-        "Metal buckle",
-        "One size"
-      ],
+      "facts": ["Cotton", "Metal buckle", "One size"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
@@ -275,10 +264,8 @@
     {
       "name": "SF",
       "what": "hoodie",
-      "facts": [
-        "Hoodie",
-        "2022"
-      ],
+      "line": "Hoodie, 2022",
+      "facts": [],
       "order": { "open": false, "shut": "Sold out", "price": "", "waitlist": false },
       "colours": [
         {
@@ -302,10 +289,8 @@
     {
       "name": "of 376",
       "what": "embroidered hoodie",
-      "facts": [
-        "Embroidered hoodie",
-        "2021"
-      ],
+      "line": "Embroidered hoodie, 2021",
+      "facts": [],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {

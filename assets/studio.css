@@ -85,7 +85,22 @@ body {
 .facts { margin: 0; white-space: pre; }
 .line { margin: 0; text-wrap: balance; }
 .line:empty { display: none; }
-/* Pointed at, a garment is covered by its own cloth, pulled up inside its outline, and the cloth says what can be done. */
+/* Its details come up on the same cloth. */
+.tell {
+    overflow: hidden;
+    visibility: hidden;
+    color: var(--thread);
+    cursor: pointer;
+    -webkit-mask: var(--shape) 0 0 / 100% 100% no-repeat;
+    mask: var(--shape) 0 0 / 100% 100% no-repeat;
+    pointer-events: none;
+    transition: visibility 0s 720ms;
+}
+.tell.is-shown { visibility: visible; pointer-events: auto; transition: none; }
+.told { position: absolute; margin: 0; line-height: 1.3; white-space: nowrap; }
+.told span { display: block; }
+
+/* Pointed at, a garment turns into its own cloth, and the cloth says what can be done. */
 .buy {
     overflow: hidden;
     margin: 0;
@@ -103,9 +118,11 @@ body {
     position: absolute;
     inset: 0;
     background: var(--dye) var(--cloth) 0 0 / var(--weave);
-    transform: translateY(101%);
-    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity: 0;
+    transition: opacity 600ms 120ms ease-in-out;
 }
+/* The garment sinks into its own colour, and only then come the words. They go first, so two sets of words never mix. */
+.sheet > * { opacity: 0; transition: opacity 160ms ease-out; }
 .sheet .word { position: absolute; }
 .join {                                     /* a link under the big word, not more of the same */
     position: absolute;
@@ -115,7 +132,8 @@ body {
     text-decoration-thickness: max(1px, 0.07em);
     text-underline-offset: 0.24em;
 }
-.buy:is(.is-shown, :focus-visible) .sheet { transform: none; }
+:is(.buy:is(.is-shown, :focus-visible), .tell.is-shown) .sheet { opacity: 1; transition: opacity 750ms ease-in-out; }
+:is(.buy:is(.is-shown, :focus-visible), .tell.is-shown) .sheet > * { opacity: 1; transition: opacity 450ms 400ms ease-in-out; }
 .links { display: flex; gap: 18px; }
 @media (hover: hover) { .does { display: none; } }          /* a mouse finds it on the garment */
 .turn {

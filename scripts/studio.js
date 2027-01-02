@@ -148,8 +148,8 @@
     })();
 
     const rows = pieces.map((piece) => {
-        const { order } = piece, stands = order?.open ? order.price : order?.shut;
-        if (stands) piece.facts.push(stands);
+        const { order } = piece;
+        piece.stands = (order?.open ? order.price : order?.shut) ?? '';
         const slabs = piece.colours.map((colour) => {
             const title = `${piece.name}, ${colour.name.toLowerCase()}`;
             const alt = `${colour.name} ${piece.what}${piece.says ? ` that says “${piece.says}”` : ''}`;
@@ -182,6 +182,7 @@
                     if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 24) buy.classList.add('is-shown');
                 });
                 buy.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') buy.show(false); });
+                buy.addEventListener('focus', () => open(false));
                 buy.addEventListener('click', (e) => {
                     const keyed = e.isTrusted && !e.detail;
                     if (keyed || buy.classList.contains('is-shown')) { act(buy, keyed); return; }
@@ -192,9 +193,24 @@
             const link = does && make(pay ? 'a' : 'button', { className: 'turn does', textContent: does });
             if (pay) link.href = pay;
             else if (link) { link.type = 'button'; link.addEventListener('click', (e) => act(link, e.isTrusted && !e.detail)); }
-            const links = make('div', { className: 'links' }, link, turn);
+            // The plain details are tucked away. They come up on the same cloth when they are asked for.
+            const more = piece.facts.length > 0 && make('button', { type: 'button', className: 'turn more', textContent: 'Details' });
+            const told = more && make('p', { className: 'told' }), tell = more && make('div', { className: 'tell' }, make('div', { className: 'sheet' }, told));
+            const open = (on) => {
+                if (!more) return;
+                if (on) buy?.show(false);                                       // never both at once
+                tell.classList.toggle('is-shown', on);
+                more.setAttribute('aria-expanded', String(on));
+            };
+            if (more) {
+                told.append(...piece.facts.map((fact) => make('span', { textContent: fact })));
+                more.addEventListener('click', () => open(!tell.classList.contains('is-shown')));
+                tell.addEventListener('click', () => open(false));
+                open(false);
+            }
+            const links = make('div', { className: 'links' }, more, link, turn);
             const line = make('p', { className: 'line', textContent: piece.line ?? '' });
-            const still = make('div', { className: 'still' }, name.svg, garment, buy, line, facts, links, seam);
+            const still = make('div', { className: 'still' }, name.svg, garment, buy, tell, line, facts, links, seam);
             const inside = make('div', { className: 'in' }, still);
             const opener = make('button', { type: 'button', className: 'opener' });
             opener.setAttribute('aria-label', title);
@@ -213,12 +229,19 @@
             /** Lays the cloth over the side that shows. */
             const wear = () => {
                 const side = sides[+el.classList.contains('is-turned')], { box, reach } = side;
-                if (!buy || !box) return;
+                if (!box) return;
                 const { x, y, wide } = reach.mid ?? { x: 0.5, y: 0.55, wide: 0.6 }, width = Math.round(box.width * Math.min(0.56, wide * 0.84));
-                const high = Math.round(width / window.blockWidth(mark.text, 1) * 1.5), size = Math.max(14, Math.round(high * 0.36)), gap = Math.round(size * 1.1);
+                const high = Math.round(width / window.blockWidth('Sold out', 1) * 1.5), size = Math.max(14, Math.round(high * 0.36)), gap = Math.round(size * 1.1);
                 const left = Math.round(box.width * x - width / 2), top = Math.round(box.height * y - (high + (join ? gap + size : 0)) / 2);
-                px(buy, box);
-                buy.style.setProperty('--shape', `url("${new URL(side.img.src, document.baseURI)}")`);
+                for (const over of [buy, tell]) if (over) {
+                    px(over, box);
+                    over.style.setProperty('--shape', `url("${new URL(side.img.src, document.baseURI)}")`);
+                }
+                if (more) {
+                    told.style.fontSize = `${Math.max(14, Math.round(high * 0.44))}px`;
+                    px(told, { left: box.width * x - told.offsetWidth / 2, top: box.height * y - told.offsetHeight / 2 });
+                }
+                if (!buy) return;
                 mark.fit(left, top, width, high);
                 if (join) { px(join, { left, top: top + high + gap }); join.style.fontSize = `${size}px`; }
             };
@@ -233,7 +256,7 @@
             face(false);
             turn?.addEventListener('click', flip);
             if (!buy) garment.addEventListener('click', flip);
-            return { title, colour: colour.name, name, tag, hues, sides, seam, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, buy, wear, links, still, inside, opener, el, strip, face };
+            return { title, colour: colour.name, name, tag, hues, sides, seam, ratio: Math.max(...sides.map((side) => side.ratio)), cloth: colour.cloth.image, tall: colour.front.size[1], garment, line, facts, buy, wear, open, links, still, inside, opener, el, strip, face };
         });
         const el = make('div', { className: 'row' }, ...slabs.map((slab) => slab.el), ...slabs.map((slab) => slab.strip));
         el.setAttribute('role', 'group');
@@ -338,8 +361,8 @@
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
-        const column = 150, factsLeft = W - edge - column, linked = slabs[0].links.offsetWidth > 0;      // a column for the words
-        for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.facts.join('\n'); }
+        const linked = slabs[0].links.offsetWidth, column = Math.max(150, linked), factsLeft = W - edge - column;      // a column for the words
+        for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.stands; }
         const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
         const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide[1])), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
         // The biggest garment that clears the words, with room for a name.
@@ -367,16 +390,9 @@
 
     /** One garment on a tall screen: its name across the top, the words along the bottom. */
     const layTall = ({ piece, slabs }, W, H) => {
-        const pad = edge, gap = edge, [first, ...more] = piece.facts, { facts, links } = slabs[0], beside = links.offsetWidth && links.offsetWidth + 14;
+        const pad = edge, gap = edge, { facts } = slabs[0];
         for (const { line } of slabs) px(line, { width: W - 2 * pad });
-        // The words take as few lines as they can, and the last one leaves room for the links.
-        const fits = (words, room) => { facts.textContent = words.join(', '); return facts.offsetWidth <= room; }, lines = [[first]];
-        for (const word of more) {
-            if (lines.length > 1 && fits([...lines.at(-1), word], W - 2 * pad)) lines.at(-1).push(word);
-            else lines.push([word]);
-        }
-        if (lines.at(-1).length > 1 && !fits(lines.at(-1), W - 2 * pad - beside)) lines.push([lines.at(-1).pop()]);
-        facts.textContent = lines.map((line) => line.join(', ')).join('\n');
+        facts.textContent = piece.stands;
         const written = facts.textContent, below = pad + facts.offsetHeight - 4, foot = below + (piece.line ? slabs[0].line.offsetHeight + 5 : 0);
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
@@ -521,7 +537,7 @@
         pace(0);
         rows.forEach((row) => row.slabs.forEach((slab) => {
             slab.still.style.visibility = '';
-            if (slab !== shown()) { slab.face(false); slab.buy?.show(false); }  // a garment shuts on its front
+            if (slab !== shown()) { slab.face(false); slab.buy?.show(false); slab.open(false); }  // a garment shuts on its front
         }));
     };
 
@@ -668,7 +684,7 @@
         if (!row || calm.matches || riffles > 2 || !left) return;
         const down = !known.down && now.open < rows.length - 1, across = !known.across && row.slabs.length > 1;
         if (down || across) quiet = setTimeout(() => {
-            if (hold || lifted || running.length || sheet.el.open || picker.open || shown()?.buy?.matches('.is-shown, :focus-visible')) return;        // busy after all: it listens again when that is over
+            if (hold || lifted || running.length || sheet.el.open || picker.open || shown()?.still.querySelector('.is-shown, .buy:focus-visible')) return;        // busy after all: it listens again when that is over
             left--;
             riffle(down, across, !riffles++);
         }, [1500, 6000, 9000][riffles]);
@@ -793,9 +809,10 @@
     stage.addEventListener('pointerup', letGo);
     stage.addEventListener('pointercancel', letGo);
     // A press that lands in the middle of the riffle was meant for what was there before it.
-    const PRESSED = 'button, a, .buy, .can-turn';
+    const PRESSED = 'button, a, .buy, .tell, .can-turn';
     addEventListener('pointerdown', (e) => {
         if (!e.target.closest?.('.buy')) shown()?.buy?.show(false);
+        if (!e.target.closest?.('.tell, .more')) shown()?.open(false);
         meant = undefined;
         if (!riffling) return;
         settle();
