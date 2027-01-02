@@ -40,7 +40,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270126').then((r) => r.json());
+    const { menu: night, waitlist, pieces } = await fetch('data/swag.json?v=20270127').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -128,8 +128,8 @@
             const facts = make('p', { className: 'facts' });
             // Orders are taken only when the garment is open for them and this colour has somewhere to pay. See README-studio-orders.md.
             const { order } = piece, pay = order?.open && /^https:\/\//.test(colour.order ?? '') && colour.order;
-            const buy = order && (pay ? make('a', { className: 'order', href: pay, textContent: `Order ${order.price}` }) : make('span', { className: 'order is-shut', textContent: order.shut }));
-            const wait = !pay && waitlist?.url && make('button', { type: 'button', textContent: 'Waitlist' });
+            const buy = order && (pay ? make('a', { className: 'order', href: pay, textContent: `Order ${order.price}` }) : make('span', { className: 'order is-shut', tabIndex: -1, textContent: order.shut }));
+            const wait = !pay && order?.waitlist !== false && waitlist?.url && make('button', { type: 'button', textContent: 'Waitlist' });
             if (wait) wait.addEventListener('click', () => sheet.ask(piece.name, colour));
             const line = make('p', { className: 'line', textContent: piece.line ?? '' });
             const keys = make('div', { className: 'keys' }, buy, turn, wait);
@@ -432,7 +432,7 @@
         attend();
         said.textContent = shown()?.title || '';
         // Someone using the keyboard carries on inside what has just opened.
-        if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.querySelector('a, button') : words[0].a).focus({ preventScroll: true });
+        if (before && before !== menuButton && stage.contains(before)) (row ? shown().keys.querySelector('a, button') ?? shown().keys.firstElementChild : words[0].a).focus({ preventScroll: true });
     };
     const show = (open, at = rows[open]?.at, way = 1, ms = SLAM) => {
         if (open === now.open && (!rows[open] || at === rows[open].at)) return;

@@ -13,6 +13,7 @@ A piece that is shut has a Waitlist button. People leave one email address, and 
 Supabase table made by `scripts/studio-waitlist.sql`. The page can only add to the list; it can't read it.
 `"waitlist": { "url": …, "key": … }` says where that is: the address ends in `/rest/v1/rpc/join_waitlist` and the key is the
 *publishable* one, which is meant to be public. Never put a secret key there. With no address, the button isn't shown.
+A piece with `"waitlist": false` in its `"order"`, such as SF, only says that it is sold out.
 
 A free Supabase project is paused when nobody uses it for about a week. Sign-ups then fail, and the page offers an email instead.
 

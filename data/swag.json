@@ -280,7 +280,7 @@
         "Hoodie",
         "2022"
       ],
-      "order": { "open": false, "shut": "Sold out", "price": "" },
+      "order": { "open": false, "shut": "Sold out", "price": "", "waitlist": false },
       "colours": [
         {
           "name": "Black",
