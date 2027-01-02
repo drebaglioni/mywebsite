@@ -13,7 +13,7 @@
     const SLAM = 360;                           // ms for one move
     const FALL = 'cubic-bezier(0.5, 0, 0.88, 0.5)';     // gathers speed, then stops dead
     const LIFT = 14;                            // px that cloth opens by when it is pointed at
-    const SEAM = { wide: 104, tall: [64, 58] };     // the most room a label in the seam may take
+    const SEAM = { wide: 210, tall: 124 };     // the most room a label in the seam may take
 
     const stage = document.getElementById('slabs'), menu = document.getElementById('menu');
     const menuButton = document.getElementById('menu-button'), links = document.getElementById('links');
@@ -42,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270210').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270211').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -331,7 +331,7 @@
         set.setAttribute('aria-pressed', String(chess.pieces.includes(one)));
         for (const { seam } of garments) {
             seam.setAttribute('aria-label', one ? `Label: ${one.name}. Change it` : 'Pick a label');
-            seam.replaceChildren(one ? picture(one.id) : make('span', { textContent: 'Pick a label' }));
+            seam.replaceChildren(one ? picture(`${one.id}-large`) : picture('pick'));
         }
         try { if (one) sessionStorage.setItem('label', one.id); else sessionStorage.removeItem('label'); } catch { /* it is only forgotten */ }
     };
@@ -356,15 +356,17 @@
     /** How high each bar stands while this row is open. What they leave is the open row's own. */
     const bars = (open) => rows.map((_, i) => (i === open ? 0 : Math.abs(i - open) === 1 ? lid : sill));
 
-    /** The label in the seam, where the wall ends: how far down, and the box it has to fit. */
-    const sew = ({ seam }, W, top, [width, height]) => { px(seam, { top, right: across - W }); seam.style.setProperty('--wide', `${width}px`); seam.style.setProperty('--high', `${height}px`); };
+    /** The label in the seam, where the wall ends: how far down, or how far up, and the box it has to fit. */
+    const sew = ({ seam }, W, at, [width, height]) => { px(seam, { ...at, right: across - W }); seam.style.setProperty('--wide', `${width}px`); seam.style.setProperty('--high', `${height}px`); };
 
     /** One garment on a wide screen: its name from top to bottom, the garment beside it, the words top right. */
     const layWide = ({ piece, slabs }, W, H) => {
         const linked = slabs[0].links.offsetWidth, column = Math.max(150, linked), factsLeft = W - edge - column;      // a column for the words
         for (const { line, facts } of slabs) { px(line, { width: column }); facts.textContent = piece.stands; }
         const pad = Math.round(clamp(H * 0.05, 14, 48)), above = piece.line ? slabs[0].line.offsetHeight + 9 : 0, under = edge - 4 + above + slabs[0].facts.offsetHeight + 12;
-        const seamTop = under + (linked ? 34 : 4), seamHigh = Math.round(clamp(H - seamTop - 10, 48, SEAM.wide)), factsEnd = seamTop + seamHigh + 8, sides = slabs.flatMap((slab) => slab.sides);
+        const factsEnd = under + (linked ? 34 : 4), sides = slabs.flatMap((slab) => slab.sides);
+        // The label is sewn in at the foot of the wall, well away from the words.
+        const low = Math.round(clamp(H * 0.045, 10, 30)), seamHigh = Math.round(Math.min(SEAM.wide * 0.9, H - low - factsEnd - 24)), seamWide = Math.round(Math.min(W * 0.16, SEAM.wide, seamHigh * 1.39));
         // The biggest garment that clears the words, with room for a name.
         let height = H - 2 * pad, wide, name, from, to;
         for (;; height *= 0.985) {
@@ -372,7 +374,8 @@
             const top = (H - height) / 2;
             // Measured from the middle of the garment, so every colour of it, front and back, clears the words.
             const reach = Math.max(...sides.map((side) => (side.reach((factsEnd - top) / height) - 0.5) * side.ratio * height));
-            to = Math.min(W - pad * 0.7 - wide / 2, factsLeft - 22 - reach);
+            const whole = Math.max(...sides.map((side) => (side.reach((H - low - top) / height) - 0.5) * side.ratio * height));
+            to = Math.min(W - pad * 0.7 - wide / 2, factsLeft - 22 - reach, W - seamWide - 24 - whole);
             name = Math.min(W * 0.36, to - wide / 2 - pad * 0.8 - edge);
             if (name >= W * 0.22 || height < H * 0.45) break;
         }
@@ -382,7 +385,7 @@
             px(slab.line, { left: factsLeft, top: edge - 4 });
             px(slab.facts, { left: factsLeft, top: edge - 4 + above });
             px(slab.links, { left: factsLeft, top: under });
-            sew(slab, W, seamTop, [SEAM.wide, seamHigh]);
+            sew(slab, W, { bottom: down - H + low }, [seamWide, seamHigh]);
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
@@ -397,15 +400,19 @@
         // As wide as the wall lets it be. The name takes whatever height is left over.
         const wide = W - 16, size = (slab) => wide / Math.max(...slabs.map((other) => other.ratio).filter((ratio) => Math.abs(ratio - slab.ratio) < 0.05));
         const name = Math.round(clamp(H - foot - gap - 28 - Math.max(...slabs.map(size)), Math.max(56, H * 0.2), H * 0.34));
-        const top = gap + name + 14, end = H - foot - 10;
+        const top = gap + name + 14, end = H - foot - 10, seamWide = Math.round(Math.min(W * 0.31, SEAM.tall)), seamHigh = Math.round(seamWide * 0.8);
         for (const slab of slabs) {
             slab.facts.textContent = written;
             px(slab.line, { left: pad, top: H - foot });
             px(slab.facts, { left: pad, top: H - below });
             px(slab.links, { left: W - pad - slab.links.offsetWidth, top: H - pad - 15 });
             slab.name.fit(gap, gap, W - 2 * gap, name);
-            sew(slab, W, top, SEAM.tall);
-            hang(slab, W / 2, (top + end) / 2, Math.min(end - top, size(slab)), W, top, end);
+            sew(slab, W, { top }, [seamWide, seamHigh]);
+            // It hangs in the middle if it clears the label there. If not it hangs lower, and then it gets smaller.
+            const clears = (y, height) => slab.sides.every((side) => W / 2 + (side.reach((top + seamHigh + 4 - y + height / 2) / height) - 0.5) * side.ratio * height < W - seamWide - 4);
+            let height = Math.min(end - top, size(slab)), y = (top + end) / 2;
+            while (!clears(y, height) && height > (end - top) * 0.6) { if (y + height / 2 < end) y += 2; else { height *= 0.985; y = end - height / 2; } }
+            hang(slab, W / 2, y, height, W, top, end);
         }
     };
 
@@ -684,7 +691,7 @@
         if (!row || calm.matches || riffles > 2 || !left) return;
         const down = !known.down && now.open < rows.length - 1, across = !known.across && row.slabs.length > 1;
         if (down || across) quiet = setTimeout(() => {
-            if (hold || lifted || running.length || sheet.el.open || picker.open || shown()?.still.querySelector('.is-shown, .buy:focus-visible')) return;        // busy after all: it listens again when that is over
+            if (hold || lifted || running.length || sheet.el.open || picker.open || shown()?.still.querySelector('.is-shown, .buy:focus-visible, .seam:hover')) return;        // busy after all: it listens again when that is over
             left--;
             riffle(down, across, !riffles++);
         }, [1500, 6000, 9000][riffles]);
@@ -753,7 +760,10 @@
             pick(one);
             picker.close();
             // Once the popup is gone it is pushed out through the seam, slowly enough to be seen.
-            if (!calm.matches) shown()?.seam.firstElementChild.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { delay: 200, duration: 900, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' });
+            if (calm.matches || !shown()) return;
+            const label = shown().seam.firstElementChild, slide = label.animate([{ transform: 'translateX(105%)' }, { transform: 'none' }], { delay: 200, duration: 900, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' });
+            slide.pause();
+            label.decode().catch(() => {}).then(() => slide.play());
         });
         el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && big !== it && !el.dataset.over) { el.dataset.over = 1; later(it, 80); } });
         el.addEventListener('pointerleave', (e) => { delete el.dataset.over; if (e.pointerType === 'mouse') later(null, 140); });
