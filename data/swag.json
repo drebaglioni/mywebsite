@@ -81,8 +81,8 @@
     {
       "name": "Nido",
       "what": "cropped pullover",
-      "line": "Cropped pullover",
-      "facts": ["60% wool", "40% polyester", "S to XL"],
+      "line": "Cropped pullover, brushed on the inside.",
+      "facts": ["French terry", "60% wool", "40% polyester", "S to XL"],
       "order": { "open": false, "shut": "Sold out", "price": "" },
       "colours": [
         {
