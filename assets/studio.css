@@ -85,23 +85,33 @@ body {
 .facts { margin: 0; white-space: pre; }
 .line { margin: 0; text-wrap: balance; }
 .line:empty { display: none; }
-/* What can be done about a garment, on a strip of its own cloth, like the strips above and below it. */
-.buy { background: var(--dye) var(--cloth) 0 0 / var(--weave); color: var(--thread); }
-.cell {
-    position: absolute;
-    top: 0;
+/* Pointed at, a garment is covered by its own cloth, pulled up inside its outline, and the cloth says what can be done. */
+.buy {
+    overflow: hidden;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0;
     background: none;
-    color: inherit;
-    cursor: pointer;
+    color: var(--thread);
+    font: inherit;
+    -webkit-mask: var(--shape) 0 0 / 100% 100% no-repeat;
+    mask: var(--shape) 0 0 / 100% 100% no-repeat;
 }
-.cell .word { position: absolute; }
-.cell.is-shut { cursor: default; }
-.cell.is-shut .word { opacity: 0.55; }       /* it has been, and can't be pressed */
+:is(a, button).buy { cursor: pointer; }
+.buy:focus { outline: none; }               /* the cloth itself shows where the keyboard is */
+.sheet {
+    position: absolute;
+    inset: 0;
+    background: var(--dye) var(--cloth) 0 0 / var(--weave);
+    transform: translateY(101%);
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet .word { position: absolute; }
+.buy:is(.is-shown, :focus-visible) .sheet { transform: none; }
+.links { display: flex; gap: 18px; }
+@media (hover: hover) { .does { display: none; } }          /* a mouse finds it on the garment */
 .turn {
+    position: relative;
     margin: 0;
     padding: 0;
     border: 0;
@@ -112,7 +122,7 @@ body {
     text-underline-offset: 4px;
     cursor: pointer;
 }
-.turn::after { content: ""; position: absolute; inset: -12px -14px; }
+.turn::after { content: ""; position: absolute; inset: -14px -9px; }
 
 .opener {
     position: absolute;
@@ -147,13 +157,11 @@ body {
 #links a:focus-visible { outline: none; }
 
 @media (hover: hover) {
-    .buy .cell:not(.is-shut):hover { background: var(--thread); color: var(--dye); }
     .turn:hover { text-decoration-thickness: 2px; }
     #wait .cell:hover { background: var(--thread); color: var(--dye); border-color: var(--thread); }
     #links a:hover { background: var(--ink); color: var(--wall); }
 }
 .turn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.cell:focus-visible { outline: 3px solid var(--thread); outline-offset: -6px; }
 #links a:focus-visible { background: var(--ink); color: var(--wall); }
 
 /* The waitlist is cut from the same cloth. Everything in it starts at one edge. */
@@ -188,8 +196,9 @@ body {
 #wait input::placeholder { color: inherit; opacity: 0.7; }
 #wait input:focus-visible { outline: none; border-bottom-width: 4px; }
 #wait p { margin: 18px 0 22px; overflow-wrap: anywhere; }
+#wait .cell .word { position: absolute; }
 #wait a { color: inherit; }
-#wait .cell { position: relative; display: block; width: calc(100% + 44px); height: 60px; margin: 0 -22px; background: none; color: inherit; border-top: 2px solid; }
+#wait .cell { position: relative; display: block; padding: 0; border: 0; border-radius: 0; cursor: pointer; width: calc(100% + 44px); height: 60px; margin: 0 -22px; background: none; color: inherit; border-top: 2px solid; }
 #wait .cell:disabled { opacity: 0.6; cursor: default; }
 #wait .cell:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
 #wait .shut { position: absolute; top: 8px; right: 10px; margin: 0; padding: 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
