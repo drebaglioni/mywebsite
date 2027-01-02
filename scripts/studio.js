@@ -42,7 +42,7 @@
 
     // ------------------------------------------------------------ the garments
 
-    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270204').then((r) => r.json());
+    const { menu: night, waitlist, pieces, labels } = await fetch('data/swag.json?v=20270205').then((r) => r.json());
     const paint = (el, { wall, ink }) => { el.style.setProperty('--wall', wall); el.style.setProperty('--ink', ink); };
     paint(menu, night);
     document.documentElement.style.setProperty('--night', night.wall);
@@ -182,6 +182,7 @@
                     if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 24) buy.classList.add('is-shown');
                 });
                 buy.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') buy.show(false); });
+                buy.addEventListener('focus', () => open(false));
                 buy.addEventListener('click', (e) => {
                     const keyed = e.isTrusted && !e.detail;
                     if (keyed || buy.classList.contains('is-shown')) { act(buy, keyed); return; }
@@ -197,6 +198,7 @@
             const told = more && make('p', { className: 'told' }), tell = more && make('div', { className: 'tell' }, make('div', { className: 'sheet' }, told));
             const open = (on) => {
                 if (!more) return;
+                if (on) buy?.show(false);                                       // never both at once
                 tell.classList.toggle('is-shown', on);
                 more.setAttribute('aria-expanded', String(on));
             };
