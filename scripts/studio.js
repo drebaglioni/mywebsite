@@ -231,7 +231,7 @@
             px(slab.line, { left: factsLeft, top: pad - 4 });
             px(slab.facts, { left: factsLeft, top: pad - 4 + above });
             slab.buy.fit(factsLeft, under, FACTS, high);
-            if (slab.turn) px(slab.turn, { left: factsLeft, top: foot });
+            if (slab.turn) px(slab.turn, { left: factsLeft, top: under + (slab.cells.length ? slab.cells.length * high + 12 : 0) });
             slab.name.fit(edge, 0, Math.round(name), H);
             hang(slab, middle, H / 2, height, Math.ceil(wide), 0, H);
         }
